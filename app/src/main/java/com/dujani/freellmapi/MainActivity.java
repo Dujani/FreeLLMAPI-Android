@@ -886,7 +886,7 @@ public class MainActivity extends Activity {
         // Botones del servidor dentro de la tarjeta, debajo de «Red sin
         // datos», mismo formato que los botones superiores de Acceso.
         boolean iniciando = "INICIANDO".equals(MotorService.estado);
-        View btnIniciar = tarjetaAcceso("▶", Omega.CIAN, "Iniciar servidor",
+        View btnIniciar = botonServidorInicio("▶", Omega.CIAN, "Iniciar servidor",
                 activo ? "Ya activo" : iniciando ? "Iniciando…" : "Detenido",
                 activo, v -> iniciarMotor());
         LinearLayout.LayoutParams iniLp = new LinearLayout.LayoutParams(
@@ -894,7 +894,7 @@ public class MainActivity extends Activity {
         iniLp.setMargins(0, Ui.dp(this, 8), 0, 0);
         btnIniciar.setLayoutParams(iniLp);
         col.addView(btnIniciar);
-        View btnDetener = tarjetaAcceso("■", Omega.ROJO_PROXIMAMENTE, "Detener servidor",
+        View btnDetener = botonServidorInicio("■", Omega.ROJO_PROXIMAMENTE, "Detener servidor",
                 activo || iniciando ? "En marcha" : "Ya detenido",
                 false, v -> confirmarDetenerMotor());
         LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
@@ -925,6 +925,26 @@ public class MainActivity extends Activity {
             }).start();
         }
         return tarjetaCompacta(col);
+    }
+
+    /** Botón de servidor en Inicio: mismo formato tarjeta que Acceso
+     *  (fondo, icono, nombre y estado), en fila compacta. */
+    private View botonServidorInicio(String icono, int color, String nombre, String estado,
+                                     boolean seleccionada, View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(fondoTarjetaSel(seleccionada));
+        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        fila.addView(Ui.tv(this, icono, 18, color, true));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textos.addView(Ui.tv(this, nombre, 14, Tema.texto, true));
+        textos.addView(Ui.tv(this, estado, 10,
+                seleccionada ? Tema.exito : Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fila.setOnClickListener(accion);
+        return fila;
     }
 
     private TextView chipPequeno(String texto, boolean activo) {
