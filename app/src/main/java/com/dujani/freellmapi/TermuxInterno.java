@@ -314,9 +314,23 @@ public final class TermuxInterno {
      * Sonda real de estrategias (hilo de fondo): ejecuta un bash del
      * bootstrap y exige el marcador. Cachea el resultado por versión.
      */
-    /** Repara prefijos ya extraídos sin bit x en métodos apt/builtins. */
-    private static void repararPermisos(Context ctx) {
-        for (String d : new String[]{"bin", "sbin", "libexec", "lib/apt", "lib/bash"}) {
+    /**
+     * Repara prefijos ya extraídos sin bit x tras actualizar la APK
+     * (apt update moría Permission denied, exit 126): directorios y
+     * ejecutables de bin/sbin/libexec/lib/apt/lib/bash y scripts dpkg
+     * vuelven a 0700. Se llama antes de cada ejecución, no solo al
+     * instalar, porque el prefijo sobrevive a la actualización.
+     */
+    public static void repararPermisos(Context ctx) {
+        if (!instalado(ctx)) return;
+        for (String d : new String[]{"", "bin", "sbin", "libexec", "lib",
+                "lib/apt", "lib/apt/methods", "lib/bash", "etc", "var",
+                "var/lib", "var/lib/dpkg", "var/cache", "var/log"}) {
+            try { Os.chmod(new File(prefix(ctx), d).getAbsolutePath(), 0700); }
+            catch (Exception ignored) {}
+        }
+        for (String d : new String[]{"bin", "sbin", "libexec", "lib/apt",
+                "lib/bash", "var/lib/dpkg/info"}) {
             repararDir(new File(prefix(ctx), d));
         }
     }
@@ -325,8 +339,11 @@ public final class TermuxInterno {
         File[] hijos = f.listFiles();
         if (hijos == null) return;
         for (File h : hijos) {
-            if (h.isDirectory()) repararDir(h);
-            else try { Os.chmod(h.getAbsolutePath(), 0700); }
+            if (h.isDirectory()) {
+                try { Os.chmod(h.getAbsolutePath(), 0700); }
+                catch (Exception ignored) {}
+                repararDir(h);
+            } else try { Os.chmod(h.getAbsolutePath(), 0700); }
             catch (Exception ignored) {}
         }
     }
@@ -335,6 +352,18 @@ public final class TermuxInterno {
         if (!instalado(ctx)) return E_NINGUNA;
         repararPermisos(ctx);
         aplicarConfigApt(ctx);
+        try {
+            long vc = ctx.getPackageManager()
+                    .getPackageInfo(ctx.getPackageName(), 0).getLongVersionCode();
+            if (!String.valueOf(vc).equals(
+                    Prefs.get(Prefs.K_TERMUX_ESTRATEGIA_APP, ""))) {
+                // APK actualizada encima: re-sondear, no fiarse de la
+                // estrategia cacheada de la versión anterior.
+                estrategiaCache = null;
+                Prefs.put(Prefs.K_TERMUX_ESTRATEGIA, "");
+                Prefs.put(Prefs.K_TERMUX_ESTRATEGIA_APP, String.valueOf(vc));
+            }
+        } catch (Exception ignored) {}
         if (estrategiaCache != null) return estrategiaCache;
         String guardada = Prefs.get(Prefs.K_TERMUX_ESTRATEGIA, "");
         String versionGuardada = Prefs.get(Prefs.K_TERMUX_ESTRATEGIA_VERSION, "");
@@ -1059,71 +1088,10 @@ public final class TermuxInterno {
         // Terminal.java). Las sesiones persistentes quedan como motor
         // interno para Float/Tasker, sin segunda consola en pantalla.
 
-        // apt / pkg reales.
-        col.addView(crearApt(ctx, registro));
-
-        // Repos opcionales.
-        LinearLayout tarjetaRepos = tarjetaUi(ctx);
-        tarjetaRepos.setTag("termux-repos");
-        tarjetaRepos.addView(Ui.tv(ctx, "Repositorios termux-packages", 15, Tema.texto, true));
-        tarjetaRepos.addView(Ui.tv(ctx,
-                "main: incluido en el bootstrap (packages-cf.termux.dev/apt/termux-main). "
-                        + "x11 y root verificados por su InRelease; root solo sirve con "
-                        + "root real en el dispositivo, no se fingen privilegios.",
-                12, Tema.tenue, false));
-        LinearLayout filaRepos = Ui.row(ctx);
-        boolean x11 = Prefs.getBool(Prefs.K_TERMUX_REPO_X11, false);
-        Button btnX11 = Ui.btn(ctx, "x11 " + (x11 ? "✓" : "○"), x11, v -> {
-            Prefs.putBool(Prefs.K_TERMUX_REPO_X11, !x11);
-            aplicarRepos(ctx);
-            Ui.toast(ctx, "Repo x11 " + (!x11 ? "activado" : "desactivado")
-                    + "; ejecuta apt update");
-            if (alCambiar != null) alCambiar.run();
-        });
-        btnX11.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaRepos.addView(btnX11);
-        boolean root = Prefs.getBool(Prefs.K_TERMUX_REPO_ROOT, false);
-        Button btnRoot = Ui.btn(ctx, "root " + (root ? "✓" : "○"), root, v -> {
-            Prefs.putBool(Prefs.K_TERMUX_REPO_ROOT, !root);
-            aplicarRepos(ctx);
-            Ui.toast(ctx, "Repo root " + (!root ? "activado" : "desactivado")
-                    + "; ejecuta apt update");
-            if (alCambiar != null) alCambiar.run();
-        });
-        btnRoot.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaRepos.addView(btnRoot);
-        tarjetaRepos.addView(filaRepos);
-        col.addView(tarjetaRepos);
-
-        // Styling.
-        LinearLayout tarjetaEstilo = tarjetaUi(ctx);
-        tarjetaEstilo.setTag("termux-styling");
-        tarjetaEstilo.addView(TermuxEstilo.crearSelector(ctx, alCambiar));
-        col.addView(tarjetaEstilo);
-
-        // API interna.
-        LinearLayout tarjetaApi = tarjetaUi(ctx);
-        tarjetaApi.setTag("termux-api");
-        tarjetaApi.addView(Ui.tv(ctx, "API interna (termux-api)", 15, Tema.texto, true));
-        tarjetaApi.addView(Ui.tv(ctx,
-                "Comandos reales en $PREFIX/bin: " + String.join(", ", TermuxApi.COMANDOS)
-                        + ". Transporte local 127.0.0.1 con token en ~/.freellmapi/api.json.",
-                12, Tema.tenue, false));
-        for (String[] p : TermuxApi.PROXIMAMENTE) {
-            LinearLayout filaP = Ui.col(ctx);
-            TextView nombre = Ui.tv(ctx, p[0], 12, Tema.texto, false);
-            nombre.setTypeface(android.graphics.Typeface.MONOSPACE);
-            filaP.addView(nombre);
-            TextView prox = Omega.proximamente(ctx);
-            prox.setGravity(android.view.Gravity.START);
-            filaP.addView(prox);
-            filaP.addView(Ui.tv(ctx, p[1], 11, Tema.tenue, false));
-            tarjetaApi.addView(filaP);
-        }
-        col.addView(tarjetaApi);
-
-        // Boot / Tasker / Float / Widget.
-        col.addView(crearModulos(ctx, alCambiar));
+        // v1.5.0: Paquetes, Repositorios, Estilo, API interna y
+        // Boot·Tasker·Float·Widget ya no se muestran como tarjetas:
+        // los módulos actúan desde sus iconos en Terminal y apt/pkg
+        // y sources se usan por la propia terminal. Nada se desactiva.
         return col;
     }
 

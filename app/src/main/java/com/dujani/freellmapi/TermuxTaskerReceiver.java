@@ -37,6 +37,7 @@ public class TermuxTaskerReceiver extends BroadcastReceiver {
             comando = bundle.getString(EXTRA_COMANDO);
             if (comando == null) comando = bundle.getString("command");
         }
+        if (!Prefs.getBool(Prefs.K_TERMUX_TASKER_ACTIVO, true)) return;
         if (comando == null || comando.trim().isEmpty()) return;
         if (!TermuxInterno.instalado(ctx)) return;
         Intent servicio = new Intent(ctx, TermuxSesionService.class);

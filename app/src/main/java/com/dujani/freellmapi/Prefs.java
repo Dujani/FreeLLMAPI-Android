@@ -65,6 +65,9 @@ public final class Prefs {
     public static final String K_TERMINAL_PANTALLA_ENCENDIDA = "terminal_pantalla_encendida";
     public static final String K_TERMINAL_PAQUETES_SEL = "terminal_paquetes_sel";
     public static final String K_TERMINAL_SUPERVISAR = "terminal_supervisar";
+    public static final String K_TERMUX_API_ACTIVO = "termux_api_activo";
+    public static final String K_TERMUX_TASKER_ACTIVO = "termux_tasker_activo";
+    public static final String K_TERMUX_ESTRATEGIA_APP = "termux_estrategia_app";
     public static final String K_TERMUX_BOOT_ACTIVO = "termux_boot_activo";
     public static final String K_TERMUX_BOOTSTRAP_VERSION = "termux_bootstrap_version";
     public static final String K_TERMUX_ESTILO_ACENTO = "termux_estilo_acento";

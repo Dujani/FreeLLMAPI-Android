@@ -87,6 +87,9 @@ public final class Terminal {
         volatile boolean cancelarDescarga;
         volatile HttpURLConnection conexionDescarga;
         String descargandoId = null;
+        TextView progresoCeldaDistro;
+        ProgressBar barraCeldaDistro;
+        String distroProgresoId;
 
         // Selección del instalador (32), persistida en Prefs.
         String distroSel = "termux";
@@ -196,7 +199,7 @@ public final class Terminal {
         //    Iniciar instalación, Estado de paquetes, Comandos manuales,
         //    IA en espera/pregunta y el apartado Termux interno.
         raiz.addView(Omega.seccion(e.ctx, "ICONOS Y OPCIONES", "3 columnas", null));
-        raiz.addView(seccionSesiones(e));
+        // v1.5.0: fuera los botones de Sesiones.
         raiz.addView(seccionModulos(e));
 
         raiz.addView(Omega.seccion(e.ctx, "TERMINAL", "toca y escribe · Enter ejecuta", null));
@@ -308,15 +311,15 @@ public final class Terminal {
         col.addView(Omega.seccion(e.ctx, "Distribución", "Elige tu sistema", null));
         LinearLayout tarjeta = tarjetaCol(e);
         tarjeta.addView(Ui.tv(e.ctx,
-                "Termux es real dentro de FreeLLMAPI (bootstrap oficial + proot, "
-                        + "sin apps extras). El resto: 17 distribuciones con tamaños "
-                        + "orientativos (rootfs típico), no medidos; el estado "
-                        + "descargada/no descargada sí es real, comprobado en disco.",
+                "Toca una distribución: las que tienen rootfs ARM64 oficial "
+                        + "verificado se descargan de verdad (peso real bajo el "
+                        + "nombre, progreso 0-100 reanudable). ACTIVO solo si está "
+                        + "descargada y seleccionada; Termux activo con su bootstrap.",
                 12, Tema.tenue, false));
         tarjeta.addView(Ui.tv(e.ctx,
-                "⚠ Kali/Parrot/Debian y demás rootfs aún no se ejecutan (proot-distro "
-                        + "sin verificar): llevan PRÓXIMAMENTE debajo del nombre y no se "
-                        + "finge su ejecución. Termux no lo lleva: funciona de verdad.",
+                "⚠ Ejecutar/login de rootfs sigue PRÓXIMAMENTE (lanzador proot "
+                        + "sin verificar dentro de FreeLLMAPI) y las distros sin "
+                        + "rootfs oficial verificable lo dicen con su motivo exacto.",
                 12, C_AVISO, false));
         tarjeta.addView(Ui.espacio(e.ctx, 8));
         e.zonaDistros = Ui.col(e.ctx);
@@ -387,9 +390,22 @@ public final class Terminal {
 
     // ------------------------------------------------------------------ terminal compartida
 
+    private static int alturaConsola(Estado e) {
+        int alto = e.ctx.getResources().getDisplayMetrics().heightPixels;
+        return Math.max(Ui.dp(e.ctx, 420), (int) (alto * 0.72));
+    }
+
     private static View seccionTerminalCompartida(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
         LinearLayout tarjeta = tarjetaCol(e);
+        // Contorno futurista cian de la terminal a pantalla completa.
+        android.graphics.drawable.GradientDrawable contorno =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                        new int[]{0xE6050818, 0xE60A1226, 0xE6050818});
+        contorno.setCornerRadius(Ui.dp(e.ctx, 16));
+        contorno.setStroke(Ui.dp(e.ctx, 2), Omega.CIAN);
+        tarjeta.setBackground(contorno);
         LinearLayout filaCab = Ui.row(e.ctx);
         TextView tituloConsola = Ui.tv(e.ctx, "🔴 🟡 🟢  ~/freellmapi — bash",
                 13, Tema.texto, true);
@@ -421,8 +437,8 @@ public final class Terminal {
         filaCab.addView(btnCopiarConsola);
         Button btnExpandirConsola = Ui.btn(e.ctx, "⛶", false, v -> {
             e.consolaExpandida = !e.consolaExpandida;
-            e.scrollSalida.setLayoutParams(Ui.lp(-1,
-                    Ui.dp(e.ctx, e.consolaExpandida ? 560 : 320)));
+            e.scrollSalida.setLayoutParams(Ui.lp(-1, e.consolaExpandida
+                    ? alturaConsola(e) : Ui.dp(e.ctx, 320)));
         });
         btnExpandirConsola.setTextSize(12);
         filaCab.addView(btnExpandirConsola);
@@ -486,7 +502,9 @@ public final class Terminal {
         });
         e.scrollSalida = Ui.scroll(e.ctx, e.salida);
         e.scrollSalida.setNestedScrollingEnabled(false);
-        e.scrollSalida.setLayoutParams(Ui.lp(-1, Ui.dp(e.ctx, 320)));
+        // Pantalla completa: la consola ocupa casi todo el alto útil.
+        e.consolaExpandida = true;
+        e.scrollSalida.setLayoutParams(Ui.lp(-1, alturaConsola(e)));
         tarjeta.addView(e.scrollSalida);
         if (TermuxEstilo.teclasExtra()) {
             tarjeta.addView(teclasExtraConsola(e));
@@ -500,68 +518,26 @@ public final class Terminal {
 
 
 
-    /** Sesiones como opciones-icono al inicio: rejilla de 3 columnas,
-     *  tarjetas del mismo tamaño y acción real en cada una (antes fila
-     *  de 4 y principal/ia-agent/dev sin acción al tocarlas). */
-    private static View seccionSesiones(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Sesiones", "4 sesiones", null));
-        String[][] sesiones = {
-                {">_", "principal", "bash · activa"},
-                {"🤖", "ia-agent", "escribe y la IA actúa"},
-                {"⌨", "dev", "automática"},
-                {"＋", "Nueva", "sesión nueva"}};
-        LinearLayout fila = null;
-        for (int i = 0; i < sesiones.length; i++) {
-            if (i % 3 == 0) { fila = Ui.row(e.ctx); fila.setGravity(Gravity.TOP);
-                fila.setPadding(Ui.dp(e.ctx, 6), 0, Ui.dp(e.ctx, 6), 0); col.addView(fila); }
-            String[] ses = sesiones[i];
-            LinearLayout c2 = Ui.col(e.ctx);
-            c2.setGravity(Gravity.CENTER_HORIZONTAL);
-            c2.addView(Omega.icono(e.ctx, ses[0], i == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
-            TextView n = Ui.uniforme(Ui.tv(e.ctx, ses[1], 14, Tema.texto, true), 2);
-            n.setGravity(Gravity.CENTER); c2.addView(n);
-            TextView d = Ui.uniforme(Ui.tv(e.ctx, ses[2], 11, Tema.tenue, false), 2);
-            d.setGravity(Gravity.CENTER); c2.addView(d);
-            View tarjeta = Ui.tarjeta(e.ctx, c2);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
-            tarjeta.setLayoutParams(lp);
-            final int idx = i;
-            tarjeta.setOnClickListener(v -> {
-                // Cada sesión cambia cómo se interpreta lo escrito y
-                // lleva a la consola lista para teclear.
-                if (idx == 0) e.modoTexto = "manual";
-                else if (idx == 1) e.modoTexto = "ia";
-                else if (idx == 2) e.modoTexto = "automatica";
-                else {
-                    detener(e);
-                    e.imprimiendo = true;
-                    e.salida.setText("");
-                    e.imprimiendo = false;
-                    imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n");
-                    imprimirPrompt(e);
-                }
-                Ui.toast(e.ctx, "Sesión " + ses[1] + ": " + descripcionModoTexto(e));
-                scrollA(e, e.zonaConsola);
-                enfocarConsola(e);
-            });
-            fila.addView(tarjeta);
-            if (i == sesiones.length - 1) completarFila(e, fila, sesiones.length);
-        }
-        return col;
-    }
-
-    /** Rejilla 3 columnas de la imagen: Paquetes/Repositorios/Estilo y
-     *  API/Boot/Tasker, cada una a su apartado real de Termux interno. */
+    /**
+     * Módulos Termux (v1.5.0): 6 iconos en 3 columnas que funcionan
+     * por sí mismos al tocarlos, sin lanzar a otro apartado.
+     * Paquetes y Repositorios ya no se muestran: eran tarjetas para
+     * apt/pkg y sources.list, que se usan por la propia terminal.
+     */
     private static View seccionModulos(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Módulos Termux", "Termux", null));
+        col.addView(Omega.seccion(e.ctx, "Módulos Termux", "toca y actúa", null));
+        boolean boot = Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
+        boolean tasker = Prefs.getBool(Prefs.K_TERMUX_TASKER_ACTIVO, true);
+        boolean api = Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false)
+                && TermuxApi.activo();
         String[][] modulos = {
-                {"▦", "Paquetes", "pkg · apt"}, {"🗄", "Repositorios", "sources.list"},
-                {"🎨", "Estilo", "tema · fuente"}, {"</>", "API", "keys · endpoints"},
-                {"⏻", "Boot", "inicio auto"}, {"⚙", "Tasker", "automatiza"},
-                {"▭", "Float", "ventana flotante"}, {"▦", "Widget", "acceso directo"}};
+                {"🎨", "Estilo", TermuxEstilo.nombreVisible(TermuxEstilo.colorActual())},
+                {"</>", "API", api ? "● activada" : "○ activar"},
+                {"⏻", "Boot", boot ? "● activado" : "○ desactivado"},
+                {"⚙", "Tasker", tasker ? "● activado" : "○ desactivado"},
+                {"▭", "Float", "ventana flotante"},
+                {"▦", "Widget", "añadir a inicio"}};
         LinearLayout fila = null;
         for (int i = 0; i < modulos.length; i++) {
             if (i % 3 == 0) { fila = Ui.row(e.ctx); fila.setGravity(Gravity.TOP);
@@ -579,19 +555,122 @@ public final class Terminal {
             lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
             tarjeta.setLayoutParams(lp);
             final String nombreModulo = m[1];
-            tarjeta.setOnClickListener(v -> {
-                String tag = "Paquetes".equals(nombreModulo) ? "termux-paquetes"
-                        : "Repositorios".equals(nombreModulo) ? "termux-repos"
-                        : "Estilo".equals(nombreModulo) ? "termux-styling"
-                        : "API".equals(nombreModulo) ? "termux-api" : "termux-modulos";
-                View destino = e.zonaTermuxInterno == null ? null
-                        : e.zonaTermuxInterno.findViewWithTag(tag);
-                scrollA(e, destino != null ? destino : e.zonaTermuxInterno);
-            });
+            tarjeta.setOnClickListener(v -> accionModulo(e, nombreModulo));
             fila.addView(tarjeta);
-            if (i == modulos.length - 1) completarFila(e, fila, modulos.length);
         }
         return col;
+    }
+
+    private static void accionModulo(Estado e, String nombre) {
+        switch (nombre) {
+            case "Estilo": {
+                // Diálogo con listas completas de colores y fuentes;
+                // aplicar es real sobre la consola (TermuxEstilo).
+                LinearLayout col = Ui.col(e.ctx);
+                col.addView(Omega.textoDegradado(e.ctx, "Estilo Termux", 20));
+                col.addView(TermuxEstilo.crearSelector(e.ctx, () -> {
+                    TermuxEstilo.aplicar(e.salida);
+                    Ui.toast(e.ctx, "Estilo aplicado a la terminal");
+                }));
+                AlertDialog[] ref = new AlertDialog[1];
+                Button cerrar = Ui.btn(e.ctx, "Cerrar", true,
+                        v -> { if (ref[0] != null) ref[0].dismiss(); });
+                cerrar.setLayoutParams(Ui.lp(-1, -2));
+                col.addView(cerrar);
+                ScrollView scroll = new ScrollView(e.ctx);
+                scroll.addView(col);
+                ref[0] = TermuxEstilo.crearDialogo(e.ctx, scroll);
+                ref[0].show();
+                break;
+            }
+            case "API": {
+                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false);
+                Prefs.putBool(Prefs.K_TERMUX_API_ACTIVO, activar);
+                if (activar) {
+                    TermuxApi.iniciar(e.ctx);
+                    TermuxApi.generarScripts(e.ctx);
+                    // Permisos que usan los comandos termux-*: se
+                    // solicitan de verdad; concederlos es decisión tuya.
+                    String[] permisos = {
+                            android.Manifest.permission.POST_NOTIFICATIONS,
+                            android.Manifest.permission.CAMERA,
+                            android.Manifest.permission.RECORD_AUDIO,
+                            android.Manifest.permission.ACCESS_FINE_LOCATION};
+                    java.util.List<String> faltan = new ArrayList<>();
+                    for (String p : permisos) {
+                        if (e.act.checkSelfPermission(p)
+                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            faltan.add(p);
+                        }
+                    }
+                    if (!faltan.isEmpty()) {
+                        e.act.requestPermissions(
+                                faltan.toArray(new String[0]), 51);
+                    }
+                    Ui.toast(e.ctx, "API interna activada: "
+                            + String.join(", ", TermuxApi.COMANDOS));
+                } else {
+                    Ui.toast(e.ctx, "API interna desactivada");
+                }
+                e.act.irA("terminal");
+                break;
+            }
+            case "Boot": {
+                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
+                Prefs.putBool(Prefs.K_TERMUX_BOOT_ACTIVO, activar);
+                Ui.toast(e.ctx, activar
+                        ? "Boot activado: ~/.termux/boot/ al arrancar"
+                        : "Boot desactivado");
+                e.act.irA("terminal");
+                break;
+            }
+            case "Tasker": {
+                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_TASKER_ACTIVO, true);
+                Prefs.putBool(Prefs.K_TERMUX_TASKER_ACTIVO, activar);
+                Ui.toast(e.ctx, activar
+                        ? "Tasker activado (RUN_COMMAND y plugin Locale)"
+                        : "Tasker desactivado: no ejecutará comandos");
+                e.act.irA("terminal");
+                break;
+            }
+            case "Float": {
+                if (!android.provider.Settings.canDrawOverlays(e.ctx)) {
+                    Ui.toast(e.ctx, "Concede «mostrar sobre otras apps» para Float");
+                    try {
+                        e.ctx.startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + e.ctx.getPackageName())));
+                    } catch (Exception ex) {
+                        Ui.toast(e.ctx, "No se pudo abrir el permiso: " + ex.getMessage());
+                    }
+                } else {
+                    e.ctx.startService(new android.content.Intent(
+                            e.ctx, TermuxFloatService.class));
+                    Ui.toast(e.ctx, "Ventana flotante activada");
+                }
+                break;
+            }
+            case "Widget": {
+                try {
+                    android.appwidget.AppWidgetManager awm =
+                            android.appwidget.AppWidgetManager.getInstance(e.ctx);
+                    android.content.ComponentName cn = new android.content.ComponentName(
+                            e.ctx, TermuxWidgetProvider.class);
+                    if (awm.isRequestPinAppWidgetSupported()) {
+                        awm.requestPinAppWidget(cn, null, null);
+                        Ui.toast(e.ctx, "Confirma añadir el widget a la pantalla principal");
+                    } else {
+                        Ui.toast(e.ctx, "Tu launcher no permite fijar widgets desde la app; "
+                                + "añádelo desde Widgets → FreeLLMAPI");
+                    }
+                } catch (Exception ex) {
+                    Ui.toast(e.ctx, "Widget: " + ex.getMessage());
+                }
+                break;
+            }
+            default:
+                break;
+        }
     }
 
     /**
@@ -1805,36 +1884,42 @@ public final class Terminal {
     private static final class Distro {
         final String id, nombre, corto, desc, corta, icono, min, normal, completo, url;
         final int color;
+        // Peso real verificado por HEAD (2026-12-19) y motivo exacto
+        // cuando no hay rootfs ARM64 oficial estable verificable.
+        long bytesMin;
+        String motivo;
         Distro(String id, String nombre, String corto, String desc, String corta,
                String icono, int color, String min, String normal, String completo, String url) {
             this.id = id; this.nombre = nombre; this.corto = corto; this.desc = desc;
             this.corta = corta; this.icono = icono; this.color = color;
             this.min = min; this.normal = normal; this.completo = completo; this.url = url;
         }
+        Distro conPeso(long bytes) { this.bytesMin = bytes; return this; }
+        Distro conMotivo(String m) { this.motivo = m; return this; }
     }
 
     // Tamaños ORIENTATIVOS (rootfs típico), no medidos: se marcan como tales en la UI.
     // Solo Alpine tiene URL rootfs ARM64 oficial y estable verificada en esta versión.
     private static final Distro[] DISTROS = {
             new Distro("termux", "Termux", "Termux", "Termux completo dentro de FreeLLMAPI: bootstrap oficial, bash, apt/pkg y complementos internos.", "Base Android", ">_", 0xFF00E5FF, "33 MB descarga", "≈99 MB instalado", "según paquetes", null),
-            new Distro("kali", "Kali Linux", "Kali", "Pentesting (rootfs tipo Kali NetHunter/Kali ARM).", "Pentesting", "K", 0xFFF85149, "≈300 MB", "≈1,5 GB", "≈4 GB+", null),
-            new Distro("parrot", "Parrot OS", "Parrot", "Seguridad y privacidad.", "Seguridad", "P", 0xFF3FB950, "≈350 MB", "≈1,4 GB", "≈3,5 GB+", null),
-            new Distro("debian", "Debian", "Debian", "Estable, base de muchas distros.", "Estable", "D", 0xFFD946EF, "≈80 MB", "≈400 MB", "≈1,2 GB", null),
-            new Distro("ubuntu", "Ubuntu", "Ubuntu", "La más popular para escritorio/servidor.", "Popular", "U", 0xFFF97316, "≈90 MB", "≈500 MB", "≈1,5 GB", null),
-            new Distro("arch", "Arch Linux", "Arch", "Rolling release, mínima y actual.", "Rolling", "A", 0xFF4CC2FF, "≈150 MB", "≈600 MB", "≈1,8 GB", null),
-            new Distro("fedora", "Fedora", "Fedora", "Puntera, base de RHEL.", "Innovador", "f", 0xFF8B5CF6, "≈180 MB", "≈700 MB", "≈2 GB", null),
+            new Distro("kali", "Kali Linux", "Kali", "Pentesting (rootfs tipo Kali NetHunter/Kali ARM).", "Pentesting", "K", 0xFFF85149, "≈300 MB", "≈1,5 GB", "≈4 GB+", null).conMotivo("Kali no publica rootfs ARM64 genérico estable; NetHunter es para su app/kernel y no se verificó aquí"),
+            new Distro("parrot", "Parrot OS", "Parrot", "Seguridad y privacidad.", "Seguridad", "P", 0xFF3FB950, "≈350 MB", "≈1,4 GB", "≈3,5 GB+", null).conMotivo("Parrot no publica rootfs ARM64 oficial estable verificable"),
+            new Distro("debian", "Debian", "Debian", "Estable, base de muchas distros.", "Estable", "D", 0xFFD946EF, "≈80 MB", "≈400 MB", "≈1,2 GB", "https://images.linuxcontainers.org/images/debian/bookworm/arm64/default/20261218_05%3A24/rootfs.tar.xz").conPeso(94956700L),
+            new Distro("ubuntu", "Ubuntu", "Ubuntu", "La más popular para escritorio/servidor.", "Popular", "U", 0xFFF97316, "≈90 MB", "≈500 MB", "≈1,5 GB", "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-arm64.tar.gz").conPeso(29865086L),
+            new Distro("arch", "Arch Linux", "Arch", "Rolling release, mínima y actual.", "Rolling", "A", 0xFF4CC2FF, "≈150 MB", "≈600 MB", "≈1,8 GB", "http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz").conPeso(829367415L),
+            new Distro("fedora", "Fedora", "Fedora", "Puntera, base de RHEL.", "Innovador", "f", 0xFF8B5CF6, "≈180 MB", "≈700 MB", "≈2 GB", null).conMotivo("Fedora Container Base ARM64 cambia de nombre por versión y no se verificó una URL estable"),
             new Distro("alpine", "Alpine Linux", "Alpine", "Mínima (musl), ideal para contenedores.", "Ligero", "Al", 0xFF38BDF8, "≈4 MB", "≈60 MB", "≈300 MB",
-                    "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.3-aarch64.tar.gz"),
-            new Distro("nethunter", "NetHunter Rootless", "NetHunter", "Kali NetHunter sin root (proot).", "Sin root", "N", 0xFFF85149, "≈300 MB", "≈1,2 GB", "≈3 GB+", null),
-            new Distro("blackarch", "BlackArch", "BlackArch", "Arch con repositorio de seguridad.", "Seguridad", "B", 0xFF9AA7B4, "≈400 MB", "≈1,8 GB", "≈5 GB+", null),
-            new Distro("backbox", "BackBox", "BackBox", "Ubuntu orientada a pentesting.", "Pentesting", "Bb", 0xFF3FB950, "≈350 MB", "≈1,3 GB", "≈3 GB+", null),
-            new Distro("pentoo", "Pentoo", "Pentoo", "Gentoo orientada a pentesting.", "Pentesting", "Pe", 0xFFD29922, "≈400 MB", "≈1,6 GB", "≈4 GB+", null),
-            new Distro("opensuse", "openSUSE", "openSUSE", "Tumbleweed/Leap, YaST.", "YaST", "oS", 0xFF3FB950, "≈200 MB", "≈800 MB", "≈2,2 GB", null),
-            new Distro("void", "Void Linux", "Void", "Independiente, runit, musl/glibc.", "runit", "V", 0xFF4CC2FF, "≈90 MB", "≈400 MB", "≈1 GB", null),
-            new Distro("gentoo", "Gentoo", "Gentoo", "Compila desde fuentes (stage3).", "Fuentes", "G", 0xFF8B5CF6, "≈250 MB", "≈1 GB", "≈3 GB+", null),
-            new Distro("manjaro", "Manjaro", "Manjaro", "Arch amigable.", "Amigable", "M", 0xFF3FB950, "≈300 MB", "≈1,2 GB", "≈3 GB", null),
-            new Distro("artix", "Artix Linux", "Artix", "Arch sin systemd.", "Sin systemd", "Ar", 0xFF38BDF8, "≈200 MB", "≈800 MB", "≈2 GB", null),
-            new Distro("nixos", "NixOS", "NixOS", "Declarativa y reproducible.", "Declarativa", "Nx", 0xFF4CC2FF, "≈300 MB", "≈1,2 GB", "≈3 GB+", null),
+                    "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.3-aarch64.tar.gz").conPeso(3947906L),
+            new Distro("nethunter", "NetHunter Rootless", "NetHunter", "Kali NetHunter sin root (proot).", "Sin root", "N", 0xFFF85149, "≈300 MB", "≈1,2 GB", "≈3 GB+", null).conMotivo("NetHunter Rootless depende de su app y rootfs no verificado dentro de FreeLLMAPI"),
+            new Distro("blackarch", "BlackArch", "BlackArch", "Arch con repositorio de seguridad.", "Seguridad", "B", 0xFF9AA7B4, "≈400 MB", "≈1,8 GB", "≈5 GB+", null).conMotivo("BlackArch no publica rootfs ARM64 oficial"),
+            new Distro("backbox", "BackBox", "BackBox", "Ubuntu orientada a pentesting.", "Pentesting", "Bb", 0xFF3FB950, "≈350 MB", "≈1,3 GB", "≈3 GB+", null).conMotivo("BackBox no publica rootfs ARM64 oficial"),
+            new Distro("pentoo", "Pentoo", "Pentoo", "Gentoo orientada a pentesting.", "Pentesting", "Pe", 0xFFD29922, "≈400 MB", "≈1,6 GB", "≈4 GB+", null).conMotivo("Pentoo no publica rootfs ARM64 oficial estable"),
+            new Distro("opensuse", "openSUSE", "openSUSE", "Tumbleweed/Leap, YaST.", "YaST", "oS", 0xFF3FB950, "≈200 MB", "≈800 MB", "≈2,2 GB", null).conMotivo("openSUSE rootfs aarch64 no respondió con peso verificable en la comprobación"),
+            new Distro("void", "Void Linux", "Void", "Independiente, runit, musl/glibc.", "runit", "V", 0xFF4CC2FF, "≈90 MB", "≈400 MB", "≈1 GB", "https://repo-default.voidlinux.org/live/current/void-aarch64-ROOTFS-20250202.tar.xz").conPeso(45789416L),
+            new Distro("gentoo", "Gentoo", "Gentoo", "Compila desde fuentes (stage3).", "Fuentes", "G", 0xFF8B5CF6, "≈250 MB", "≈1 GB", "≈3 GB+", "https://distfiles.gentoo.org/releases/arm64/autobuilds/current-stage3-arm64-systemd/stage3-arm64-systemd-20261213T224835Z.tar.xz").conPeso(259234400L),
+            new Distro("manjaro", "Manjaro", "Manjaro", "Arch amigable.", "Amigable", "M", 0xFF3FB950, "≈300 MB", "≈1,2 GB", "≈3 GB", null).conMotivo("Manjaro ARM no publica rootfs genérico estable verificable"),
+            new Distro("artix", "Artix Linux", "Artix", "Arch sin systemd.", "Sin systemd", "Ar", 0xFF38BDF8, "≈200 MB", "≈800 MB", "≈2 GB", null).conMotivo("Artix no publica rootfs ARM64 oficial"),
+            new Distro("nixos", "NixOS", "NixOS", "Declarativa y reproducible.", "Declarativa", "Nx", 0xFF4CC2FF, "≈300 MB", "≈1,2 GB", "≈3 GB+", null).conMotivo("NixOS no publica rootfs tar ARM64 genérico para proot"),
     };
 
     private static Distro distroSeleccionada(Estado e) {
@@ -1866,43 +1951,154 @@ public final class Terminal {
     }
 
     private static View celdaDistro(Estado e, Distro d) {
-        boolean seleccionada = d.id.equals(e.distroSel);
         File archivo = archivoDistro(e, d);
         boolean descargada = archivo.isFile() && archivo.length() > 0;
+        boolean instalada = new File(new File(e.ctx.getFilesDir(), "distros"),
+                d.id + "/rootfs").isDirectory();
+        // ACTIVO/seleccionado SOLO si está descargada y seleccionada;
+        // Termux activo si su bootstrap está instalado y seleccionado.
+        boolean activa = "termux".equals(d.id)
+                ? TermuxInterno.instalado(e.ctx) && d.id.equals(e.distroSel)
+                : (descargada || instalada) && d.id.equals(e.distroSel);
         LinearLayout celda = Ui.col(e.ctx);
         celda.setGravity(Gravity.CENTER_HORIZONTAL);
-        celda.setBackground(Tema.boton(seleccionada));
+        celda.setBackground(Tema.boton(activa));
         celda.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
         celda.setMinimumHeight(Ui.dp(e.ctx, 160));
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
         celda.setLayoutParams(lp);
         celda.addView(Omega.icono(e.ctx, d.icono, d.color, 50));
-        celda.addView(Ui.uniforme(centrado(e, (seleccionada ? "✓ " : "") + d.corto, 14,
-                seleccionada ? Tema.sobreAcento : Tema.texto, true), 2));
-        if ("termux".equals(d.id)) {
-            // Termux interno es real: sin PRÓXIMAMENTE, estado verdadero.
+        celda.addView(Ui.uniforme(centrado(e, (activa ? "✓ " : "") + d.corto, 14,
+                activa ? Tema.sobreAcento : Tema.texto, true), 2));
+        if (d.id.equals(e.distroProgresoId)) {
+            // Progreso 0-100 bajo el nombre, sustituyendo PRÓXIMAMENTE.
+            ProgressBar barra = new ProgressBar(e.ctx, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            barra.setMax(100);
+            barra.setLayoutParams(Ui.lp(-1, Ui.dp(e.ctx, 8)));
+            celda.addView(barra);
+            TextView prog = centrado(e, "0 %", 10, Omega.CIAN, true);
+            celda.addView(prog);
+            e.barraCeldaDistro = barra;
+            e.progresoCeldaDistro = prog;
+        } else if ("termux".equals(d.id)) {
             celda.addView(centrado(e,
-                    TermuxInterno.instalado(e.ctx) ? "● ACTIVO" : "○ instalar",
+                    TermuxInterno.instalado(e.ctx)
+                            ? (activa ? "● ACTIVO" : "● instalado")
+                            : "○ instalar",
                     10, TermuxInterno.instalado(e.ctx) ? C_EXITO : C_AVISO, true));
+        } else if (instalada) {
+            celda.addView(centrado(e, activa ? "● ACTIVO" : "● instalada",
+                    10, C_EXITO, true));
+        } else if (descargada) {
+            celda.addView(centrado(e, activa ? "● ACTIVO" : "⬇ descargada",
+                    10, C_EXITO, true));
+        } else if (d.url != null) {
+            celda.addView(centrado(e, "⬇ descargar · "
+                            + formatoBytes(d.bytesMin), 10, Omega.CIAN, true));
         } else {
-            // Ejecutar la distro (proot-distro) no tiene función real verificada:
-            // leyenda roja DEBAJO del nombre, también en Alpine.
             celda.addView(Omega.proximamente(e.ctx));
         }
         celda.addView(Ui.uniforme(centrado(e, d.corta, 11,
-                seleccionada ? Tema.sobreAcento : Tema.tenue, false), 2));
+                activa ? Tema.sobreAcento : Tema.tenue, false), 2));
         celda.addView(centrado(e,
-                ("termux".equals(d.id)
+                "termux".equals(d.id)
                         ? (TermuxInterno.instalado(e.ctx) ? "bootstrap ✓" : tamanoNivel(e, d))
-                        : descargada ? "⬇ descargada" : tamanoNivel(e, d)), 10,
-                descargada ? C_EXITO : (seleccionada ? Tema.sobreAcento : Tema.tenue), false));
-        celda.setOnClickListener(v -> {
+                        : descargada ? formatoBytes(archivo.length())
+                        : d.bytesMin > 0 ? "Mínima " + formatoBytes(d.bytesMin)
+                        : tamanoNivel(e, d), 10,
+                descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
+        celda.setOnClickListener(v -> dialogoDistro(e, d));
+        return celda;
+    }
+
+    /** Diálogo futurista de distribución: Descargar + niveles con
+     *  pesos reales verificados; Normal/Completa PRÓXIMAMENTE con
+     *  motivo (paquetes tras el primer login, peso no fijable). */
+    private static void dialogoDistro(Estado e, Distro d) {
+        if ("termux".equals(d.id)) {
             e.distroSel = d.id;
             Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
             refrescarDistros(e);
-        });
-        return celda;
+            Ui.toast(e.ctx, TermuxInterno.instalado(e.ctx)
+                    ? "Termux ACTIVO" : "Instala el bootstrap abajo en Terminal");
+            return;
+        }
+        File archivo = archivoDistro(e, d);
+        boolean descargada = archivo.isFile() && archivo.length() > 0;
+        LinearLayout col = Ui.col(e.ctx);
+        LinearLayout filaNombre = Ui.row(e.ctx);
+        filaNombre.addView(Omega.icono(e.ctx, d.icono, d.color, 50));
+        LinearLayout textos = Ui.col(e.ctx);
+        textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
+        textos.addView(Ui.tv(e.ctx, d.nombre, 18, Tema.texto, true));
+        textos.addView(Ui.tv(e.ctx, d.desc, 12, Tema.tenue, false));
+        filaNombre.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
+        col.addView(filaNombre);
+        ProgressBar barra = new ProgressBar(e.ctx, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setVisibility(descargada ? View.VISIBLE : View.GONE);
+        barra.setProgress(descargada ? 100 : 0);
+        col.addView(barra);
+        TextView progreso = Ui.tv(e.ctx, descargada
+                ? "100 % · " + formatoBytes(archivo.length()) + " descargada" : "",
+                12, Tema.tenue, false);
+        col.addView(progreso);
+        AlertDialog[] ref = new AlertDialog[1];
+        if (d.url == null) {
+            col.addView(Omega.proximamente(e.ctx));
+            col.addView(Ui.tv(e.ctx, "Motivo exacto: " + d.motivo
+                    + ". No se apunta a una URL no oficial ni se finge la descarga.",
+                    12, C_AVISO, false));
+        } else {
+            col.addView(Ui.tv(e.ctx, "Fuente oficial ARM64 verificada · Mínima "
+                    + formatoBytes(d.bytesMin) + " (" + d.bytesMin + " bytes)",
+                    11, Tema.tenue, false));
+            LinearLayout filaNiveles = Ui.row(e.ctx);
+            Button minima = Ui.btn(e.ctx, descargada
+                    ? "✓ Mínima\n" + formatoBytes(archivo.length())
+                    : "⬇ Mínima\n" + formatoBytes(d.bytesMin), true, v -> {
+                e.distroSel = d.id;
+                Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
+                e.distroProgresoId = d.id;
+                refrescarDistros(e);
+                descargarDistro(e, d, barra, progreso, progreso);
+            });
+            minima.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+            filaNiveles.addView(minima);
+            for (String nivel : new String[]{"Normal", "Completa"}) {
+                LinearLayout celdaNivel = Ui.col(e.ctx);
+                View b = Ui.btnProximamente(e.ctx, nivel, false, v ->
+                        Ui.toast(e.ctx, "PRÓXIMAMENTE: " + nivel
+                                + " se forma instalando paquetes tras el primer "
+                                + "login; su peso no es fijable ni verificable antes"));
+                celdaNivel.addView(b);
+                celdaNivel.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                filaNiveles.addView(celdaNivel);
+            }
+            col.addView(filaNiveles);
+            if (descargada) {
+                col.addView(Ui.filaBotones(e.ctx,
+                        Ui.btnProximamente(e.ctx, "Ejecutar (login)", true,
+                                v -> explicarEjecucionDistro(e, d, archivo)),
+                        Ui.btn(e.ctx, "🗑 Eliminar", false, v -> {
+                            archivo.delete();
+                            Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id, "");
+                            if (ref[0] != null) ref[0].dismiss();
+                            refrescarDistros(e);
+                        })));
+            }
+        }
+        Button cerrar = Ui.btn(e.ctx, "Cerrar", false,
+                v -> { if (ref[0] != null) ref[0].dismiss(); });
+        cerrar.setLayoutParams(Ui.lp(-1, -2));
+        col.addView(cerrar);
+        ScrollView scroll = new ScrollView(e.ctx);
+        scroll.addView(col);
+        ref[0] = TermuxEstilo.crearDialogo(e.ctx, scroll);
+        ref[0].show();
     }
 
     private static void refrescarDetalleDistro(Estado e) {
@@ -2060,28 +2256,34 @@ public final class Terminal {
                 op.intervaloAvisoMs = 150;
                 op.alAbrir = conn -> e.conexionDescarga = conn;
                 op.progreso = (l, t) -> {
-                    int pct = t > 0 ? (int) Math.min(100, l * 100 / t) : 0;
+                    int pct = t > 0 ? (int) Math.min(99, l * 100 / t) : 0;
                     double segundos = Math.max(0.1,
                             (System.currentTimeMillis() - inicioDescarga) / 1000.0);
                     long velocidad = (long) (l / segundos);
                     String tiempo = (t > 0 && velocidad > 0)
                             ? formatoTiempo((t - l) / velocidad) : "--:--";
+                    String textoProg = pct + " % · " + formatoBytes(l)
+                            + (t > 0 ? " de " + formatoBytes(t) : "")
+                            + " · " + l + " bytes · "
+                            + formatoVelocidad(velocidad);
                     MAIN.post(() -> {
                         if (barra != null) barra.setProgress(pct);
-                        if (progreso != null) {
-                            progreso.setText(pct + " % · " + formatoBytes(l)
-                                    + (t > 0 ? " de " + formatoBytes(t)
-                                            : " (tamaño total desconocido)"));
+                        if (progreso != null) progreso.setText(textoProg);
+                        if (e.barraCeldaDistro != null) e.barraCeldaDistro.setProgress(pct);
+                        if (e.progresoCeldaDistro != null) {
+                            e.progresoCeldaDistro.setText(pct + " % · "
+                                    + formatoVelocidad(velocidad));
                         }
                     });
                 };
-                Red.Resultado res = Red.descargarAArchivo(d.url, parcial, op);
+                Red.Resultado res = Red.descargarReanudable(d.url, parcial, op);
                 leidos = res.hechos;
                 total = res.total;
                 if (e.cancelarDescarga) throw new Exception("descarga cancelada por el usuario");
                 if (total > 0 && leidos != total) {
                     throw new Exception("descarga incompleta: " + leidos + " de " + total + " bytes");
                 }
+                verificarRootfs(parcial);
                 if (destino.exists() && !destino.delete()) {
                     throw new Exception("no se pudo reemplazar el archivo anterior");
                 }
@@ -2096,13 +2298,18 @@ public final class Terminal {
                 });
                 Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id,
                         destino.getAbsolutePath() + "|" + tam + "|" + System.currentTimeMillis());
+                // Instalar de verdad si es tar.gz (Alpine/Ubuntu/Arch):
+                // extracción con enlaces y bits ejecutables. tar.xz
+                // queda descargado y verificado; sin descompresor xz
+                // en la APK no se finge instalado.
+                if (d.url.endsWith(".tar.gz")) instalarRootfsGz(e, d, destino);
             } catch (Exception ex) {
-                error = ex.getMessage() == null ? ex.toString() : ex.getMessage();
-                //noinspection ResultOfMethodCallIgnored
-                parcial.delete();
+                error = ex.getMessage() == null ? ex.toString() : ex.getMessage()
+                        + " · parcial conservado para reanudar";
             } finally {
                 e.conexionDescarga = null;
                 e.descargandoId = null;
+                e.distroProgresoId = null;
                 String errFinal = error;
                 long leidosFinal = leidos;
                 long totalFinal = total;
@@ -2122,6 +2329,121 @@ public final class Terminal {
                 });
             }
         }, "descarga-distro").start();
+    }
+
+    /** Verifica cabecera gzip o xz del rootfs descargado. */
+    private static void verificarRootfs(File f) throws Exception {
+        byte[] magia = new byte[6];
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            if (in.read(magia) < 6) throw new Exception("rootfs truncado");
+        }
+        boolean gz = (magia[0] & 0xFF) == 0x1F && (magia[1] & 0xFF) == 0x8B;
+        boolean xz = (magia[0] & 0xFF) == 0xFD && magia[1] == '7'
+                && magia[2] == 'z' && magia[3] == 'X' && magia[4] == 'Z';
+        if (!gz && !xz) throw new Exception("el archivo no es un rootfs tar.gz/tar.xz válido");
+    }
+
+    /** Extrae un rootfs tar.gz a distros/<id>/rootfs (instalación real). */
+    private static void instalarRootfsGz(Estado e, Distro d, File archivo)
+            throws Exception {
+        File destino = new File(new File(e.ctx.getFilesDir(), "distros"),
+                d.id + "/rootfs");
+        destino.mkdirs();
+        String base = destino.getCanonicalPath();
+        byte[] cabecera = new byte[512];
+        try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(
+                new java.io.FileInputStream(archivo))) {
+            while (true) {
+                int leidos = leerExacto(in, cabecera);
+                if (leidos < 512) break;
+                String nombre = textoTar(cabecera, 0, 100);
+                if (nombre.isEmpty()) break;
+                String prefijo = textoTar(cabecera, 345, 155);
+                if (!prefijo.isEmpty()) nombre = prefijo + "/" + nombre;
+                long tam = octalTar(cabecera, 124, 12);
+                int modo = (int) octalTar(cabecera, 100, 8);
+                char tipo = (char) cabecera[156];
+                String enlace = textoTar(cabecera, 157, 100);
+                File salida = new File(destino, nombre);
+                if (!salida.getCanonicalPath().startsWith(base)) {
+                    saltarTar(in, tam);
+                    continue;
+                }
+                if (tipo == '5') {
+                    salida.mkdirs();
+                } else if (tipo == '2') {
+                    salida.getParentFile().mkdirs();
+                    salida.delete();
+                    try {
+                        android.system.Os.symlink(enlace, salida.getAbsolutePath());
+                    } catch (Exception ignored) {}
+                } else if (tipo == '1') {
+                    salida.getParentFile().mkdirs();
+                    salida.delete();
+                    try {
+                        android.system.Os.link(
+                                new File(destino, enlace).getAbsolutePath(),
+                                salida.getAbsolutePath());
+                    } catch (Exception ignored) {}
+                } else if (tipo == '0' || tipo == 0) {
+                    salida.getParentFile().mkdirs();
+                    try (java.io.FileOutputStream out =
+                                 new java.io.FileOutputStream(salida)) {
+                        long quedan = tam;
+                        byte[] buf = new byte[8192];
+                        while (quedan > 0) {
+                            int n = in.read(buf, 0,
+                                    (int) Math.min(buf.length, quedan));
+                            if (n < 0) break;
+                            out.write(buf, 0, n);
+                            quedan -= n;
+                        }
+                    }
+                    try {
+                        android.system.Os.chmod(salida.getAbsolutePath(),
+                                (modo & 0100) != 0 ? 0700 : 0600);
+                    } catch (Exception ignored) {}
+                    saltarTar(in, (512 - (tam % 512)) % 512);
+                    continue;
+                }
+                saltarTar(in, tam + ((512 - (tam % 512)) % 512));
+            }
+        }
+    }
+
+    private static int leerExacto(java.io.InputStream in, byte[] buf)
+            throws Exception {
+        int total = 0;
+        while (total < buf.length) {
+            int n = in.read(buf, total, buf.length - total);
+            if (n < 0) break;
+            total += n;
+        }
+        return total;
+    }
+
+    private static void saltarTar(java.io.InputStream in, long bytes)
+            throws Exception {
+        long quedan = bytes;
+        byte[] buf = new byte[8192];
+        while (quedan > 0) {
+            int n = in.read(buf, 0, (int) Math.min(buf.length, quedan));
+            if (n < 0) break;
+            quedan -= n;
+        }
+    }
+
+    private static String textoTar(byte[] b, int off, int len) {
+        int fin = off;
+        while (fin < off + len && b[fin] != 0) fin++;
+        return new String(b, off, fin - off,
+                java.nio.charset.StandardCharsets.UTF_8).trim();
+    }
+
+    private static long octalTar(byte[] b, int off, int len) {
+        String t = textoTar(b, off, len).trim();
+        if (t.isEmpty()) return 0;
+        try { return Long.parseLong(t, 8); } catch (Exception e) { return 0; }
     }
 
     private static String formatoBytes(long bytes) {
