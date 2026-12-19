@@ -914,32 +914,6 @@ public final class TermuxInterno {
     }
 
     /** Cabecera 32b: «Terminal Termux» + chip de estado real + subtítulo. */
-    public static View crearCabecera(Context ctx) {
-        LinearLayout col = Ui.col(ctx);
-        LinearLayout fila = Ui.row(ctx);
-        TextView titulo = Ui.tv(ctx, "Terminal ", 26, Tema.texto, true);
-        fila.addView(titulo);
-        fila.addView(Ui.tv(ctx, "Termux", 26, 0xFF00E5FF, true));
-        View espacio = new View(ctx);
-        fila.addView(espacio, new LinearLayout.LayoutParams(0, -2, 1f));
-        boolean activo = instalado(ctx);
-        TextView chip = Omega.chipEstado(ctx,
-                activo ? "ACTIVO" : "NO INSTALADO", activo);
-        if (activo) chip.setTextColor(0xFF3FB950);
-        fila.addView(chip);
-        col.addView(fila);
-        col.addView(Ui.tv(ctx,
-                "Termux completo dentro de FreeLLMAPI · Sin aplicaciones extras",
-                13, Tema.tenue, false));
-        col.addView(Ui.tv(ctx, activo
-                        ? "Bootstrap " + BOOTSTRAP_VERSION + " en files/termux/usr · "
-                                + "home propio · apt/pkg reales con proot"
-                        : "Bootstrap oficial aarch64 (" + formatoBytesUi(BOOTSTRAP_BYTES)
-                                + ") descargable y verificado SHA-256, o incluido en la APK",
-                11, Tema.tenue, false));
-        return col;
-    }
-
     private static LinearLayout tarjetaUi(Context ctx) {
         LinearLayout col = Ui.col(ctx);
         col.setBackground(Tema.tarjeta());

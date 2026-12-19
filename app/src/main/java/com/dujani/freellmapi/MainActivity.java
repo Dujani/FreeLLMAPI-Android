@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
         android.widget.ImageView iconoPrincipal = new android.widget.ImageView(this);
-        iconoPrincipal.setImageResource(R.drawable.ic_launcher_foreground);
+        iconoPrincipal.setImageResource(R.drawable.ic_principal);
         iconoPrincipal.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         iconoPrincipal.setContentDescription("FreeLLMAPI");
         iconoPrincipal.setLayoutParams(new LinearLayout.LayoutParams(

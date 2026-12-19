@@ -124,7 +124,6 @@ public final class Terminal {
         LinearLayout panelModo;
         TextView descModo;
         TextView salida;
-        TextView salidaPreview;
         ScrollView scrollSalida;
         EditText entrada;
         Button btnPrincipal;
@@ -141,8 +140,6 @@ public final class Terminal {
         LinearLayout zonaDistros;
         LinearLayout zonaDetalleDistro;
         LinearLayout zonaNivel;
-        LinearLayout zonaPaquetesChips;
-        TextView textoPaquetesCuenta;
         LinearLayout zonaComandos;
         LinearLayout zonaBarraProgreso;
         TextView textoProgresoPct;
@@ -189,33 +186,30 @@ public final class Terminal {
         raiz.setPadding(Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 24));
 
         raiz.addView(cabecera(e));
-        View cabeceraTermux = TermuxInterno.crearCabecera(e.ctx);
-        TextView aviso = Ui.tv(e.ctx, "⚠ " + accesoResumen(e), 12, C_AVISO, false);
-        View tarjetaAviso = Ui.tarjeta(e.ctx, aviso);
 
-        // ---------- Una sola Terminal (fusión 32 + 32.5) ----------
-        // Orden: 1 Distribución, 2 Complementos, 3 Modo, consola única con
-        // teclas extra y Nueva sesión/Paquetes/Detener; después subapartados
-        // ordenados: asistencia del modo (33/34/35), nivel, paquetes y
-        // comandos, progreso e INICIAR INSTALACIÓN, estado de paquetes y
-        // Termux interno (apt/pkg, repositorios, Estilo completo, API,
-        // Boot/Tasker/Float/Widget y diagnóstico). Sin consolas duplicadas:
-        // IA+Terminal, IA+Manual y Manual+Terminal son modos de esta misma
-        // consola, no terminales separadas.
-        // Orden imagen 001: ventana de consola primero; después sesiones/
-        // teclas/complementos/modos dentro de la consola compartida, y
-        // debajo distribución y modo de asistencia (sin perder funciones).
+        // ---------- Orden v1.4.8: iconos, consola, detalle ----------
+        // 1) Iconos/opciones-icono al inicio, rejilla de 3 columnas con
+        //    tarjetas del mismo tamaño: sesiones, módulos Termux y modo
+        //    de asistencia. 2) Terminal/consola en el centro.
+        // 3) Lo que no es icono al final, agrupado: aviso de acceso,
+        //    distribución, nivel, paquetes/comandos, progreso e iniciar,
+        //    estado de paquetes, modo detallado (33/34/35) y Termux
+        //    interno completo (apt, Estilo, API, módulos y diagnóstico).
+        //    Ninguna función única se pierde: solo se mueve/agrupa.
+        raiz.addView(Omega.seccion(e.ctx, "ICONOS Y OPCIONES", "3 columnas", null));
+        raiz.addView(seccionSesiones(e));
+        raiz.addView(seccionModulos(e));
+        raiz.addView(seccionModoAsistencia(e));
+
+        raiz.addView(Omega.seccion(e.ctx, "TERMINAL", "consola en vivo", null));
         e.zonaConsola = Ui.col(e.ctx);
         e.zonaConsola.addView(seccionTerminalCompartida(e));
         raiz.addView(e.zonaConsola);
-        raiz.addView(cabeceraTermux);
-        raiz.addView(tarjetaAviso);
-        raiz.addView(seccionDistribucion(e));
-        raiz.addView(seccionModoAsistencia(e));
 
-        // ---------- 33 / 34 / 35: asistencia según modo ----------
-        e.panelModo = Ui.col(e.ctx);
-        raiz.addView(e.panelModo);
+        raiz.addView(Omega.seccion(e.ctx, "DETALLE E INSTALACIÓN", "agrupado", null));
+        TextView aviso = Ui.tv(e.ctx, "⚠ " + accesoResumen(e), 12, C_AVISO, false);
+        raiz.addView(Ui.tarjeta(e.ctx, aviso));
+        raiz.addView(seccionDistribucion(e));
 
         // ---------- Instalación (32): nivel, paquetes, progreso ----------
         e.vistaInstalador = Ui.col(e.ctx);
@@ -226,7 +220,11 @@ public final class Terminal {
         e.vistaInstalador.addView(seccionPaquetesEstado(e));
         raiz.addView(e.vistaInstalador);
 
-        // ---------- Termux interno: apt, Estilo, API, módulos ----------
+        // ---------- 33 / 34 / 35: modo detallado según selección ----------
+        e.panelModo = Ui.col(e.ctx);
+        raiz.addView(e.panelModo);
+
+        // ---------- Termux interno: apt, Estilo, API, diagnóstico ----------
         e.zonaTermuxInterno = Ui.col(e.ctx);
         raiz.addView(e.zonaTermuxInterno);
         refrescarTermuxInterno(e);
@@ -237,7 +235,6 @@ public final class Terminal {
                         + "$ pkg update · $ pkg install git curl python · "
                         + "$ termux-battery-status\n"
                 : "FreeLLMAPI Terminal — /system/bin/sh\n");
-        imprimir(e, accesoResumen(e) + "\n");
         imprimir(e, "Escribe «ayuda» para ver los comandos manuales.\n");
         imprimirPrompt(e);
         actualizarProgresoSegunDistro(e);
@@ -262,6 +259,7 @@ public final class Terminal {
                 12, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout colCab = Ui.col(e.ctx);
+        colCab.addView(fila);
         // Chips de la imagen Terminal futurista, con estado real.
         LinearLayout chips = Ui.row(e.ctx);
         boolean enLinea = TermuxInterno.instalado(e.ctx);
@@ -316,7 +314,7 @@ public final class Terminal {
 
     private static View seccionDistribucion(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "1. DISTRIBUCIÓN", "Elige tu sistema", null));
+        col.addView(Omega.seccion(e.ctx, "Distribución", "Elige tu sistema", null));
         LinearLayout tarjeta = tarjetaCol(e);
         tarjeta.addView(Ui.tv(e.ctx,
                 "Termux es real dentro de FreeLLMAPI (bootstrap oficial + proot, "
@@ -477,7 +475,7 @@ public final class Terminal {
 
     private static View seccionModoAsistencia(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "3. MODO", "Elige asistente", null));
+        col.addView(Omega.seccion(e.ctx, "Modo de asistencia", "Elige asistente", null));
         LinearLayout tarjeta = tarjetaCol(e);
         LinearLayout filaModos = Ui.row(e.ctx);
         filaModos.addView(botonModo(e, MODO_IA_TERMINAL, "🧠 IA+Terminal\nIA ejecuta comandos"));
@@ -797,51 +795,53 @@ public final class Terminal {
                 e.pasoFlujo > 0 && e.pasoFlujo < 4 ? "Ciclo activo" : "En espera",
                 e.pasoFlujo > 0 && e.pasoFlujo < 4));
         col.addView(filaFlujoTitulo);
-        LinearLayout flujo = Ui.row(e.ctx);
-        flujo.setGravity(Gravity.TOP);
+        LinearLayout flujo = Ui.col(e.ctx);
         String[][] pasos = {
                 {"🧠", "IA decide", "Analiza objetivo"},
                 {">_", "Comando", "Genera acción"},
                 {"▤", "Salida", "Resultado del sistema"},
                 {"✓", "Conclusión", "Evalúa y aprende"},
         };
+        LinearLayout filaFlujo = null;
         for (int i = 0; i < pasos.length; i++) {
+            if (i % 3 == 0) { filaFlujo = Ui.row(e.ctx);
+                filaFlujo.setGravity(Gravity.TOP); flujo.addView(filaFlujo); }
             boolean activo = e.pasoFlujo == i + 1;
             LinearLayout paso = Ui.col(e.ctx);
             paso.setGravity(Gravity.CENTER_HORIZONTAL);
             paso.setBackground(Tema.boton(activo));
             paso.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
+            LinearLayout.LayoutParams lpPaso = new LinearLayout.LayoutParams(0, -2, 1f);
+            lpPaso.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
+            paso.setLayoutParams(lpPaso);
             paso.addView(Omega.icono(e.ctx, pasos[i][0],
-                    activo ? Omega.CIAN : Omega.VIOLETA, 40));
-            paso.addView(centrado(e, (i + 1) + ". " + pasos[i][1], 12,
-                    activo ? Tema.sobreAcento : Tema.texto, true));
-            paso.addView(centrado(e, pasos[i][2], 10,
-                    activo ? Tema.sobreAcento : Tema.tenue, false));
-            flujo.addView(paso, new LinearLayout.LayoutParams(0, -2, 1f));
-            if (i < pasos.length - 1) {
-                flujo.addView(Ui.tv(e.ctx, "›", 18, C_ACENTO, true));
+                    activo ? Omega.CIAN : Omega.VIOLETA, 50));
+            paso.addView(Ui.uniforme(centrado(e, (i + 1) + ". " + pasos[i][1], 14,
+                    activo ? Tema.sobreAcento : Tema.texto, true), 2));
+            paso.addView(Ui.uniforme(centrado(e, pasos[i][2], 11,
+                    activo ? Tema.sobreAcento : Tema.tenue, false), 2));
+            filaFlujo.addView(paso);
+            if (i == pasos.length - 1 && pasos.length % 3 != 0) {
+                for (int h = pasos.length % 3; h < 3; h++) filaFlujo.addView(Ui.hueco(e.ctx));
             }
         }
         col.addView(flujo);
         col.addView(Ui.tv(e.ctx,
-                "La terminal en vivo está justo debajo (salida, entrada y botones reales).",
+                "La terminal en vivo está en el centro de esta pantalla (salida, entrada y botones reales).",
                 11, Tema.tenue, false));
         col.addView(Ui.tv(e.ctx, "◷ " + e.metricasTexto, 12, Tema.texto, false));
 
-        // Conclusión / Evidencia
-        LinearLayout filaCE = Ui.row(e.ctx);
-        filaCE.setGravity(Gravity.TOP);
+        // Conclusión / Evidencia, apiladas a ancho completo.
         LinearLayout tarjetaConclusion = tarjetaCol(e);
         tarjetaConclusion.addView(Ui.tv(e.ctx, "✦ CONCLUSIÓN", 14, Omega.MAGENTA, true));
         tarjetaConclusion.addView(Ui.tv(e.ctx, e.conclusionTexto, 12, Tema.texto, false));
-        filaCE.addView(tarjetaConclusion, new LinearLayout.LayoutParams(0, -2, 1f));
+        col.addView(tarjetaConclusion);
         LinearLayout tarjetaEvidencia = tarjetaCol(e);
         tarjetaEvidencia.addView(Ui.tv(e.ctx, "🛡 EVIDENCIA", 14, C_ACENTO, true));
         TextView evidencia = Ui.tv(e.ctx, e.evidenciaTexto, 12, Tema.texto, false);
         evidencia.setTypeface(Typeface.MONOSPACE);
         tarjetaEvidencia.addView(evidencia);
-        filaCE.addView(tarjetaEvidencia, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(filaCE);
+        col.addView(tarjetaEvidencia);
 
         // Confirmación de acciones sensibles (se rellena solo si hace falta)
         e.zonaConfirmacion = Ui.col(e.ctx);
@@ -901,7 +901,7 @@ public final class Terminal {
         // 1. Tú escribes
         col.addView(pasoIaManual(e, "1", "TÚ ESCRIBES",
                 e.tuTexto.isEmpty()
-                        ? "Escribe tu comando en la entrada de la terminal (debajo) y pulsa "
+                        ? "Escribe tu comando en la entrada de la terminal (en el centro) y pulsa "
                                 + "«Completar / corregir con IA». Si está incompleto, la IA lo completa."
                         : "Tú: " + e.tuTexto));
         // 2. IA completa / corrige
@@ -1041,7 +1041,7 @@ public final class Terminal {
                 new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(chips);
         col.addView(Ui.tv(e.ctx,
-                "Terminal manual justo debajo: manual@freellmapi:~$ · 0 tokens usados · "
+                "Terminal manual en el centro: manual@freellmapi:~$ · 0 tokens usados · "
                         + "100% local. Un comando peligroso se bloquea y se avisa, no se "
                         + "ejecuta en silencio.",
                 11, Tema.tenue, false));
@@ -1057,14 +1057,17 @@ public final class Terminal {
                         + "Toque: ejecuta de verdad en el sandbox. Pulsación larga: inserta.",
                 11, Tema.tenue, false));
         LinearLayout rejilla = Ui.col(e.ctx);
-        for (int i = 0; i < COMANDOS_MANUALES.length; i += 2) {
+        for (int i = 0; i < COMANDOS_MANUALES.length; i += 3) {
             LinearLayout fila = Ui.row(e.ctx);
             fila.setGravity(Gravity.TOP);
-            fila.addView(celdaComandoManual(e, COMANDOS_MANUALES[i]),
-                    new LinearLayout.LayoutParams(0, -2, 1f));
-            if (i + 1 < COMANDOS_MANUALES.length) {
-                fila.addView(celdaComandoManual(e, COMANDOS_MANUALES[i + 1]),
+            for (int j = i; j < Math.min(i + 3, COMANDOS_MANUALES.length); j++) {
+                fila.addView(celdaComandoManual(e, COMANDOS_MANUALES[j]),
                         new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            if (i + 3 > COMANDOS_MANUALES.length) {
+                for (int h = COMANDOS_MANUALES.length - i; h < 3; h++) {
+                    fila.addView(Ui.hueco(e.ctx));
+                }
             }
             rejilla.addView(fila);
         }
@@ -1145,22 +1148,20 @@ public final class Terminal {
 
     private static View celdaComandoManual(Estado e, String[] comando) {
         LinearLayout celda = Ui.col(e.ctx);
+        celda.setGravity(Gravity.CENTER_HORIZONTAL);
         celda.setBackground(Tema.tarjeta());
-        celda.setPadding(Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10));
+        celda.setPadding(Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 10));
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
         celda.setLayoutParams(lp);
-        LinearLayout fila = Ui.row(e.ctx);
-        fila.addView(Omega.icono(e.ctx, comando[2], Omega.CIAN, 36));
-        LinearLayout textos = Ui.col(e.ctx);
-        textos.setPadding(Ui.dp(e.ctx, 8), 0, 0, 0);
-        TextView nombre = Ui.tv(e.ctx, comando[0], 15, C_ACENTO, true);
+        celda.addView(Omega.icono(e.ctx, comando[2], Omega.CIAN, 50));
+        TextView nombre = Ui.uniforme(Ui.tv(e.ctx, comando[0], 14, C_ACENTO, true), 2);
         nombre.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        textos.addView(nombre);
-        textos.addView(Ui.tv(e.ctx, comando[1], 11, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
-        fila.addView(Ui.tv(e.ctx, "⧉", 14, Tema.tenue, false));
-        celda.addView(fila);
+        nombre.setGravity(Gravity.CENTER);
+        celda.addView(nombre);
+        TextView desc = Ui.uniforme(Ui.tv(e.ctx, comando[1], 11, Tema.tenue, false), 2);
+        desc.setGravity(Gravity.CENTER);
+        celda.addView(desc);
         celda.setOnClickListener(v -> {
             ejecutarConChequeo(e, comando[0], false);
             scrollA(e, e.salida);
@@ -1259,7 +1260,6 @@ public final class Terminal {
         fila2.addView(btnIa);
         Button btnLimpiar = Ui.btn(e.ctx, "Limpiar consola", false, v -> {
             e.salida.setText("");
-            if (e.salidaPreview != null) e.salidaPreview.setText("");
             imprimirPrompt(e);
         });
         btnLimpiar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1286,8 +1286,6 @@ public final class Terminal {
         fila32b.addView(e.btnDetener);
         tarjeta.addView(fila32b);
         col.addView(tarjeta);
-        col.addView(seccionSesionesFuturista(e));
-        col.addView(seccionRejillaFuturista(e));
 
         e.zonaPropuesta = Ui.col(e.ctx);
         col.addView(e.zonaPropuesta);
@@ -1299,9 +1297,10 @@ public final class Terminal {
 
 
 
-    /** Sesiones de la imagen Terminal futurista: principal activa en la
-     *  consola única; ia-agent/dev abren su modo; Nueva = sesión nueva. */
-    private static View seccionSesionesFuturista(Estado e) {
+    /** Sesiones como opciones-icono al inicio: rejilla de 3 columnas,
+     *  tarjetas del mismo tamaño y acción real en cada una (antes fila
+     *  de 4 y principal/ia-agent/dev sin acción al tocarlas). */
+    private static View seccionSesiones(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
         col.addView(Omega.seccion(e.ctx, "Sesiones", "4 sesiones", null));
         String[][] sesiones = {
@@ -1309,36 +1308,48 @@ public final class Terminal {
                 {"🤖", "ia-agent", "IA + Terminal"},
                 {"⌨", "dev", "Manual + Terminal"},
                 {"＋", "Nueva", "sesión nueva"}};
-        LinearLayout fila = Ui.row(e.ctx);
-        fila.setGravity(Gravity.TOP);
-        fila.setPadding(Ui.dp(e.ctx, 6), 0, Ui.dp(e.ctx, 6), 0);
+        LinearLayout fila = null;
         for (int i = 0; i < sesiones.length; i++) {
-            String[] s = sesiones[i];
+            if (i % 3 == 0) { fila = Ui.row(e.ctx); fila.setGravity(Gravity.TOP);
+                fila.setPadding(Ui.dp(e.ctx, 6), 0, Ui.dp(e.ctx, 6), 0); col.addView(fila); }
+            String[] ses = sesiones[i];
             LinearLayout c2 = Ui.col(e.ctx);
             c2.setGravity(Gravity.CENTER_HORIZONTAL);
-            c2.addView(Omega.icono(e.ctx, s[0], i == 0 ? Omega.CIAN : Omega.VIOLETA, 44));
-            TextView n = Ui.tv(e.ctx, s[1], 13, Tema.texto, true);
+            c2.addView(Omega.icono(e.ctx, ses[0], i == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
+            TextView n = Ui.uniforme(Ui.tv(e.ctx, ses[1], 14, Tema.texto, true), 2);
             n.setGravity(Gravity.CENTER); c2.addView(n);
-            TextView d = Ui.tv(e.ctx, s[2], 11, Tema.tenue, false);
+            TextView d = Ui.uniforme(Ui.tv(e.ctx, ses[2], 11, Tema.tenue, false), 2);
             d.setGravity(Gravity.CENTER); c2.addView(d);
             View tarjeta = Ui.tarjeta(e.ctx, c2);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
             tarjeta.setLayoutParams(lp);
             final int idx = i;
-            if (idx == 3) tarjeta.setOnClickListener(v -> { detener(e); e.salida.setText("");
-                    imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n"); imprimirPrompt(e); });
+            tarjeta.setOnClickListener(v -> {
+                if (idx == 1) e.modo = MODO_IA_TERMINAL;
+                else if (idx == 2) e.modo = MODO_MANUAL;
+                else if (idx == 3) {
+                    detener(e);
+                    e.salida.setText("");
+                    imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n");
+                    imprimirPrompt(e);
+                }
+                if (idx == 1 || idx == 2) aplicarModo(e);
+                scrollA(e, e.zonaConsola);
+            });
             fila.addView(tarjeta);
+            if (i == sesiones.length - 1 && sesiones.length % 3 != 0) {
+                for (int h = sesiones.length % 3; h < 3; h++) fila.addView(Ui.hueco(e.ctx));
+            }
         }
-        col.addView(fila);
         return col;
     }
 
     /** Rejilla 3 columnas de la imagen: Paquetes/Repositorios/Estilo y
      *  API/Boot/Tasker, cada una a su apartado real de Termux interno. */
-    private static View seccionRejillaFuturista(Estado e) {
+    private static View seccionModulos(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Teclas extra y módulos", "Termux", null));
+        col.addView(Omega.seccion(e.ctx, "Módulos Termux", "Termux", null));
         String[][] modulos = {
                 {"▦", "Paquetes", "pkg · apt"}, {"🗄", "Repositorios", "sources.list"},
                 {"🎨", "Estilo", "tema · fuente"}, {"</>", "API", "keys · endpoints"},
@@ -1687,11 +1698,6 @@ public final class Terminal {
             if (nuevo.length() > 200_000) nuevo = nuevo.substring(nuevo.length() - 200_000);
             e.salida.setText(nuevo);
             e.scrollSalida.post(() -> e.scrollSalida.scrollTo(0, e.salida.getHeight()));
-            if (e.salidaPreview != null) {
-                String preview = nuevo.length() > 4000
-                        ? nuevo.substring(nuevo.length() - 4000) : nuevo;
-                e.salidaPreview.setText(preview);
-            }
         });
     }
 
@@ -1875,7 +1881,6 @@ public final class Terminal {
         if (primero.equals("clear")) {
             MAIN.post(() -> {
                 e.salida.setText("");
-                if (e.salidaPreview != null) e.salidaPreview.setText("");
             });
             finalizarInterno(e, cmd, 0, desdeIa);
             return;
@@ -1906,7 +1911,6 @@ public final class Terminal {
             Prefs.put(Prefs.K_TERMINAL_CWD, base.getAbsolutePath());
             MAIN.post(() -> {
                 e.salida.setText("");
-                if (e.salidaPreview != null) e.salidaPreview.setText("");
                 actualizarCabeceraTerminal(e);
             });
             imprimir(e, "Sesión manual cerrada y reiniciada en " + base.getAbsolutePath()
@@ -2671,13 +2675,13 @@ public final class Terminal {
         celda.setGravity(Gravity.CENTER_HORIZONTAL);
         celda.setBackground(Tema.boton(seleccionada));
         celda.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
-        celda.setMinimumHeight(Ui.dp(e.ctx, 132));
+        celda.setMinimumHeight(Ui.dp(e.ctx, 160));
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
         celda.setLayoutParams(lp);
-        celda.addView(Omega.icono(e.ctx, d.icono, d.color, 38));
-        celda.addView(centrado(e, (seleccionada ? "✓ " : "") + d.corto, 12,
-                seleccionada ? Tema.sobreAcento : Tema.texto, true));
+        celda.addView(Omega.icono(e.ctx, d.icono, d.color, 50));
+        celda.addView(Ui.uniforme(centrado(e, (seleccionada ? "✓ " : "") + d.corto, 14,
+                seleccionada ? Tema.sobreAcento : Tema.texto, true), 2));
         if ("termux".equals(d.id)) {
             // Termux interno es real: sin PRÓXIMAMENTE, estado verdadero.
             celda.addView(centrado(e,
@@ -2688,8 +2692,8 @@ public final class Terminal {
             // leyenda roja DEBAJO del nombre, también en Alpine.
             celda.addView(Omega.proximamente(e.ctx));
         }
-        celda.addView(centrado(e, d.corta, 11,
-                seleccionada ? Tema.sobreAcento : Tema.tenue, false));
+        celda.addView(Ui.uniforme(centrado(e, d.corta, 11,
+                seleccionada ? Tema.sobreAcento : Tema.tenue, false), 2));
         celda.addView(centrado(e,
                 ("termux".equals(d.id)
                         ? (TermuxInterno.instalado(e.ctx) ? "bootstrap ✓" : tamanoNivel(e, d))
