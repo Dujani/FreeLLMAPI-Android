@@ -1411,19 +1411,22 @@ public class MainActivity extends Activity {
 
     private View tarjetaRapida(String icono, String nombre, String desc,
                                View.OnClickListener accion) {
-        LinearLayout fila = Ui.row(this);
-        fila.setBackground(fondoTarjetaSel(false));
-        fila.setPadding(Ui.dp(this, 11), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
-        fila.addView(Ui.tv(this, icono, 22, Omega.CIAN, true));
-        LinearLayout textos = Ui.col(this);
-        textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Ui.uniforme(Ui.tv(this, nombre, 13.5f, Tema.texto, true), 2));
-        textos.addView(Ui.uniforme(Ui.tv(this, desc, 11, Tema.tenue, false), 2));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(Ui.tv(this, "›", 18, Tema.tenue, true));
-        fila.setLayoutParams(pesoTarjeta());
-        fila.setOnClickListener(accion);
-        return fila;
+        // Misma tarjeta vertical que Más: icono 50dp, nombre 14sp y
+        // descripción 11sp, líneas fijas; sin truncar nombres largos.
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setBackground(fondoTarjetaSel(false));
+        col.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
+        col.addView(Omega.icono(this, icono, Omega.CIAN, 50));
+        TextView n = Ui.uniforme(Ui.tv(this, nombre, 14, Tema.texto, true), 2);
+        n.setGravity(Gravity.CENTER);
+        col.addView(n);
+        TextView d = Ui.uniforme(Ui.tv(this, desc, 11, Tema.tenue, false), 2);
+        d.setGravity(Gravity.CENTER);
+        col.addView(d);
+        col.setLayoutParams(pesoTarjeta());
+        col.setOnClickListener(accion);
+        return col;
     }
 
     private String nombreAcceso(String id) {
@@ -2530,7 +2533,7 @@ public class MainActivity extends Activity {
                 {"Vídeo", "🎥", "Crea clips a partir de prompts"},
                 {"Texto a voz", "🔊", "Convierte texto a audio natural"},
                 {"Transcripción", "🎙", "Audio a texto con Whisper"},
-                {"Embeddings", "🧬", "Vectores para búsqueda semántica"},
+                {"Embeddings", "🧬", "Vectores de búsqueda"},
                 {"Búsqueda web", "🌐", "Resultados en tiempo real"}};
         LinearLayout filaActual = null;
         for (int i = 0; i < herramientas.length; i++) {
@@ -2544,15 +2547,25 @@ public class MainActivity extends Activity {
             boolean pendiente = h[0].equals("Vídeo") || h[0].equals("Transcripción");
             boolean seleccionada = h[0].equals(herramientaMulti);
             LinearLayout col = Ui.col(this);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
             col.addView(Omega.icono(this, h[1], i % 2 == 0 ? Omega.CIAN : Omega.MAGENTA, 50));
-            col.addView(Ui.uniforme(Ui.tv(this, h[0], 14, Tema.texto, true), 1));
+            TextView nombreMulti = Ui.uniforme(Ui.tv(this, h[0], 14, Tema.texto, true), 1);
+            nombreMulti.setGravity(Gravity.CENTER);
+            col.addView(nombreMulti);
             View prox = Omega.proximamente(this);
             if (!pendiente) prox.setVisibility(View.INVISIBLE);
             col.addView(prox);
-            col.addView(Ui.uniforme(Ui.tv(this, h[2], 11, Tema.tenue, false), 2));
-            col.addView(Omega.chipEstado(this, pendiente ? "Sin proveedor conectado"
-                    : motorActivo() ? "Listo" : "Motor detenido", !pendiente && motorActivo()));
+            TextView descMulti = Ui.uniforme(Ui.tv(this, h[2], 11, Tema.tenue, false), 2);
+            descMulti.setGravity(Gravity.CENTER);
+            col.addView(descMulti);
+            TextView chipMulti = Ui.uniforme(Omega.chipEstado(this,
+                    pendiente ? "Sin proveedor" : motorActivo() ? "Listo" : "Motor detenido",
+                    !pendiente && motorActivo()), 1);
+            chipMulti.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            col.addView(chipMulti);
             TextView sel = Ui.tv(this, "● Seleccionada", 12, Omega.CIAN, true);
+            sel.setGravity(Gravity.CENTER);
             if (!seleccionada) sel.setVisibility(View.INVISIBLE);
             col.addView(sel);
             View tarjeta = Ui.tarjeta(this, col);
@@ -3444,9 +3457,9 @@ public class MainActivity extends Activity {
         filaSeg.addView(textosSeg, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         seguridad.addView(filaSeg);
         seguridad.addView(Ui.tv(this, "Autenticación", 15, Tema.texto, true));
-        seguridad.addView(Omega.proximamente(this));
-        seguridad.addView(Ui.btnProximamente(this, "Activada", true, v -> Ui.toast(this,
-                "PRÓXIMAMENTE: interruptor de autenticación sin conectar; el motor ya exige sesión local")));
+        seguridad.addView(Ui.filaBotones(this, Ui.btnProximamente(this, "Activada", true,
+                v -> Ui.toast(this,
+                "PRÓXIMAMENTE: interruptor de autenticación sin conectar; el motor ya exige sesión local"))));
         TextView tClave = Ui.tv(this, "Clave API local: •••••••• (oculta)", 13, Tema.tenue, false);
         seguridad.addView(tClave);
         seguridad.addView(Ui.filaBotones(this,
@@ -3554,7 +3567,7 @@ public class MainActivity extends Activity {
     private String descTema(int idx) {
         String[] desc = {"Cristal oscuro cian violeta", "Verde esmeralda cristal",
                 "Plasma rojo intenso", "Aurora boreal suave", "Mármol negro y oro",
-                "Hielo ártico cristalino"};
+                "Hielo ártico cristalino", "Futurista cian y violeta"};
         return desc[Math.max(0, Math.min(idx, desc.length - 1))];
     }
 
@@ -4222,6 +4235,17 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- ACCESO RÁPIDO (14) ----------------
+    /** Botón mini de icono: padding mínimo para que el glifo quepa y se
+     *  vea dentro de una tarjeta de rejilla de 3 columnas. */
+    private Button botonMini(String glifo, View.OnClickListener accion) {
+        Button b = Ui.btn(this, glifo, false, accion);
+        b.setTextSize(16);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+        return b;
+    }
+
     private View vistaAccesoRapidoPantalla() {
         LinearLayout c = Ui.col(this);
         List<String> sel = seleccionAccesoRapido();
@@ -4255,14 +4279,14 @@ public class MainActivity extends Activity {
             col.addView(desc);
             col.addView(Omega.chipEstado(this, String.valueOf(pos + 1), true));
             col.addView(Ui.filaBotones(this,
-                    Ui.btn(this, "✕", false, v -> {
+                    botonMini("✕", v -> {
                         List<String> nueva = seleccionAccesoRapido();
                         nueva.remove(pos);
                         guardarAccesoRapido(nueva);
                         irA("acceso-rapido");
                     }),
-                    Ui.btn(this, "↑", false, v -> moverAcceso(pos, -1)),
-                    Ui.btn(this, "↓", false, v -> moverAcceso(pos, 1))));
+                    botonMini("↑", v -> moverAcceso(pos, -1)),
+                    botonMini("↓", v -> moverAcceso(pos, 1))));
             View tarjeta = Ui.tarjeta(this, col);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -4279,17 +4303,30 @@ public class MainActivity extends Activity {
                 Ui.btn(this, "＋ Añadir acceso", true, v -> dialogoAnadirAcceso())));
         LinearLayout previa = Ui.col(this);
         previa.addView(Ui.tv(this, "👁 Vista previa · así se verá en Inicio", 15, Tema.texto, true));
-        LinearLayout filaPrevia = Ui.row(this);
-        for (String id : sel) {
+        LinearLayout filaPrevia = null;
+        for (int i = 0; i < sel.size(); i++) {
+            if (i % 3 == 0) {
+                filaPrevia = Ui.row(this);
+                filaPrevia.setGravity(Gravity.TOP);
+                previa.addView(filaPrevia);
+            }
+            String id = sel.get(i);
             LinearLayout celda = Ui.col(this);
             celda.setGravity(Gravity.CENTER_HORIZONTAL);
-            celda.addView(Omega.icono(this, glifoAcceso(id), Omega.CIAN, 40));
-            celda.addView(Ui.tv(this, nombreAcceso(id), 10, Tema.tenue, false));
+            celda.addView(Omega.icono(this, glifoAcceso(id), Omega.CIAN, 50));
+            TextView nombrePrevia = Ui.uniforme(
+                    Ui.tv(this, nombreAcceso(id), 11, Tema.tenue, false), 2);
+            nombrePrevia.setGravity(Gravity.CENTER);
+            celda.addView(nombrePrevia);
+            LinearLayout.LayoutParams lpPrevia = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lpPrevia.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            celda.setLayoutParams(lpPrevia);
             filaPrevia.addView(celda);
+            if (i == sel.size() - 1 && sel.size() % 3 != 0) {
+                for (int h = sel.size() % 3; h < 3; h++) filaPrevia.addView(Ui.hueco(this));
+            }
         }
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.addView(filaPrevia);
-        previa.addView(hs);
         c.addView(Ui.tarjeta(this, previa));
         c.addView(Ui.filaBotones(this,
                 Ui.btn(this, "↻ Restablecer", false, v -> Ui.dialogo(this)
@@ -4480,6 +4517,8 @@ public class MainActivity extends Activity {
     private TextView statMini(String titulo, String valor) {
         TextView t = Ui.tv(this, valor + "\n" + titulo, 12, Tema.texto, true);
         t.setMaxLines(3);
+        t.setMinLines(3);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setBackground(Tema.tarjeta());
         t.setPadding(Ui.dp(this, 4), Ui.dp(this, 7), Ui.dp(this, 4), Ui.dp(this, 7));
