@@ -498,8 +498,13 @@ public class MainActivity extends Activity {
                 10, Tema.tenue, false);
         descOnline.setGravity(Gravity.CENTER);
         JSONArray locales = modelosLocales();
+        boolean servidorAndroidActivo = Prefs.getBool("servidorLocalAndroidActivo", false)
+                && locales.length() > 0;
         TextView descAndroid = Ui.tv(this,
-                locales.length() > 0 ? locales.length() + " modelo(s) local(es)" : "Sin IA local instalada",
+                locales.length() > 0
+                        ? (servidorAndroidActivo ? "Activo · " : "Desactivado · ")
+                                + locales.length() + " modelo(s) local(es)"
+                        : "Sin IA local · toca para descargar",
                 10, Tema.tenue, false);
         descAndroid.setGravity(Gravity.CENTER);
         TextView descHibrido = Ui.tv(this, nombreHibrido(hibrido), 10, Tema.tenue, false);
@@ -514,9 +519,21 @@ public class MainActivity extends Activity {
                     irA("inicio");
                 }));
         filaTipo.addView(tarjetaTipo("🤖", "Servidor local", "Android", Tema.exito,
-                descAndroid, selAndroid, true, v -> {
-                    Prefs.put("hibrido", "android");
-                    Ui.toast(this, "Tipo de servidor: Servidor local Android");
+                descAndroid, selAndroid && servidorAndroidActivo, true, v -> {
+                    if (modelosLocales().length() == 0) {
+                        // Sin IA local: a descargar (progreso 0-100 real).
+                        Ui.toast(this, "Descarga una IA local para activar el servidor Android");
+                        irA("ia-local");
+                        return;
+                    }
+                    boolean activar = !Prefs.getBool("servidorLocalAndroidActivo", false);
+                    Prefs.putBool("servidorLocalAndroidActivo", activar);
+                    if (activar) Prefs.put("hibrido", "android");
+                    else if ("android".equals(Prefs.get("hibrido", "freellmapi")))
+                        Prefs.put("hibrido", "freellmapi");
+                    Ui.toast(this, activar
+                            ? "Servidor local Android activado"
+                            : "Servidor local Android desactivado");
                     irA("inicio");
                 }));
         filaTipo.addView(tarjetaTipo("⬡", "Servidor híbrido", "Local + Nube", Omega.VIOLETA,
@@ -2212,6 +2229,27 @@ public class MainActivity extends Activity {
                 12, Tema.tenue, false));
         col.addView(Ui.tv(this, "Catálogo Hugging Face GGUF para ARM64. Descarga con progreso 0–100 sincronizado; al terminar queda instalado y registrado.",
                 12, Tema.tenue, false));
+        if (modelosLocales().length() > 0) {
+            boolean activoLocal = Prefs.getBool("servidorLocalAndroidActivo", false);
+            col.addView(Ui.tv(this, "Servidor local Android: "
+                    + (activoLocal ? "ACTIVO" : "DESACTIVADO") + " · "
+                    + modelosLocales().length() + " modelo(s) descargado(s). "
+                    + "La inferencia GGUF sigue PRÓXIMAMENTE: falta runtime llama.cpp ARM64.",
+                    12, activoLocal ? Tema.exito : Tema.tenue, true));
+            col.addView(Ui.btn(this,
+                    activoLocal ? "■ Desactivar servidor local" : "▶ Activar servidor local",
+                    true, v -> {
+                        boolean activar = !Prefs.getBool("servidorLocalAndroidActivo", false);
+                        Prefs.putBool("servidorLocalAndroidActivo", activar);
+                        if (activar) Prefs.put("hibrido", "android");
+                        else if ("android".equals(Prefs.get("hibrido", "freellmapi")))
+                            Prefs.put("hibrido", "freellmapi");
+                        Ui.toast(this, activar
+                                ? "Servidor local Android activado"
+                                : "Servidor local Android desactivado");
+                        irA(seccionActual);
+                    }));
+        }
         final String[] familiaSel = {"Todos"};
         final String[] ordenSel = {"Recomendados"};
         android.widget.EditText buscar = null;
