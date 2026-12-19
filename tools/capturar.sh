@@ -52,3 +52,6 @@ cap 36-Hallazgos "auditoria:Hallazgos"
 cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
 ls -lh capturas-adb
+cap 39-Opciones-futuristas opciones
+cap 40-Copias-cifradas "opcion:copias-cifradas"
+cap 41-Generar-imagen "opcion:generar-imagen"

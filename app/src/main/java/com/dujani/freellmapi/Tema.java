@@ -67,7 +67,7 @@ public final class Tema {
 
     // ---- Catálogos ----
     public static final String[] TEMAS = {
-            "Neón", "Esmeralda", "Plasma rojo", "Aurora", "Mármol oro", "Hielo ártico"
+            "Neón", "Esmeralda", "Plasma rojo", "Aurora", "Mármol oro", "Hielo ártico", "Futurista"
     };
 
     /** Fondo y acento base de cada tema, en el mismo orden que TEMAS. */
@@ -78,6 +78,7 @@ public final class Tema {
             {0xFF0B0718, 0xFF8B5CF6}, // Aurora
             {0xFF12100A, 0xFFD4AF37}, // Mármol oro
             {0xFFEAF4FA, 0xFF0284C7}, // Hielo ártico (claro)
+            {0xFF02040A, 0xFF00E5FF}, // Futurista cristal oscuro cian violeta relieve
     };
 
     public static final int[] ACENTOS = {

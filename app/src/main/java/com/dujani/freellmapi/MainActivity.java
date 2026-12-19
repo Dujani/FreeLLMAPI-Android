@@ -133,10 +133,10 @@ public class MainActivity extends Activity {
         // cian debajo + campana + perfil. Sin chip extra visible.
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
-        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 44));
+        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 36));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 22));
+        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 19));
         tituloVista = Ui.tv(this, "INICIO", 12, Omega.CIAN, true);
         tituloVista.setLetterSpacing(0.18f);
         textos.addView(tituloVista);
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
             Button b = Ui.btn(this, it[1], activo, v -> irA(it[0]));
             b.setTextSize(10.5f * Tema.escalaTexto);
             b.setLineSpacing(0, 1.05f);
-            b.setMinHeight(Ui.dp(this, 48));
+            b.setMinHeight(Ui.dp(this, 42));
             b.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
             LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             par.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
@@ -311,6 +311,14 @@ public class MainActivity extends Activity {
     }
 
     public void irA(String seccion) {
+        if (seccion != null && seccion.startsWith("opcion:")) {
+            seccionActual = "mas";
+            raiz.removeViewAt(raiz.getChildCount() - 1);
+            raiz.addView(barraInferior());
+            mostrar(OpcionesFuturistas.crear(this, seccion.substring(7)),
+                    OpcionesFuturistas.nombre(seccion.substring(7)));
+            return;
+        }
         seccionActual = seccion;
         // Reconstruir barra para marcar activo
         raiz.removeViewAt(raiz.getChildCount() - 1);
@@ -334,6 +342,7 @@ public class MainActivity extends Activity {
             case "auditoria": mostrar(Auditoria.crear(this), "Auditoría / Pentesting"); break;
             case "terminal": mostrar(Terminal.crear(this, "ia"), "Terminal"); break;
             case "pendientes": mostrar(vistaPendientes(), "Pendientes de auditoría"); break;
+            case "opciones": mostrar(OpcionesFuturistas.crearIndice(this), "Opciones futuristas"); break;
             default: mostrar(vistaInicio(), "Inicio"); break;
         }
     }
@@ -2404,7 +2413,7 @@ public class MainActivity extends Activity {
                 {"pendientes", "⏳", "Pendientes de auditoría", "Botones de las imágenes aún por conectar"}};
         LinearLayout filaActual = null;
         for (int i = 0; i < items.length; i++) {
-            if (i % 2 == 0) {
+            if (i % 3 == 0) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(android.view.Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
@@ -2413,11 +2422,11 @@ public class MainActivity extends Activity {
             String[] it = items[i];
             LinearLayout col = Ui.col(this);
             col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(this, it[1], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 58));
-            TextView nombre = Ui.tv(this, it[2], 16, Tema.texto, true);
+            col.addView(Omega.icono(this, it[1], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 42));
+            TextView nombre = Ui.tv(this, it[2], 13, Tema.texto, true);
             nombre.setGravity(android.view.Gravity.CENTER);
             col.addView(nombre);
-            TextView desc = Ui.tv(this, it[3], 12, Tema.tenue, false);
+            TextView desc = Ui.tv(this, it[3], 10.5f, Tema.tenue, false);
             desc.setGravity(android.view.Gravity.CENTER);
             col.addView(desc);
             View tarjeta = Ui.tarjeta(this, col);
@@ -2427,6 +2436,8 @@ public class MainActivity extends Activity {
             tarjeta.setOnClickListener(v -> irA(it[0]));
             filaActual.addView(tarjeta);
         }
+        c.addView(Omega.seccion(this, "Opciones futuristas", "40 opciones", v -> irA("opciones")));
+        c.addView(OpcionesFuturistas.cuadricula(this));
         return Ui.scroll(this, c);
     }
 
@@ -3368,14 +3379,14 @@ public class MainActivity extends Activity {
     }
 
     private int colorTema(int idx) {
-        int[] colores = {0xFF00E5FF, 0xFF10D98A, 0xFFFF3B30, 0xFF8B5CF6, 0xFFD4AF37, 0xFF0284C7};
+        int[] colores = {0xFF00E5FF, 0xFF10D98A, 0xFFFF3B30, 0xFF8B5CF6, 0xFFD4AF37, 0xFF0284C7, 0xFF22D3EE};
         return colores[Math.max(0, Math.min(idx, colores.length - 1))];
     }
 
     private String descTema(int idx) {
         String[] desc = {"Cristal oscuro cian violeta", "Verde esmeralda cristal",
                 "Plasma rojo intenso", "Aurora boreal suave", "Mármol negro y oro",
-                "Hielo ártico cristalino"};
+                "Hielo ártico cristalino", "Cristal oscuro cian violeta relieve"};
         return desc[Math.max(0, Math.min(idx, desc.length - 1))];
     }
 
@@ -3439,8 +3450,10 @@ public class MainActivity extends Activity {
                 Omega.chipEstado(this, Tema.TEMAS.length + " temas", true)));
         c.addView(Omega.seccion(this, "Tema", Tema.nombreTema + " activo", null));
         LinearLayout filaActual = null;
-        for (int i = 0; i < Tema.TEMAS.length; i++) {
-            if (i % 2 == 0) {
+        int[] ordenTemas = {6, 0, 1, 2, 3, 4, 5};
+        for (int oi = 0; oi < ordenTemas.length; oi++) {
+            int i = ordenTemas[oi];
+            if (oi % 2 == 0) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
@@ -4189,12 +4202,12 @@ public class MainActivity extends Activity {
     private View cabeceraGrande(String glifo, int color, String titulo, String subtitulo, TextView chip) {
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
-        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 8));
-        fila.addView(Omega.icono(this, glifo, color, 56));
+        fila.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 4));
+        fila.addView(Omega.icono(this, glifo, color, 44));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
-        textos.addView(Omega.textoDegradado(this, titulo, 27));
-        textos.addView(Ui.tv(this, subtitulo, 13, Tema.tenue, false));
+        textos.addView(Omega.textoDegradado(this, titulo, 23));
+        textos.addView(Ui.tv(this, subtitulo, 12, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (chip != null) fila.addView(chip);
         return fila;

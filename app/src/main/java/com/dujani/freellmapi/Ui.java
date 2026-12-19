@@ -22,7 +22,7 @@ import android.widget.Toast;
 
 public class Ui {
     public static int dp(Context c, float v) {
-        return Math.round(v * c.getResources().getDisplayMetrics().density * Tema.densidad);
+        return Math.round(v * c.getResources().getDisplayMetrics().density * Tema.densidad * 0.88f);
     }
 
     public static LinearLayout.LayoutParams lp(int w, int h) {
@@ -32,7 +32,7 @@ public class Ui {
     public static TextView tv(Context c, String texto, float sp, int color, boolean negrita) {
         TextView t = new TextView(c);
         t.setText(texto);
-        t.setTextSize(sp * Tema.escalaTexto);
+        t.setTextSize(sp * Tema.escalaTexto * 0.94f);
         t.setTextColor(color);
         if (negrita) t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setLineSpacing(0, 1.08f);
@@ -47,12 +47,12 @@ public class Ui {
         Button b = new Button(c);
         b.setText(texto);
         b.setAllCaps(false);
-        b.setTextSize(14 * Tema.escalaTexto);
+        b.setTextSize(13 * Tema.escalaTexto);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(primario ? Tema.sobreAcento : Tema.texto);
         b.setBackground(Tema.boton(primario));
-        b.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
-        b.setMinHeight(dp(c, 44));
+        b.setPadding(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6));
+        b.setMinHeight(dp(c, 40));
         if (l != null) b.setOnClickListener(l);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
@@ -85,10 +85,10 @@ public class Ui {
     public static LinearLayout tarjeta(Context c, View... hijos) {
         LinearLayout l = col(c);
         l.setBackground(Tema.tarjeta());
-        int pad = dp(c, 13);
+        int pad = dp(c, 10);
         l.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.setMargins(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
+        p.setMargins(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
         l.setLayoutParams(p);
         for (View h : hijos) if (h != null) l.addView(h);
         return l;
@@ -145,7 +145,7 @@ public class Ui {
     }
 
     public static TextView titulo(Context c, String texto) {
-        TextView t = tv(c, texto, 23, Tema.texto, true);
+        TextView t = tv(c, texto, 20, Tema.texto, true);
         t.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 2));
         return t;
     }
