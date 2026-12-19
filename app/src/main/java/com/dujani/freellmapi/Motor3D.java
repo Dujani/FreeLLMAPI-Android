@@ -205,7 +205,7 @@ public final class Motor3D {
 
         private void iniciar() throws Exception {
             asegurarFilament();
-            engine = Engine.create();
+            engine = Engine.create(Engine.Backend.OPENGL);
             renderer = engine.createRenderer();
             scene = engine.createScene();
             view = engine.createView();
