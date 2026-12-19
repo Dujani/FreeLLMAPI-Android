@@ -78,7 +78,6 @@ public class MainActivity extends Activity {
     private String modeloChat = "auto";
     private volatile boolean descargandoLocal = false;
     private volatile boolean cancelarDescarga = false;
-    private String modoChatManual = "";
     private String ultimoProveedorChat = "—";
     private long ultimaLatenciaChat = -1;
     private String ultimosTokensChat = "—";
@@ -1374,6 +1373,9 @@ public class MainActivity extends Activity {
 
 
     // ---------------- MODELOS (02) ----------------
+    // v1.4.9: sin Familias, sin Proveedores, sin buscador/ordenar/micrófono
+    // (orden de Dujani). Quedan gestión, enrutamiento y la lista completa
+    // en rejilla uniforme de 3 columnas, tarjetas del mismo tamaño.
     private View vistaModelos() {
         LinearLayout c = Ui.col(this);
         TextView chipDisp = Omega.chipEstado(this,
@@ -1389,101 +1391,51 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaGestiona.addView(chipDisp);
         c.addView(Ui.tarjeta(this, filaGestiona));
-        final String[] familiaSel = {"Todos"};
-        final String[] proveedorSel = {"Todos"};
-        final String[] ordenSel = {"Nombre"};
-        android.widget.EditText buscar = Ui.input(this, "Buscar modelos", false);
-        LinearLayout filaBuscar = Ui.row(this);
-        filaBuscar.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        filaBuscar.addView(buscar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaBuscar.addView(Ui.btn(this, "⇅ Ordenar: " + ordenSel[0], false, v -> {
-            String[] ops = {"Nombre", "Contexto", "Activados primero"};
-            Ui.dialogo(this).setTitle("Ordenar modelos (sin latencia por modelo en el motor)")
-                    .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; irA("modelos"); }).show();
-        }));
-        filaBuscar.addView(Ui.btnProximamente(this, "🎙", false,
-                v -> Ui.toast(this, "PRÓXIMAMENTE: búsqueda por voz sin conectar")));
-        c.addView(filaBuscar);
-        c.addView(Omega.seccion(this, "Familias", null, null));
-        LinearLayout lista = Ui.col(this);
-        final Runnable[] pintarRef = new Runnable[1];
-        String[] familias = {"Todos", "Chat", "Código", "Visión", "Razonamiento", "Audio", "Imágenes"};
-        c.addView(filaChips(familias, 0, i -> { familiaSel[0] = familias[i]; pintarRef[0].run(); }));
-        LinearLayout filaProvTitulo = Ui.row(this);
-        filaProvTitulo.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), 0);
-        filaProvTitulo.addView(Ui.tv(this, "Proveedores", 16, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        c.addView(filaProvTitulo);
-        LinearLayout chipsProv = Ui.col(this);
-        c.addView(chipsProv);
-        Runnable pintarProveedores = () -> {
-            chipsProv.removeAllViews();
-            java.util.Set<String> provs = new java.util.TreeSet<>();
-            for (int i = 0; i < modelosCache.length(); i++) {
-                JSONObject m = modelosCache.optJSONObject(i);
-                if (m != null && !m.optString("platform").isEmpty()) provs.add(m.optString("platform"));
-            }
-            List<String> etiquetas = new ArrayList<>();
-            etiquetas.add("Todos");
-            etiquetas.addAll(provs);
-            int sel = Math.max(0, etiquetas.indexOf(proveedorSel[0]));
-            chipsProv.addView(filaChips(etiquetas.toArray(new String[0]), sel,
-                    i -> { proveedorSel[0] = etiquetas.get(i); pintarRef[0].run(); }));
-        };
         c.addView(tarjetaEnrutamiento());
         TextView tituloLista = Ui.tv(this, "MODELOS", 18, Tema.texto, true);
         tituloLista.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 4));
         c.addView(tituloLista);
+        LinearLayout lista = Ui.col(this);
+        lista.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
         c.addView(lista);
+        final Runnable[] pintarRef = new Runnable[1];
         Runnable pintar = () -> {
             lista.removeAllViews();
-            String q = buscar.getText().toString().toLowerCase(Locale.US);
-            List<JSONObject> filtrados = new ArrayList<>();
+            List<JSONObject> todos = new ArrayList<>();
             for (int i = 0; i < modelosCache.length(); i++) {
                 JSONObject m = modelosCache.optJSONObject(i);
-                if (m == null) continue;
-                String nombre = m.optString("displayName", m.optString("modelId"));
-                if (!q.isEmpty() && !(nombre + " " + m.optString("platform") + " "
-                        + m.optString("modelId")).toLowerCase(Locale.US).contains(q)) continue;
-                if (!"Todos".equals(proveedorSel[0])
-                        && !proveedorSel[0].equals(m.optString("platform"))) continue;
-                if (!enFamilia(m, familiaSel[0])) continue;
-                filtrados.add(m);
+                if (m != null) todos.add(m);
             }
-            Collections.sort(filtrados, (a, b) -> {
-                if ("Contexto".equals(ordenSel[0]))
-                    return Integer.compare(b.optInt("contextWindow"), a.optInt("contextWindow"));
-                if ("Activados primero".equals(ordenSel[0])) {
-                    int d = Boolean.compare(b.optBoolean("enabled", true), a.optBoolean("enabled", true));
-                    if (d != 0) return d;
-                }
-                return a.optString("displayName", a.optString("modelId"))
-                        .compareToIgnoreCase(b.optString("displayName", b.optString("modelId")));
-            });
-            tituloLista.setText("MODELOS  ·  " + filtrados.size()
+            Collections.sort(todos, (a, b) -> a.optString("displayName", a.optString("modelId"))
+                    .compareToIgnoreCase(b.optString("displayName", b.optString("modelId"))));
+            tituloLista.setText("MODELOS  ·  " + todos.size()
                     + (motorActivo() ? " de " + modelosCache.length() : ""));
             chipDisp.setText(motorActivo() ? "● " + modelosCache.length() + " disponibles"
                     : "● " + MotorService.estado);
+            // Rejilla de 3 columnas: filas completas y huecos en la última
+            // para que ninguna tarjeta salga más ancha que otra.
             int mostrados = 0;
-            for (JSONObject m : filtrados) {
-                if (mostrados++ >= 120) break;
-                lista.addView(tarjetaModelo(m, lista, pintarRef));
+            LinearLayout fila = null;
+            for (JSONObject m : todos) {
+                if (mostrados >= 120) break;
+                if (mostrados % 3 == 0) {
+                    fila = Ui.row(this);
+                    fila.setGravity(Gravity.TOP);
+                    lista.addView(fila);
+                }
+                fila.addView(tarjetaModelo(m, lista, pintarRef));
+                mostrados++;
             }
-            if (filtrados.isEmpty()) lista.addView(Ui.tarjeta(this,
-                    Ui.tv(this, motorActivo() ? "Sin modelos para ese filtro"
+            if (fila != null) while (mostrados % 3 != 0) { fila.addView(Ui.hueco(this)); mostrados++; }
+            if (todos.isEmpty()) lista.addView(Ui.tarjeta(this,
+                    Ui.tv(this, motorActivo() ? "Sin modelos en el catálogo"
                             : "Motor detenido: inicia el motor en Ajustes para ver el catálogo real",
                             14, Tema.tenue, false)));
         };
         pintarRef[0] = pintar;
-        buscar.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int cc) { }
-            public void onTextChanged(CharSequence s, int a, int b, int cc) { pintar.run(); }
-            public void afterTextChanged(android.text.Editable s) { }
-        });
-        pintarProveedores.run();
         pintar.run();
         if (motorActivo()) Api.modelos(new Api.ACb() {
-            public void ok(JSONArray a) { modelosCache = a; pintarProveedores.run(); pintar.run(); }
+            public void ok(JSONArray a) { modelosCache = a; pintar.run(); }
             public void err(String m) { Ui.toast(MainActivity.this, m); }
         });
         return Ui.scroll(this, c);
@@ -1507,50 +1459,65 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Tarjeta de modelo para la rejilla de 3: mismo ancho (peso 1) y
+     *  misma altura fija en todas, con Usar en Chat y Activar/Desactivar. */
     private View tarjetaModelo(JSONObject m, LinearLayout lista, Runnable[] pintarRef) {
         boolean activo = m.optBoolean("enabled", true);
         String nombre = m.optString("displayName", m.optString("modelId"));
-        LinearLayout fila = Ui.row(this);
-        fila.setGravity(Gravity.TOP);
-        fila.addView(Omega.icono(this, inicial(m.optString("platform")),
-                activo ? Omega.CIAN : Omega.VIOLETA, 52));
         LinearLayout col = Ui.col(this);
-        col.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        LinearLayout filaNombre = Ui.row(this);
-        filaNombre.addView(Ui.tv(this, nombre, 16, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaNombre.addView(Omega.chipEstado(this, activo ? "Activo" : "Inactivo", activo));
-        col.addView(filaNombre);
-        col.addView(Ui.tv(this, nombreProveedor(m.optString("platform")) + " · "
-                + m.optString("modelId"), 13, Tema.tenue, false));
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setBackground(fondoTarjetaSel(activo));
+        int pad = Ui.dp(this, 8);
+        col.setPadding(pad, pad, pad, pad);
+        col.addView(Omega.icono(this, inicial(m.optString("platform")),
+                activo ? Omega.CIAN : Omega.VIOLETA, 44));
+        TextView n = Ui.uniforme(Ui.tv(this, nombre, 13, Tema.texto, true), 2);
+        n.setGravity(Gravity.CENTER);
+        col.addView(n);
+        TextView prov = Ui.uniforme(Ui.tv(this, nombreProveedor(m.optString("platform"))
+                + " · " + (activo ? "Activo" : "Inactivo"), 11,
+                activo ? Tema.exito : Tema.tenue, true), 1);
+        prov.setGravity(Gravity.CENTER);
+        col.addView(prov);
         StringBuilder chips = new StringBuilder();
         if (m.optInt("contextWindow") > 0)
-            chips.append(fmtNum(m.optInt("contextWindow"))).append(" contexto");
+            chips.append(fmtNum(m.optInt("contextWindow"))).append(" ctx");
         if (m.optBoolean("supportsVision")) chips.append(chips.length() > 0 ? " · " : "").append("Visión");
         if (m.optBoolean("supportsTools")) chips.append(chips.length() > 0 ? " · " : "").append("Herramientas");
         if (m.optInt("keyCount") > 0)
             chips.append(chips.length() > 0 ? " · " : "").append(m.optInt("keyCount")).append(" clave(s)");
-        if (chips.length() > 0) col.addView(Ui.tv(this, chips.toString(), 12, Omega.CIAN, false));
-        col.addView(Ui.tv(this, "Cuota: sin datos por modelo en el motor · Latencia: sin datos",
-                12, Tema.tenue, false));
+        TextView detalle = Ui.uniforme(Ui.tv(this,
+                chips.length() > 0 ? chips.toString() : "Sin datos de cuota", 11, Omega.CIAN, false), 2);
+        detalle.setGravity(Gravity.CENTER);
+        col.addView(detalle);
         final JSONObject modelo = m;
-        col.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Usar en Chat", false,
-                        v -> { modeloChat = modelo.optString("modelId"); irA("chat"); }),
-                Ui.btn(this, activo ? "● Desactivar" : "○ Activar", activo, v -> {
-                    JSONObject body = new JSONObject();
-                    try { body.put("enabled", !modelo.optBoolean("enabled", true)); }
-                    catch (Exception ignored) { }
-                    Api.post("/api/models/" + modelo.optInt("id"), body, new Api.Cb() {
-                        public void ok(String cuerpo, int s) {
-                            Ui.toast(MainActivity.this, s < 300 ? "Actualizado" : "El motor respondió " + s);
-                            cargarModelos(lista, pintarRef[0]);
-                        }
-                        public void err(String e) { Ui.toast(MainActivity.this, e); }
-                    });
-                })));
-        fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        return Ui.tarjeta(this, fila);
+        Button usar = Ui.btn(this, "Usar en Chat", false,
+                v -> { modeloChat = modelo.optString("modelId"); irA("chat"); });
+        usar.setTextSize(12 * Tema.escalaTexto);
+        usar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(usar);
+        Button alternar = Ui.btn(this, activo ? "● Desactivar" : "○ Activar", activo, v -> {
+            JSONObject body = new JSONObject();
+            try { body.put("enabled", !modelo.optBoolean("enabled", true)); }
+            catch (Exception ignored) { }
+            Api.post("/api/models/" + modelo.optInt("id"), body, new Api.Cb() {
+                public void ok(String cuerpo, int st) {
+                    Ui.toast(MainActivity.this, st < 300 ? "Actualizado" : "El motor respondió " + st);
+                    cargarModelos(lista, pintarRef[0]);
+                }
+                public void err(String e) { Ui.toast(MainActivity.this, e); }
+            });
+        });
+        alternar.setTextSize(12 * Tema.escalaTexto);
+        alternar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(alternar);
+        LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 252), 1);
+        par.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        col.setLayoutParams(par);
+        return col;
     }
 
     private View tarjetaEnrutamiento() {
@@ -1631,99 +1598,54 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- CHAT (03) ----------------
+    // v1.4.9 (orden de Dujani): fuera Automático/Programar/Auditoría/
+    // Terminal, fuera el apartado Detección automática, fuera Copiar,
+    // pulgar arriba/abajo y el botón Enviar. La conversación ocupa toda
+    // la pantalla disponible; debajo quedan Adjuntar/Ajustes/Micrófono
+    // y Sugerir código/Limpiar junto a «Escribir mensaje…». Se envía con
+    // la tecla Enviar del teclado.
     private View vistaChat() {
         LinearLayout c = Ui.col(this);
+        // Fila compacta de estado y modelo (funciones que quedan).
         LinearLayout filaEstadoChat = Ui.row(this);
         filaEstadoChat.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 4));
         filaEstadoChat.addView(Ui.tv(this, motorActivo() ? "● ACTIVO" : "❚❚ " + MotorService.estado,
-                18, motorActivo() ? Tema.exito : Tema.peligro, true));
-        TextView motorEspera = Ui.tv(this, motorActivo() ? "Motor respondiendo" : "Motor en espera",
-                14, Tema.tenue, false);
-        motorEspera.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        filaEstadoChat.addView(motorEspera,
+                16, motorActivo() ? Tema.exito : Tema.peligro, true));
+        TextView deteccion = Ui.tv(this, "Modelo: " + modeloChat, 13, Tema.tenue, false);
+        deteccion.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        deteccion.setMaxLines(1);
+        deteccion.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        filaEstadoChat.addView(deteccion,
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView verEstado = Ui.tv(this, "›  Ver estado", 14, Omega.CIAN, true);
-        verEstado.setOnClickListener(v -> irA("inicio"));
-        filaEstadoChat.addView(verEstado);
+        filaEstadoChat.addView(Ui.btn(this, "Cambiar ▾", false, v -> dialogoModeloChat(deteccion)));
         c.addView(filaEstadoChat);
-        LinearLayout filaConversacion = Ui.row(this);
-        filaConversacion.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), 0);
-        filaConversacion.addView(Ui.tv(this, "Conversación", 19, Tema.texto, true));
-        TextView chipRouter = Omega.chipEstado(this, "router local", true);
-        LinearLayout.LayoutParams lpRouter = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpRouter.setMargins(Ui.dp(this, 10), 0, 0, 0);
-        chipRouter.setLayoutParams(lpRouter);
-        filaConversacion.addView(chipRouter);
-        c.addView(filaConversacion);
-        // Modelo elegido + cadena de respaldo
-        LinearLayout colModelo = Ui.col(this);
-        LinearLayout filaModelo = Ui.row(this);
-        filaModelo.addView(Omega.icono(this, "IA", Omega.VIOLETA, 52));
-        LinearLayout textosModelo = Ui.col(this);
-        textosModelo.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        textosModelo.addView(Ui.tv(this, "Modelo elegido", 13, Tema.tenue, false));
-        textosModelo.addView(Ui.tv(this, modeloChat, 20, Tema.texto, true));
-        textosModelo.addView(Ui.tv(this, detalleModeloChat(), 13, Tema.tenue, false));
-        filaModelo.addView(textosModelo,
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView deteccion = Ui.tv(this, "", 12, Tema.tenue, false);
-        filaModelo.addView(Ui.btn(this, "Cambiar ▾", false, v -> dialogoModeloChat(deteccion)));
-        colModelo.addView(filaModelo);
-        colModelo.addView(Ui.tv(this, "Cadena de respaldo · automática si falla el principal",
-                13, Tema.tenue, true));
-        colModelo.addView(Ui.tv(this, cadenaRespaldo(), 13, Tema.texto, false));
-        c.addView(Ui.tarjeta(this, colModelo));
-        // Detección automática
-        LinearLayout colDet = Ui.col(this);
-        LinearLayout filaDet = Ui.row(this);
-        filaDet.addView(Ui.tv(this, "Detección automática", 17, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaDet.addView(Omega.chipEstado(this, modoChatManual.isEmpty() ? "ACTIVA" : "MANUAL: " + modoChatManual,
-                modoChatManual.isEmpty()));
-        colDet.addView(filaDet);
-        colDet.addView(Ui.tv(this, "Detecta Programar, Auditoría o Terminal en tu texto; toca un modo para fijarlo.",
-                13, Tema.tenue, false));
-        String[] modos = {"Automático", "Programar", "Auditoría", "Terminal"};
-        int selModo = modoChatManual.isEmpty() ? 0
-                : java.util.Arrays.asList(modos).indexOf(modoChatManual);
-        colDet.addView(filaChipsEnvuelta(modos, Math.max(0, selModo), i -> {
-            modoChatManual = i == 0 ? "" : modos[i];
-            irA("chat");
-        }));
-        LinearLayout stats = Ui.row(this);
-        stats.addView(statMini("Proveedor", ultimoProveedorChat), peso());
-        stats.addView(statMini("Latencia", ultimaLatenciaChat >= 0 ? ultimaLatenciaChat + " ms" : "—"), peso());
-        stats.addView(statMini("Tokens", ultimosTokensChat), peso());
-        stats.addView(statMini("Estado", motorActivo() ? "Óptimo" : MotorService.estado), peso());
-        colDet.addView(stats);
-        deteccion.setText("Modo: " + (modoChatManual.isEmpty() ? "general (automático)" : modoChatManual)
-                + " · modelo " + modeloChat + " · detección OK · " + horaActual());
-        deteccion.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), 0);
-        colDet.addView(deteccion);
-        c.addView(Ui.tarjeta(this, colDet));
-        // Mensajes
+        // Conversación a pantalla completa: todo el alto que sobra entre
+        // la fila de estado y los controles de abajo, con su propio scroll.
         LinearLayout mensajes = Ui.col(this);
         for (String[] m : mensajesChat) mensajes.addView(burbuja(m[0], m[1], m.length > 2 ? m[2] : ""));
         if (mensajesChat.isEmpty()) mensajes.addView(Ui.tarjeta(this,
                 Ui.tv(this, motorActivo()
                         ? "Hola, estoy listo. Puedo ayudarte a programar, auditar o ejecutar comandos en la Terminal. ¿En qué trabajamos hoy?"
                         : "Inicia el motor en Ajustes para chatear con los modelos reales.", 14, Tema.tenue, false)));
-        c.addView(mensajes);
+        android.widget.ScrollView scrollMensajes = Ui.scroll(this, mensajes);
+        scrollMensajes.setFillViewport(true);
+        c.addView(scrollMensajes, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        // Al abrir, la conversación se ve desde el último mensaje.
+        scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
         android.widget.EditText entrada = Ui.input(this, "Escribir mensaje…", false);
         entrada.setSingleLine(false);
         entrada.setMinLines(2);
-        entrada.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int cc) { }
-            public void onTextChanged(CharSequence s, int a, int b, int cc) {
-                deteccion.setText("Modo detectado: " + (modoChatManual.isEmpty()
-                        ? detectarModo(s.toString()) : modoChatManual + " (manual)")
-                        + " · modelo " + modeloChat + " · " + horaActual());
+        entrada.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        entrada.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                enviarChat(entrada, mensajes, deteccion);
+                scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
+                return true;
             }
-            public void afterTextChanged(android.text.Editable s) { }
+            return false;
         });
-        // Controles Chat (orden de Dujani): Adjuntar|Ajustes|Micrófono y
-        // Sugerir código|Enviar|Limpiar; debajo, campo a todo el ancho.
+        // Controles que quedan, abajo junto al campo de mensaje.
         LinearLayout filaCtl1 = Ui.row(this);
         filaCtl1.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), 0);
         filaCtl1.addView(Ui.btn(this, "📎 Adjuntar", false, v -> pedirArchivo((uri, nombre) -> {
@@ -1740,18 +1662,15 @@ public class MainActivity extends Activity {
             entrada.setText("Crea una función que detecte la latencia de una API y cambie al modelo de respaldo si supera los 800 ms.");
             entrada.setSelection(entrada.getText().length());
         }), peso());
-        filaCtl2.addView(Ui.btn(this, "➤ Enviar", true,
-                v -> enviarChat(entrada, mensajes, deteccion)), peso());
         filaCtl2.addView(Ui.btn(this, "Limpiar", false,
                 v -> { mensajesChat.clear(); irA("chat"); }), peso());
         c.addView(filaCtl2);
         LinearLayout filaEntrada = Ui.row(this);
         filaEntrada.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 8));
-        entrada.setMinLines(2);
         filaEntrada.addView(entrada, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         c.addView(filaEntrada);
-        return Ui.scroll(this, c);
+        return c;
     }
 
     private String detalleModeloChat() {
@@ -1850,18 +1769,6 @@ public class MainActivity extends Activity {
         t.setText(renderMarkdown(texto));
         t.setTextIsSelectable(true);
         col.addView(t);
-        if (!rol.equals("user")) {
-            col.addView(Ui.filaBotones(this,
-                    Ui.btn(this, "Copiar", false, v -> copiar(texto)),
-                    Ui.btn(this, "👍", false, v -> {
-                        Prefs.putInt(Prefs.K_CHAT_FEEDBACK_POS, Prefs.getInt(Prefs.K_CHAT_FEEDBACK_POS, 0) + 1);
-                        Ui.toast(this, "Guardado en este teléfono");
-                    }),
-                    Ui.btn(this, "👎", false, v -> {
-                        Prefs.putInt(Prefs.K_CHAT_FEEDBACK_NEG, Prefs.getInt(Prefs.K_CHAT_FEEDBACK_NEG, 0) + 1);
-                        Ui.toast(this, "Guardado en este teléfono");
-                    })));
-        }
         return Ui.tarjeta(this, col);
     }
 
@@ -1899,7 +1806,7 @@ public class MainActivity extends Activity {
         String texto = entrada.getText().toString().trim();
         if (texto.isEmpty()) return;
         if (!motorActivo()) { Ui.toast(this, "Inicia el motor en Ajustes"); return; }
-        String modo = modoChatManual.isEmpty() ? detectarModo(texto) : modoChatManual;
+        String modo = detectarModo(texto);
         mensajesChat.add(new String[]{"user", texto, horaActual()});
         mensajes.addView(burbuja("user", texto, horaActual()));
         entrada.setText("");
@@ -1934,7 +1841,7 @@ public class MainActivity extends Activity {
                             uso.optLong("prompt_tokens") + uso.optLong("completion_tokens")));
                 } catch (Exception e) { resp = o.toString(); }
                 mensajesChat.add(new String[]{"assistant", resp, horaActual()});
-                pensando.setText(resp);
+                pensando.setText(renderMarkdown(resp));
                 deteccion.setText("Proveedor " + ultimoProveedorChat + " · " + ultimaLatenciaChat
                         + " ms · tokens " + ultimosTokensChat + " · " + horaActual());
             }
