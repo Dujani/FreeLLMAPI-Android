@@ -262,7 +262,7 @@ public class Auditoria {
         root.addView(Ui.tarjeta(c, pie));
         root.addView(Ui.espacio(c, 8));
         root.addView(tenue(c, resumenHallazgosCorto()));
-        root.addView(tenue(c, "Alcance seguro: antes de escanear se exige autorización. Sin fuente CVE local, «no comprobable»; no se inventa CVE."));
+        root.addView(tenue(c, "Alcance seguro: antes de escanear se exige autorización. GLOBAL CVE consulta OSV, NVD, CISA KEV, FIRST EPSS, GitHub, CIRCL y EUVD con caché offline; sin evidencia no se inventa CVE."));
         return Ui.scroll(c, root);
     }
 
@@ -515,7 +515,7 @@ public class Auditoria {
         } else if (!"Hallazgos".equals(titulo) && !"Plan".equals(titulo)
                 && !"Flujo".equals(titulo) && !"Terminal".equals(titulo)) {
             root.addView(Omega.avisoProximamente(c,
-                    "CVE con fuente local aún no: falta base CVE local/actualizable. Sin ella, CVE queda «no comprobable» y no se inventa."));
+                    "GLOBAL CVE activo: OSV · NVD · CISA KEV · FIRST EPSS · GitHub Advisory · CIRCL · EUVD, con caché offline y semáforo por hallazgo en Hallazgos."));
         }
         root.addView(Ui.espacio(c, 8));
         if (conScroll) {
@@ -785,8 +785,11 @@ public class Auditoria {
         };
     }
 
-    /** Tarjeta CVE honesta: sin fuente local no se inventa ninguna CVE. */
-    private static LinearLayout tarjetaCve(Context c, String contexto) {
+    /**
+     * Tarjeta CVE existente, misma estructura visual: ahora con GLOBAL CVE
+     * real (fuentes públicas + caché offline + semáforo en Hallazgos).
+     */
+    private static LinearLayout tarjetaCve(final Context c, String contexto) {
         LinearLayout col = Ui.col(c);
         LinearLayout cab = Ui.row(c);
         cab.addView(Omega.icono(c, "⚠", Omega.MAGENTA, 40));
@@ -795,14 +798,67 @@ public class Auditoria {
         textos.addView(Ui.tv(c, "Vulnerabilidades CVE", 16, Tema.texto, true));
         textos.addView(Ui.tv(c, "Evidencia y exposición", 12, Tema.tenue, false));
         cab.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        cab.addView(Omega.chipEstado(c, "no comprobable", false));
+        int enCache = 0;
+        String ultima = "";
+        try {
+            enCache = CveDb.get(c).contar();
+            String u = CveDb.get(c).getSync("ultima_sync", "");
+            if (!u.isEmpty()) ultima = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT)
+                    .format(new Date(Long.parseLong(u)));
+        } catch (Exception ignored) { }
+        cab.addView(Omega.chipEstado(c, enCache > 0 ? "GLOBAL CVE · " + enCache + " en caché" : "GLOBAL CVE", true));
         col.addView(cab);
-        TextView prox = Omega.proximamente(c);
-        prox.setGravity(Gravity.START);
-        col.addView(prox);
-        col.addView(Ui.tv(c, contexto + " Sin fuente CVE local/actualizable no se asigna "
-                + "ninguna CVE: queda «no comprobable» hasta tener producto, versión "
-                + "confirmados y esa fuente.", 13, Tema.tenue, false));
+        final TextView estado = Ui.tv(c, contexto + " Fuentes reales: OSV, NVD, CISA KEV, "
+                + "FIRST EPSS, GitHub Advisory, CIRCL y EUVD. Caché offline: " + enCache
+                + " registros" + (ultima.isEmpty() ? " · sin sincronizar aún" : " · última sincronización " + ultima)
+                + ". Cada hallazgo muestra su semáforo y CVE en Hallazgos; sin producto/versión "
+                + "confirmados queda POTENTIAL/UNKNOWN, nunca inventado.", 13, Tema.tenue, false);
+        col.addView(estado);
+        LinearLayout fila = Ui.row(c);
+        fila.addView(botonFila(c, "↻ Sincronizar CVE", new View.OnClickListener() {
+            public void onClick(View v) {
+                estado.setText("Sincronizando GLOBAL CVE (KEV + hallazgos)…");
+                new Thread(new Runnable() {
+                    public void run() {
+                        java.util.Set<String> cves = new java.util.LinkedHashSet<String>();
+                        JSONArray arr = hallazgosGuardados();
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject o = arr.optJSONObject(i);
+                            if (o == null) continue;
+                            for (String id : CveCore.extraerIdentificadores(
+                                    o.optString("titulo") + " " + o.optString("evidencia")))
+                                if (id.startsWith("CVE-")) cves.add(id);
+                        }
+                        final CveSync.Resultado r = CveSync.sincronizar(c, cves);
+                        // Evaluar hallazgos para poblar semáforos offline
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject o = arr.optJSONObject(i);
+                            if (o != null) CveSync.evaluarHallazgo(c, o.optString("titulo"),
+                                    o.optString("evidencia"), o.optString("origen"));
+                        }
+                        MAIN.post(new Runnable() {
+                            public void run() {
+                                estado.setText(r.texto() + "\nCaché offline: "
+                                        + CveDb.get(c).contar() + " registros. Semáforos actualizados en Hallazgos.");
+                            }
+                        });
+                    }
+                }).start();
+            }
+        }));
+        fila.addView(botonFila(c, "Fuentes CVE", new View.OnClickListener() {
+            public void onClick(View v) {
+                StringBuilder sb = new StringBuilder();
+                for (CveCore.Fuente f : CveCore.catalogoFuentes()) {
+                    sb.append(f.integrada ? "● INTEGRADA " : "○ " + f.clase.name() + " ")
+                      .append(f.nombre).append("\n  ").append(f.url).append("\n");
+                }
+                confirmar(c, "Fuentes GLOBAL CVE", sb.toString(), new Runnable() {
+                    public void run() { copiar(c, sb.toString()); }
+                });
+            }
+        }));
+        col.addView(fila);
         LinearLayout t = Ui.tarjeta(c, col);
         LinearLayout.LayoutParams lp = Ui.lp(MATCH, WRAP);
         lp.setMargins(0, Ui.dp(c, 5), 0, Ui.dp(c, 5));
@@ -1053,7 +1109,7 @@ public class Auditoria {
                                 + " · API " + Build.VERSION.SDK_INT},
                         {"Firmware", valor(Build.DISPLAY)},
                         {"Nivel de parche", parche},
-                        {"Seguridad", seguridad + " · CVE no comprobable sin fuente local"}});
+                        {"Seguridad", seguridad + " · GLOBAL CVE con caché offline"}});
         identificacion.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android");
@@ -1290,7 +1346,7 @@ public class Auditoria {
             sb.append("Almacenamiento: no comprobable (").append(mensajeError(e)).append(")\n");
         }
         sb.append('\n').append(estadoSeguridadDispositivo(c));
-        sb.append("\nCVE: sin fuente CVE local; no comprobable solo con marca/modelo/parche. ")
+        sb.append("\nCVE: GLOBAL CVE en Hallazgos (sin evidencia queda UNKNOWN) solo con marca/modelo/parche. ")
                 .append("No se inventa ninguna vulnerabilidad.\n");
         return sb.toString();
     }
@@ -1582,7 +1638,7 @@ public class Auditoria {
                             zonaStats.addView(estadisticas(c, new String[][]{
                                     {String.valueOf(total), "Apps"},
                                     {String.valueOf(riesgo), "Con riesgo"},
-                                    {"—", "CVE: no comprobable"},
+                                    {"—", "CVE: GLOBAL CVE"},
                                     {"—", "Rastreadores: no comprobable"}}));
                             refrescar.run();
                         }
@@ -1692,7 +1748,7 @@ public class Auditoria {
                 col.addView(filaDato(c, "♿ Accesibilidad", accesible ? "ACTIVA" : "Inactivo"));
                 col.addView(filaDato(c, "🔑 Administrador", esAdmin ? "Sí" : "No"));
                 col.addView(filaDato(c, "⬢ Componentes exportados", "no comprobable en esta lista"));
-                col.addView(filaDato(c, "🐛 CVE / Rastreadores", "no comprobable sin fuente local"));
+                col.addView(filaDato(c, "🐛 CVE / Rastreadores", "GLOBAL CVE: ver Hallazgos"));
                 col.addView(filaDato(c, "⏻ Estado", activada ? "Habilitada" : "Deshabilitada"));
                 LinearLayout filaBotones = Ui.row(c);
                 filaBotones.addView(botonFila(c, "Auditar", new View.OnClickListener() {
@@ -1808,7 +1864,7 @@ public class Auditoria {
                     .append(accesibilidad.length() == 0 ? "ninguna consta" : accesibilidad).append('\n');
             sb.append("Escuchas de notificaciones: ")
                     .append(notificaciones.length() == 0 ? "ninguna consta" : notificaciones).append('\n');
-            sb.append("CVE: sin fuente CVE local; no comprobable por nombre/versión sin esa fuente.\n");
+            sb.append("CVE: GLOBAL CVE en Hallazgos (sin evidencia queda UNKNOWN) por nombre/versión sin esa fuente.\n");
             String origen = "Android · Aplicaciones";
             if (conPeligrosos > 0) {
                 registrarHallazgo("Media", "Aplicaciones con permisos peligrosos concedidos",
@@ -1977,7 +2033,7 @@ public class Auditoria {
                 sb.append("  ").append(exportados.get(i)).append('\n');
             }
             if (exportados.size() > 30) sb.append("  … y ").append(exportados.size() - 30).append(" más\n");
-            sb.append("\nCVE: producto y versión constan arriba, pero sin fuente CVE local; no comprobable. No se inventa CVE.\n");
+            sb.append("\nCVE: producto y versión constan arriba; GLOBAL CVE lo evalúa en Hallazgos sin inventar CVE.\n");
 
             if (!peligrosos.isEmpty()) {
                 registrarHallazgo("Media", "Permisos peligrosos concedidos: " + paquete,
@@ -2435,15 +2491,16 @@ public class Auditoria {
                 {"⬢", "Librerías", "ABI nativas en lib/ y archivos .so", "en el informe", ""},
                 {"👆", "SHA-256", "Hash real del archivo elegido", "en el informe", ""},
                 {"⚠", "Hallazgos", "Depurable, permisos peligrosos, sin manifiesto", "se guardan", ""},
-                {"🐛", "CVE", "Vulnerabilidades conocidas del paquete", "no comprobable", "prox"},
+                {"🐛", "CVE", "Vulnerabilidades conocidas del paquete", "GLOBAL CVE", ""},
                 {"📋", "Evidencia", "Informe completo copiable", "abajo", ""}
         };
         View.OnClickListener[] listenersMods = new View.OnClickListener[mods.length];
         for (int i = 0; i < mods.length; i++) {
             final String[] m = mods[i];
             if ("CVE".equals(m[1])) {
-                listenersMods[i] = accionProximamente(c, "CVE",
-                        "Falta fuente CVE local/actualizable; sin ella no se asigna ninguna CVE al paquete.");
+                listenersMods[i] = new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                };
             } else {
                 listenersMods[i] = new View.OnClickListener() {
                     public void onClick(View v) {
@@ -2467,11 +2524,11 @@ public class Auditoria {
         textosListo.setPadding(Ui.dp(c, 12), 0, 0, 0);
         textosListo.addView(Ui.tv(c, "Listo para auditar", 16, Tema.texto, true));
         textosListo.addView(Ui.tv(c, "Se analizarán manifiesto, permisos, certificados y librerías. "
-                + "CVE: no comprobable sin fuente local.", 12, Tema.tenue, false));
+                + "CVE: GLOBAL CVE en Hallazgos.", 12, Tema.tenue, false));
         textosListo.addView(filaDato(c, "SHA-256", "— — — (al elegir archivo)"));
         textosListo.addView(filaDato(c, "Hallazgos guardados (Android · APK)",
                 String.valueOf(hallazgosDeOrigen("Android · APK").size())));
-        textosListo.addView(filaDato(c, "CVE detectados", "no comprobable"));
+        textosListo.addView(filaDato(c, "CVE detectados", "ver Hallazgos"));
         filaListo.addView(textosListo, new LinearLayout.LayoutParams(0, WRAP, 1f));
         listo.addView(filaListo);
         root.addView(Ui.tarjeta(c, listo));
@@ -2594,7 +2651,7 @@ public class Auditoria {
                 }
                 sb.append("Certificado SHA-256: ").append(certificadosDe(pi)).append('\n');
                 sb.append(detalleCertificado(pi));
-                sb.append("CVE: paquete y versión constan, pero sin fuente CVE local; no comprobable.\n");
+                sb.append("CVE: paquete y versión constan; GLOBAL CVE lo evalúa en Hallazgos.\n");
             }
             sb.append("\nPrimeras entradas:\n");
             for (int i = 0; i < entradas.size() && i < 80; i++) {
@@ -2875,8 +2932,8 @@ public class Auditoria {
                         "Magisk: root con módulos y parcheo de boot/init_boot en muchos dispositivos. KernelSU: root a nivel de kernel (GKI o integrado). APatch: parcheando el kernel (KernelPatch). Estado aquí: no comprobado; los indicadores visibles están arriba. Requiere en la práctica bootloader desbloqueado y copia previa. Ejecución root aún no conectada."},
                 {"🔓", "Bootloader", "Desbloqueo, estado, Fastboot y seguridad.", "SISTEMA", "prox",
                         "Desbloquear suele borrar datos y puede afectar a atestación e integridad. Aquí solo se leen propiedades si Android las expone (Verified Boot, flash.locked, vbmeta); si no constan, queda «no comprobable». No se desbloquea nada."},
-                {"⚠", "Vulnerabilidades", "CVEs, parches de seguridad y análisis de riesgos.", "SEGURIDAD", "prox",
-                        "Sin fuente CVE local/actualizable no se asigna ninguna CVE a este dispositivo: queda «no comprobable». El parche real consta en el perfil de arriba."},
+                {"⚠", "Vulnerabilidades", "CVEs, parches de seguridad y análisis de riesgos.", "SEGURIDAD", "",
+                        "GLOBAL CVE evalúa este dispositivo con OSV/NVD/KEV/EPSS/GitHub/CIRCL/EUVD y caché offline; el parche real consta en el perfil de arriba y el semáforo en Hallazgos."},
                 {"🤖", "Custom ROM", "LineageOS, crDroid, EvolutionX, InfinityX y más.", "DESARROLLO", "prox",
                         "Sistemas alternativos por dispositivo. Estado aquí: informativo. Antes de cualquier cambio: copia completa, imagen de vuelta a stock, batería y guía oficial del modelo exacto. Abajo puedes subir una ROM solo para identificarla; instalar/flashear aún no está conectado."},
                 {"↻", "Recovery", "TWRP, OrangeFox, backups y flasheo.", "SISTEMA", "prox",
@@ -3386,7 +3443,7 @@ public class Auditoria {
                         "No distribuyas compilaciones con get-task-allow; usa firma de producción/App Store.",
                         origen);
             }
-            sb.append("\nCVE: sin fuente CVE local y sin versión confirmada de iOS/app en un dispositivo; no comprobable. No se inventa CVE.\n");
+            sb.append("\nCVE: sin versión confirmada de iOS/app en un dispositivo queda UNKNOWN en GLOBAL CVE; no se inventa CVE.\n");
             sb.append("\nPrimeras entradas:\n");
             for (int i = 0; i < entradas.size() && i < 80; i++) {
                 sb.append("  ").append(entradas.get(i).nombre).append('\n');
@@ -3458,8 +3515,8 @@ public class Auditoria {
         final String[][] modulosIos = {
                 {"🔓", "Jailbreak", "checkra1n, palera1n, Dopamine…", "HOT", "prox",
                         "La disponibilidad depende del chip, la versión exacta de iOS y el tipo de jailbreak (rootless/rootful). Estado aquí: no comprobable sin dispositivo. Antes de cualquier paso: copia completa, versión exacta y fuente oficial del proyecto. No se ejecuta ningún jailbreak."},
-                {"🛡", "Vulnerabilidades", "Exploits, CVEs y parches", "SEGURIDAD", "prox",
-                        "Sin producto y versión confirmados en un dispositivo real y sin fuente CVE local: no comprobable. No se inventa ninguna CVE de iOS."},
+                {"🛡", "Vulnerabilidades", "Exploits, CVEs y parches", "SEGURIDAD", "",
+                        "Sin producto y versión confirmados en un dispositivo real queda UNKNOWN en GLOBAL CVE. No se inventa ninguna CVE de iOS."},
                 {"⬢", "Firmware IPSW", "Descarga oficial Apple", "FIRMWARE", "prox",
                         "Apple firma firmware durante ventanas limitadas; un IPSW no firmado normalmente no se puede restaurar. Estado aquí: no comprobable sin consultar el servicio de firmas para el modelo y compilación exactos. No se descarga ni se restaura nada."},
                 {"🧰", "Herramientas", "Utilidades esenciales", "UTILIDADES", "prox",
@@ -4004,17 +4061,17 @@ public class Auditoria {
         String b = seguro(banner);
         if (b.length() == 0) {
             return "servicio supuesto por puerto (" + servicioPorPuerto(puerto)
-                    + "), sin banner; confianza baja; versión no confirmada; CVE no comprobable sin fuente local";
+                    + "), sin banner; confianza baja; versión no confirmada; CVE GLOBAL en Hallazgos";
         }
         Matcher ssh = Pattern.compile("(?i)SSH-[0-9.]+-([^\\s]+)").matcher(b);
         if (ssh.find()) {
             return "SSH, producto/versión en banner: " + ssh.group(1)
-                    + "; confianza alta; CVE: sin fuente CVE local, no comprobable";
+                    + "; confianza alta; CVE: GLOBAL CVE en Hallazgos";
         }
         Matcher server = Pattern.compile("(?i)Server:\\s*([^\\r\\n;]+)").matcher(b);
         if (server.find()) {
             return "HTTP, Server: " + server.group(1).trim()
-                    + "; confianza alta; CVE: sin fuente CVE local, no comprobable";
+                    + "; confianza alta; CVE: GLOBAL CVE en Hallazgos";
         }
         String[] productos = {"OpenSSH", "Apache", "nginx", "Microsoft-IIS", "lighttpd",
                 "vsFTPd", "ProFTPD", "MySQL", "MariaDB", "PostgreSQL", "Redis", "MongoDB", "Dropbear"};
@@ -4023,7 +4080,7 @@ public class Auditoria {
                 Matcher version = Pattern.compile(Pattern.quote(producto) + "[ /_-]?([0-9][0-9A-Za-z._-]*)",
                         Pattern.CASE_INSENSITIVE).matcher(b);
                 String v = version.find() ? " " + version.group(1) : " (versión no clara)";
-                return producto + v + " según banner; confianza media-alta; CVE: sin fuente CVE local, no comprobable";
+                return producto + v + " según banner; confianza media-alta; CVE: GLOBAL CVE en Hallazgos";
             }
         }
         return "banner presente pero producto no identificado con seguridad; confianza media; "
@@ -4602,7 +4659,7 @@ public class Auditoria {
         if (linux) {
             root.addView(estadisticas(c, new String[][]{
                     {"—", "Puntuación: sin analizar"},
-                    {"—", "CVE: no comprobable"},
+                    {"—", "CVE: GLOBAL CVE"},
                     {String.valueOf(hallazgosModo.size()), "Hallazgos Linux"},
                     {"—", "Puertos: sin sistema conectado"}}));
             root.addView(Omega.seccion(c, "Módulos Linux", "Archivo local", null));
@@ -4624,7 +4681,7 @@ public class Auditoria {
             root.addView(estadisticas(c, new String[][]{
                     {"—", "Importaciones: al analizar"},
                     {"—", "Cadenas/DLL: al analizar"},
-                    {"—", "CVE: no comprobable"},
+                    {"—", "CVE: GLOBAL CVE"},
                     {"—", "Sandbox: no ejecutado"}}));
             root.addView(Omega.seccion(c, "Análisis estático", "Ver todo ›", elegirListener));
             root.addView(modulos(c, 3, new String[][]{
@@ -4647,10 +4704,10 @@ public class Auditoria {
             root.addView(modulos(c, 3, new String[][]{
                     {"🛡", "Vulnerabilidades", "Inyección y control de acceso (patrones)", "al analizar", ""},
                     {"🔑", "Secretos enmascarados", "Claves API expuestas, nunca el valor", "al analizar", ""},
-                    {"⬢", "Dependencias CVE", "Dependencias detectadas en manifiestos", "CVE no comprobable", "prox"},
+                    {"⬢", "Dependencias CVE", "Dependencias detectadas en manifiestos", "GLOBAL CVE", ""},
                     {"⚙", "Configuración insegura", "CORS abierto y patrones de riesgo", "al analizar", ""}
             }, new View.OnClickListener[]{elegirListener, elegirListener,
-                    accionProximamente(c, "Dependencias CVE", "Falta fuente CVE local/actualizable para cruzar dependencias y versiones."),
+                    new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
                     elegirListener}));
             LinearLayout correccion = Ui.col(c);
             correccion.addView(Ui.tv(c, "✦ Corrección", 15, Tema.texto, true));
@@ -4666,7 +4723,7 @@ public class Auditoria {
             root.addView(estadisticas(c, new String[][]{
                     {"—", "Contenedores: no identificados"},
                     {"—", "Dispositivos IoT: no identificados"},
-                    {"—", "CVE: no comprobable"},
+                    {"—", "CVE: GLOBAL CVE"},
                     {String.valueOf(hallazgosModo.size()), "Hallazgos Nube/IoT"}}));
             root.addView(Omega.seccion(c, "Contenedores en la nube", "Ver todos ›", null));
             LinearLayout contenedores = Ui.col(c);
@@ -4830,7 +4887,7 @@ public class Auditoria {
                 if (!dependencias.isEmpty()) {
                     sb.append("\nDependencias detectadas: ").append(dependencias.size()).append('\n');
                     for (String dep : dependencias) sb.append("  ").append(dep).append('\n');
-                    sb.append("CVE de dependencias: sin fuente CVE local; no comprobable. No se inventan CVE.\n");
+                    sb.append("CVE de dependencias: GLOBAL CVE (OSV) en Hallazgos; no se inventan CVE.\n");
                 }
             }
 
@@ -4892,7 +4949,7 @@ public class Auditoria {
                 sb.append('\n').append(analizarNubeIot(nombre, textoCompleto, d.sha256, origen));
             }
 
-            sb.append("\nCVE: sin fuente CVE local; no comprobable solo con nombre/hash. No se inventa CVE.\n");
+            sb.append("\nCVE: GLOBAL CVE en Hallazgos (sin evidencia queda UNKNOWN) solo con nombre/hash. No se inventa CVE.\n");
             return sb.toString();
         } catch (Exception e) {
             return "No se pudo analizar el archivo: " + mensajeError(e);
@@ -5586,12 +5643,11 @@ public class Auditoria {
         cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "Búsqueda profunda IA", "Firmware, descriptores y comportamiento con LLM", "", ""},
                 {"⬢", "Puertos", "Escaneo · Servicios", "en Red", ""},
-                {"🐛", "CVE", "Vulnerabilidades", "Verificar", "prox"}
+                {"🐛", "CVE", "Vulnerabilidades", "GLOBAL CVE", ""}
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Red"); } },
-                accionProximamente(c, "CVE USB",
-                        "Falta fuente CVE local y producto/versión confirmados del aparato; no se inventa CVE.")}));
+                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } }}));
         cabeceraCol.addView(tarjetaTexto(c, "Registro en vivo",
                 dispositivos.isEmpty()
                         ? "Sin descriptor que analizar: UsbManager no ve ningún dispositivo OTG ahora mismo."
@@ -5671,7 +5727,7 @@ public class Auditoria {
                 : Math.min(100, (n[0] * 100 + n[1] * 70 + n[2] * 40 + n[3] * 15) / total)));
         resumenCol.addView(resumen);
         root.addView(Ui.tarjeta(c, resumenCol));
-        root.addView(tenue(c, "Semáforo: rojo = crítica, naranja = alta, amarillo = media, verde = baja. Cada hallazgo guarda evidencia y corrección."));
+        root.addView(tenue(c, "Semáforo GLOBAL CVE: rojo = confirmado crítico/KEV, naranja = confirmado alto, amarillo = potencial, verde = no afectado/corregido, gris = sin información. Cada hallazgo guarda evidencia y corrección."));
 
         final String[] filtro = new String[]{"Todas"};
         final LinearLayout lista = Ui.col(c);
@@ -5758,13 +5814,32 @@ public class Auditoria {
             cab.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
             LinearLayout colSev = Ui.col(c);
             colSev.addView(Ui.tv(c, severidad.toUpperCase(Locale.ROOT), 13, color, true));
-            colSev.addView(Ui.tv(c, "CVSS: sin asignar", 11, Tema.tenue, false));
+            final String[] evalCve = CveDb.get(c).evaluacion(CveDb.sha256(
+                    o.optString("titulo") + "|" + o.optString("evidencia") + "|" + o.optString("origen")));
+            String cvssTxt = "CVSS: sin asignar";
+            if (evalCve != null && evalCve[3] != null && !evalCve[3].isEmpty()) {
+                CveCore.Vulnerabilidad vc = CveDb.get(c).buscar(evalCve[3]);
+                if (vc != null && vc.cvss >= 0) cvssTxt = String.format(Locale.US, "CVSS %.1f", vc.cvss);
+            }
+            colSev.addView(Ui.tv(c, cvssTxt, 11, Tema.tenue, false));
             cab.addView(colSev);
             col.addView(cab);
             Matcher cve = Pattern.compile("CVE-\\d{4}-\\d+").matcher(
                     o.optString("titulo") + " " + o.optString("evidencia"));
-            col.addView(Ui.tv(c, cve.find() ? "</> " + cve.group()
-                    : "Sin CVE (no comprobable sin fuente local)", 12, Omega.CIAN, true));
+            boolean hayCve = cve.find();
+            String lineaCve;
+            int colorCve = Omega.CIAN;
+            if (evalCve != null) {
+                try { colorCve = CveCore.colorSemaforo(CveCore.Semaforo.valueOf(evalCve[0])); }
+                catch (Exception ignored) { }
+                lineaCve = "● Semáforo " + evalCve[0] + " · " + evalCve[1]
+                        + (evalCve[3] != null && !evalCve[3].isEmpty() ? " · " + evalCve[3] : " · sin CVE correlacionado");
+            } else {
+                lineaCve = hayCve ? "● Semáforo GRIS · UNKNOWN · " + cve.group() + " (sincroniza CVE)"
+                        : "● Semáforo GRIS · UNKNOWN · sin CVE correlacionado (sincroniza CVE)";
+                colorCve = CveCore.colorSemaforo(CveCore.Semaforo.GRIS);
+            }
+            col.addView(Ui.tv(c, lineaCve, 12, colorCve, true));
             col.addView(Ui.tv(c, "EVIDENCIA", 11, Omega.CIAN, true));
             TextView evidencia = Ui.tv(c, o.optString("evidencia"), 13, Tema.tenue, false);
             evidencia.setTypeface(Typeface.MONOSPACE);
@@ -5775,12 +5850,16 @@ public class Auditoria {
             LinearLayout filaBotones = Ui.row(c);
             filaBotones.addView(botonFila(c, "Ver detalle →", new View.OnClickListener() {
                 public void onClick(View v) {
+                    String detalleCve = evalCve != null && evalCve[2] != null
+                            ? "\n\nGLOBAL CVE:\n" + evalCve[2]
+                            : "\n\nGLOBAL CVE: aún sin evaluar; pulsa Sincronizar CVE en la tarjeta Vulnerabilidades CVE.";
                     confirmar(c, o.optString("titulo"),
                             "Severidad: " + normalizarSeveridad(o.optString("severidad"))
                                     + "\nFecha: " + o.optString("fecha")
                                     + "\nOrigen: " + o.optString("origen")
                                     + "\n\nEvidencia:\n" + o.optString("evidencia")
-                                    + "\n\nCorrección:\n" + o.optString("correccion"),
+                                    + "\n\nCorrección:\n" + o.optString("correccion")
+                                    + detalleCve,
                             new Runnable() {
                                 public void run() {
                                     copiar(c, o.optString("titulo") + "\n"
@@ -5841,7 +5920,7 @@ public class Auditoria {
             sb.append("  Evidencia: ").append(o.optString("evidencia")).append('\n');
             sb.append("  Corrección: ").append(o.optString("correccion")).append("\n\n");
         }
-        sb.append("Nota: sin fuente CVE local no se asignan CVE; cada hallazgo se basa en la evidencia indicada.\n");
+        sb.append("Nota: GLOBAL CVE (OSV/NVD/KEV/EPSS/GitHub/CIRCL/EUVD + caché offline); cada hallazgo se basa en la evidencia indicada.\n");
         return sb.toString();
     }
 
@@ -6047,7 +6126,7 @@ public class Auditoria {
 
         sb.append("4. Análisis\n");
         sb.append("   - Identificar producto y versión solo con evidencia (banner, cabecera, manifiesto).\n");
-        sb.append("   - CVE: sin fuente CVE local, marcar «no comprobable»; no inventar CVE.\n");
+        sb.append("   - CVE: GLOBAL CVE con evidencia; sin evidencia UNKNOWN; no inventar CVE.\n");
         sb.append("   - Priorizar por severidad: crítica, alta, media, baja.\n\n");
 
         sb.append("5. Validación\n");

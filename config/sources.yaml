@@ -1,0 +1,460 @@
+version: 1
+note: Mirror of server/app/catalog.py. implemented=true only for real connectors;
+  others are catalogued, never faked as synced.
+sources:
+- id: osv
+  name: OSV.dev
+  category: aggregator
+  access: PUBLIC
+  url: https://api.osv.dev/v1/
+  implemented: true
+  auth_env: null
+  notes: Query by package/id; no list-all endpoint exists upstream.
+- id: cisa-kev
+  name: CISA Known Exploited Vulnerabilities
+  category: exploitation
+  access: PUBLIC
+  url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+  implemented: true
+  auth_env: null
+  notes: ''
+- id: first-epss
+  name: FIRST EPSS
+  category: exploitation
+  access: PUBLIC
+  url: https://api.first.org/data/v1/epss
+  implemented: true
+  auth_env: null
+  notes: Enrichment scores, not full records.
+- id: nvd
+  name: NIST National Vulnerability Database (API 2.0)
+  category: database
+  access: PUBLIC
+  url: https://services.nvd.nist.gov/rest/json/cves/2.0
+  implemented: true
+  auth_env: NVD_API_KEY
+  notes: Public without key (low rate limit); key raises limit.
+- id: github-advisory
+  name: GitHub Advisory Database (global advisories)
+  category: database
+  access: PUBLIC
+  url: https://api.github.com/advisories
+  implemented: true
+  auth_env: GITHUB_TOKEN
+  notes: Public read; token raises rate limit.
+- id: circl
+  name: CIRCL Vulnerability-Lookup
+  category: aggregator
+  access: PUBLIC
+  url: https://vulnerability.circl.lu/api/
+  implemented: true
+  auth_env: null
+  notes: Rate-limited anonymously.
+- id: enisa-euvd
+  name: ENISA EU Vulnerability Database
+  category: database
+  access: PUBLIC
+  url: https://euvdservices.enisa.europa.eu/api/
+  implemented: true
+  auth_env: null
+  notes: ''
+- id: cve-program
+  name: CVE Program / CVE.org (CVE JSON 5.x, cvelistV5)
+  category: database
+  access: PUBLIC
+  url: https://www.cve.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: cisa-advisories
+  name: CISA ICS / CSAF advisories
+  category: advisory
+  access: PUBLIC
+  url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: cert-cc
+  name: CERT/CC Vulnerability Notes
+  category: advisory
+  access: PUBLIC
+  url: https://www.kb.cert.org/vuls/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: redhat
+  name: Red Hat Security Data API
+  category: vendor
+  access: PUBLIC
+  url: https://access.redhat.com/hydra/rest/securitydata/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: ubuntu-usn
+  name: Ubuntu Security Notices
+  category: vendor
+  access: PUBLIC
+  url: https://ubuntu.com/security/notices
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: debian
+  name: Debian Security Tracker
+  category: vendor
+  access: PUBLIC
+  url: https://security-tracker.debian.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: alpine-secdb
+  name: Alpine secdb
+  category: vendor
+  access: PUBLIC
+  url: https://secdb.alpinelinux.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: arch-asa
+  name: Arch Linux Security Advisories
+  category: vendor
+  access: PUBLIC
+  url: https://security.archlinux.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: suse
+  name: SUSE Security (OVAL/CSAF)
+  category: vendor
+  access: PUBLIC
+  url: https://www.suse.com/support/security/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: google-android
+  name: Android Security Bulletins
+  category: vendor
+  access: PUBLIC
+  url: https://source.android.com/docs/security/bulletin
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: mozilla
+  name: Mozilla Foundation Security Advisories
+  category: vendor
+  access: PUBLIC
+  url: https://www.mozilla.org/en-US/security/advisories/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: oracle-cpu
+  name: Oracle Critical Patch Updates
+  category: vendor
+  access: PUBLIC
+  url: https://www.oracle.com/security-alerts/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: adobe
+  name: Adobe Security Bulletins
+  category: vendor
+  access: PUBLIC
+  url: https://helpx.adobe.com/security.html
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: cisco
+  name: Cisco Security Advisories (openVuln)
+  category: vendor
+  access: CREDENTIAL_REQUIRED
+  url: https://developer.cisco.com/docs/psirt/
+  implemented: false
+  auth_env: CISCO_CLIENT_ID
+  notes: ''
+- id: microsoft-msrc
+  name: Microsoft MSRC / CVRF
+  category: vendor
+  access: PUBLIC
+  url: https://msrc.microsoft.com/update-guide
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: apple
+  name: Apple Security Releases
+  category: vendor
+  access: MANUAL_ONLY
+  url: https://support.apple.com/en-us/100100
+  implemented: false
+  auth_env: null
+  notes: HTML only, no stable public API.
+- id: go-vulndb
+  name: Go Vulnerability Database
+  category: ecosystem
+  access: PUBLIC
+  url: https://vuln.go.dev/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: rustsec
+  name: RustSec Advisory DB
+  category: ecosystem
+  access: PUBLIC
+  url: https://rustsec.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: pypa
+  name: PyPA Advisory Database
+  category: ecosystem
+  access: PUBLIC
+  url: https://github.com/pypa/advisory-database
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: rubysec
+  name: RubySec
+  category: ecosystem
+  access: PUBLIC
+  url: https://rubysec.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: nodejs
+  name: Node.js Security Releases
+  category: ecosystem
+  access: PUBLIC
+  url: https://nodejs.org/en/blog/vulnerability
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: oss-fuzz
+  name: OSS-Fuzz issues
+  category: ecosystem
+  access: PUBLIC
+  url: https://issues.oss-fuzz.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: exploit-db
+  name: Exploit-DB
+  category: exploitation
+  access: MANUAL_ONLY
+  url: https://www.exploit-db.com/
+  implemented: false
+  auth_env: null
+  notes: Bulk use restricted by terms; manual lookup.
+- id: packet-storm
+  name: Packet Storm Security
+  category: exploitation
+  access: MANUAL_ONLY
+  url: https://packetstormsecurity.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: jvn
+  name: JVN (Japan Vulnerability Notes)
+  category: national
+  access: PUBLIC
+  url: https://jvn.jp/en/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: bsi
+  name: BSI (Germany) advisories
+  category: national
+  access: PUBLIC
+  url: https://www.bsi.bund.de/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: anssi
+  name: ANSSI (France) CERT-FR
+  category: national
+  access: PUBLIC
+  url: https://www.cert.ssi.gouv.fr/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: ncsc-uk
+  name: NCSC UK advisories
+  category: national
+  access: PUBLIC
+  url: https://www.ncsc.gov.uk/section/keep-up-to-date/advisories
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: asd-acsc
+  name: ASD ACSC (Australia) alerts
+  category: national
+  access: PUBLIC
+  url: https://www.cyber.gov.au/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: cnvd
+  name: CNVD / CNNVD (China)
+  category: national
+  access: MANUAL_ONLY
+  url: https://www.cnvd.org.cn/
+  implemented: false
+  auth_env: null
+  notes: No documented public API for bulk sync.
+- id: mitre-cwe
+  name: MITRE CWE
+  category: taxonomy
+  access: PUBLIC
+  url: https://cwe.mitre.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: mitre-capec
+  name: MITRE CAPEC
+  category: taxonomy
+  access: PUBLIC
+  url: https://capec.mitre.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: mitre-attack
+  name: MITRE ATT&CK
+  category: taxonomy
+  access: PUBLIC
+  url: https://attack.mitre.org/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: cpe-dictionary
+  name: NVD CPE Dictionary
+  category: taxonomy
+  access: PUBLIC
+  url: https://nvd.nist.gov/products/cpe
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: wpscan
+  name: WPScan WordPress Vulnerability DB
+  category: ecosystem
+  access: CREDENTIAL_REQUIRED
+  url: https://wpscan.com/api/
+  implemented: false
+  auth_env: WPSCAN_TOKEN
+  notes: ''
+- id: snyk
+  name: Snyk Vulnerability DB
+  category: commercial
+  access: LICENSED
+  url: https://snyk.io/product/vulnerability-database/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: vulndb
+  name: VulnDB (Risk Based Security)
+  category: commercial
+  access: LICENSED
+  url: https://vulndb.cyberriskanalytics.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: recorded-future
+  name: Recorded Future
+  category: commercial
+  access: LICENSED
+  url: https://www.recordedfuture.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: tenable
+  name: Tenable (Nessus plugins / VPR)
+  category: commercial
+  access: LICENSED
+  url: https://www.tenable.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: qualys
+  name: Qualys KnowledgeBase
+  category: commercial
+  access: LICENSED
+  url: https://www.qualys.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: rapid7
+  name: Rapid7 VulnDB / InsightVM
+  category: commercial
+  access: LICENSED
+  url: https://www.rapid7.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: fortinet
+  name: Fortinet PSIRT (FortiGuard)
+  category: vendor
+  access: PUBLIC
+  url: https://www.fortiguard.com/psirt
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: paloalto
+  name: Palo Alto Networks Security Advisories
+  category: vendor
+  access: PUBLIC
+  url: https://security.paloaltonetworks.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: vmware-broadcom
+  name: Broadcom/VMware Security Advisories
+  category: vendor
+  access: PUBLIC
+  url: https://support.broadcom.com/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: sap
+  name: SAP Security Notes
+  category: vendor
+  access: CREDENTIAL_REQUIRED
+  url: https://support.sap.com/en/my-support/knowledge-base/security-notes-news.html
+  implemented: false
+  auth_env: null
+  notes: S-user login required.
+- id: ibm
+  name: IBM Security Bulletins
+  category: vendor
+  access: PUBLIC
+  url: https://www.ibm.com/support/pages/bulletin/
+  implemented: false
+  auth_env: null
+  notes: ''
+- id: nvd-feeds-11
+  name: NVD JSON feeds 1.1
+  category: database
+  access: DEPRECATED
+  url: https://nvd.nist.gov/vuln/data-feeds
+  implemented: false
+  auth_env: null
+  notes: Retired in favour of API 2.0.
+- id: circl-cve-search-legacy
+  name: CIRCL cve-search (cve.circl.lu legacy API)
+  category: aggregator
+  access: DEPRECATED
+  url: https://cve.circl.lu/
+  implemented: false
+  auth_env: null
+  notes: Superseded by Vulnerability-Lookup.
+- id: vulners
+  name: Vulners
+  category: commercial
+  access: CREDENTIAL_REQUIRED
+  url: https://vulners.com/
+  implemented: false
+  auth_env: VULNERS_API_KEY
+  notes: ''
+- id: securityfocus-bid
+  name: SecurityFocus Bugtraq ID
+  category: database
+  access: UNAVAILABLE
+  url: https://www.securityfocus.com/
+  implemented: false
+  auth_env: null
+  notes: Service discontinued; historical references only.

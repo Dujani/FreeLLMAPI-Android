@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.init(this);
+        CveSyncService.programar(this);
         Api.init(this);
         TermuxApi.iniciar(this);
         Tema.cargar(this);
