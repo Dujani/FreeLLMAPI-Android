@@ -934,7 +934,6 @@ public final class TermuxInterno {
         Context ctx = act.ctx();
         LinearLayout col = Ui.col(ctx);
         col.setTag("termux-interno");
-        col.addView(Omega.seccion(ctx, "TERMUX INTERNO", "bootstrap + proot", null));
 
         LinearLayout tarjeta = tarjetaUi(ctx);
         TextView estado = Ui.tv(ctx, "", 13, Tema.texto, false);
@@ -1121,12 +1120,6 @@ public final class TermuxInterno {
             filaP.addView(Ui.tv(ctx, p[1], 11, Tema.tenue, false));
             tarjetaApi.addView(filaP);
         }
-        Button btnApi = Ui.btn(ctx, "Activar API interna", false, v -> {
-            TermuxApi.iniciar(ctx);
-            if (instalado(ctx)) TermuxApi.generarScripts(ctx);
-            Ui.toast(ctx, "API interna activada; prueba: termux-battery-status");
-        });
-        tarjetaApi.addView(btnApi);
         col.addView(tarjetaApi);
 
         // Boot / Tasker / Float / Widget.
@@ -1324,36 +1317,11 @@ public final class TermuxInterno {
                 "Float: ventana flotante con mini-terminal sobre otras apps "
                         + "(permiso de superposición que concedas tú).",
                 12, Tema.tenue, false));
-        Button btnFloat = Ui.btn(ctx, "Abrir terminal flotante", false, v -> {
-            if (!Settings.canDrawOverlays(ctx)) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + ctx.getPackageName()));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                ctx.startActivity(i);
-                Ui.toast(ctx, "Concede «mostrar sobre otras apps» y vuelve a pulsar");
-            } else {
-                ctx.startService(new Intent(ctx, TermuxFloatService.class));
-            }
-        });
-        tarjeta.addView(btnFloat);
 
         tarjeta.addView(Ui.tv(ctx,
                 "Widget: widget de pantalla de inicio con accesos a Terminal, "
                         + "nueva sesión y estado del bootstrap.",
                 12, Tema.tenue, false));
-        Button btnWidget = Ui.btn(ctx, "Añadir widget", false, v -> {
-            android.appwidget.AppWidgetManager mgr =
-                    android.appwidget.AppWidgetManager.getInstance(ctx);
-            android.content.ComponentName proveedor = new android.content.ComponentName(
-                    ctx, TermuxWidgetProvider.class);
-            if (mgr.isRequestPinAppWidgetSupported()) {
-                mgr.requestPinAppWidget(proveedor, null, null);
-            } else {
-                Ui.toast(ctx, "Tu lanzador no permite fijar widgets desde la app; "
-                        + "añádelo desde el selector de widgets");
-            }
-        });
-        tarjeta.addView(btnWidget);
 
         LinearLayout filaProx = Ui.col(ctx);
         filaProx.addView(Ui.tv(ctx, "proot-distro (Debian/Kali/… dentro de Termux)",

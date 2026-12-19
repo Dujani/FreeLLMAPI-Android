@@ -42,14 +42,10 @@ import java.util.regex.Pattern;
  * Terminal real en el sandbox de la app (ProcessBuilder sobre /system/bin/sh)
  * con Termux interno real (TermuxInterno: bootstrap oficial + proot).
  *
- * Orden de pantalla (v1.4.8): 1) iconos y opciones al inicio en rejilla
- * de 3 columnas (sesiones, módulos Termux, modo de asistencia);
- * 2) consola única en el centro (teclas extra, entrada, historial,
- * propuesta IA); 3) detalle agrupado al final (distribución, nivel,
- * paquetes/comandos, progreso e iniciar instalación, estado de
- * paquetes, panel detallado del modo y Termux interno completo con
- * diagnóstico). Los modos IA+Terminal, IA+Manual y Manual+Terminal son
- * modos de esta misma consola, no terminales separadas.
+ * Orden v1.4.9: sesiones y módulos al inicio, consola directa en el
+ * centro (tocar, cursor, teclado, Enter ejecuta) y resto mínimo al
+ * final (aviso, Distribución y módulos Termux). Sin modo de asistencia:
+ * «usar ia/manual/automática» se escribe en la propia consola.
  *
  * Lo que no tiene función real (distros sin proot-distro verificado,
  * etc.) lleva PRÓXIMAMENTE rojo DEBAJO del nombre y nunca se finge.
@@ -76,6 +72,12 @@ public final class Terminal {
         MainActivity act;
         Context ctx;
         String modo = MODO_MANUAL;
+        // v1.4.9: sin botones de modo; se cambia escribiendo en la
+        // consola «usar ia», «usar manual» o «usar automática».
+        String modoTexto = "automatica";
+        int inicioLinea = 0; // dónde empieza lo que escribe el usuario
+        boolean imprimiendo; // salida del programa, no tecleo
+        boolean lineaYaEscrita; // el comando ya se ve en la consola
         File cwd;
         Process proceso;
         volatile boolean ejecutando;
@@ -119,7 +121,7 @@ public final class Terminal {
         LinearLayout vistaInstalador;
         LinearLayout panelModo;
         TextView descModo;
-        TextView salida;
+        EditText salida;
         ScrollView scrollSalida;
         EditText entrada;
         Button btnPrincipal;
@@ -183,44 +185,29 @@ public final class Terminal {
 
         raiz.addView(cabecera(e));
 
-        // ---------- Orden v1.4.8: iconos, consola, detalle ----------
-        // 1) Iconos/opciones-icono al inicio, rejilla de 3 columnas con
-        //    tarjetas del mismo tamaño: sesiones, módulos Termux y modo
-        //    de asistencia. 2) Terminal/consola en el centro.
-        // 3) Lo que no es icono al final, agrupado: aviso de acceso,
-        //    distribución, nivel, paquetes/comandos, progreso e iniciar,
-        //    estado de paquetes, modo detallado (33/34/35) y Termux
-        //    interno completo (apt, Estilo, API, módulos y diagnóstico).
-        //    Ninguna función única se pierde: solo se mueve/agrupa.
+        // ---------- Orden v1.4.9: iconos, consola, resto mínimo ----------
+        // 1) Sesiones y módulos Termux (iconos, 3 columnas, acción real).
+        // 2) Consola directa en el centro: se toca, aparece cursor y
+        //    teclado, se escribe en la propia terminal y Enter ejecuta.
+        // 3) Resto al final: aviso de acceso, Distribución y los módulos
+        //    de Termux interno (apt, repos, Estilo, API, Boot/Tasker/
+        //    Float/Widget y diagnóstico) sin sus botones Abrir/Añadir/
+        //    Activar. Fuera Modo de asistencia, Nivel, Comandos, Progreso,
+        //    Iniciar instalación, Estado de paquetes, Comandos manuales,
+        //    IA en espera/pregunta y el apartado Termux interno.
         raiz.addView(Omega.seccion(e.ctx, "ICONOS Y OPCIONES", "3 columnas", null));
         raiz.addView(seccionSesiones(e));
         raiz.addView(seccionModulos(e));
-        raiz.addView(seccionModoAsistencia(e));
 
-        raiz.addView(Omega.seccion(e.ctx, "TERMINAL", "consola en vivo", null));
+        raiz.addView(Omega.seccion(e.ctx, "TERMINAL", "toca y escribe · Enter ejecuta", null));
         e.zonaConsola = Ui.col(e.ctx);
         e.zonaConsola.addView(seccionTerminalCompartida(e));
         raiz.addView(e.zonaConsola);
 
-        raiz.addView(Omega.seccion(e.ctx, "DETALLE E INSTALACIÓN", "agrupado", null));
         TextView aviso = Ui.tv(e.ctx, "⚠ " + accesoResumen(e), 12, C_AVISO, false);
         raiz.addView(Ui.tarjeta(e.ctx, aviso));
         raiz.addView(seccionDistribucion(e));
 
-        // ---------- Instalación (32): nivel, paquetes, progreso ----------
-        e.vistaInstalador = Ui.col(e.ctx);
-        e.vistaInstalador.addView(seccionNivel(e));
-        e.vistaInstalador.addView(seccionPaquetesComandos(e));
-        e.vistaInstalador.addView(seccionProgreso(e));
-        e.vistaInstalador.addView(seccionPreviewIniciar(e));
-        e.vistaInstalador.addView(seccionPaquetesEstado(e));
-        raiz.addView(e.vistaInstalador);
-
-        // ---------- 33 / 34 / 35: modo detallado según selección ----------
-        e.panelModo = Ui.col(e.ctx);
-        raiz.addView(e.panelModo);
-
-        // ---------- Termux interno: apt, Estilo, API, diagnóstico ----------
         e.zonaTermuxInterno = Ui.col(e.ctx);
         raiz.addView(e.zonaTermuxInterno);
         refrescarTermuxInterno(e);
@@ -231,9 +218,9 @@ public final class Terminal {
                         + "$ pkg update · $ pkg install git curl python · "
                         + "$ termux-battery-status\n"
                 : "FreeLLMAPI Terminal — /system/bin/sh\n");
-        imprimir(e, "Escribe «ayuda» para ver los comandos manuales.\n");
+        imprimir(e, "Toca la consola y escribe directamente; Enter ejecuta. «ayuda» lista comandos; "
+                + "«usar ia», «usar manual» o «usar automática» cambian cómo se interpreta.\n");
         imprimirPrompt(e);
-        actualizarProgresoSegunDistro(e);
 
         e.scrollRaiz = Ui.scroll(e.ctx, raiz);
         return e.scrollRaiz;
@@ -341,361 +328,6 @@ public final class Terminal {
         return col;
     }
 
-    private static View seccionNivel(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "NIVEL DE INSTALACIÓN", "Tamaño vs funciones", null));
-        LinearLayout tarjeta = tarjetaCol(e);
-        e.zonaNivel = Ui.row(e.ctx);
-        tarjeta.addView(e.zonaNivel);
-        tarjeta.addView(Ui.tv(e.ctx,
-                "El nivel elegido se guarda y marca el tamaño orientativo. En Termux, "
-                        + "los paquetes se instalan de verdad con apt/pkg (abajo).",
-                12, Tema.tenue, false));
-        col.addView(tarjeta);
-        refrescarNivel(e);
-        return col;
-    }
-
-    private static void refrescarNivel(Estado e) {
-        if (e.zonaNivel == null) return;
-        e.zonaNivel.removeAllViews();
-        Distro d = distroSeleccionada(e);
-        String[][] niveles = {
-                {"minimo", "🪶 Mínimo", d.min},
-                {"normal", "≣ Normal", d.normal},
-                {"completo", "▦ Completo", d.completo},
-        };
-        for (String[] n : niveles) {
-            boolean activo = n[0].equals(e.nivelSel);
-            Button b = Ui.btn(e.ctx, n[1] + "\n" + n[2], activo, v -> {
-                e.nivelSel = n[0];
-                Prefs.put(Prefs.K_TERMINAL_NIVEL, e.nivelSel);
-                refrescarNivel(e);
-                refrescarDistros(e);
-                refrescarIniciar(e);
-            });
-            b.setTextSize(13);
-            if (!activo) b.setTextColor(Tema.tenue);
-            b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-            e.zonaNivel.addView(b);
-        }
-    }
-
-    private static View seccionPaquetesComandos(Estado e) {
-        LinearLayout fila = Ui.row(e.ctx);
-        fila.setGravity(Gravity.TOP);
-
-        // COMANDOS (Paquetes: una sola vez, apt real en Termux interno)
-        LinearLayout colC = Ui.col(e.ctx);
-        colC.addView(Omega.seccion(e.ctx, "COMANDOS", "Personalizados", null));
-        LinearLayout tarjetaC = tarjetaCol(e);
-        tarjetaC.addView(Ui.tv(e.ctx,
-                "Toca un comando para insertarlo en la entrada de la terminal; «+» lo "
-                        + "marca para la instalación (selección guardada).",
-                11, Tema.tenue, false));
-        e.zonaComandos = Ui.col(e.ctx);
-        tarjetaC.addView(e.zonaComandos);
-        EditText nuevo = Ui.input(e.ctx, "Comando personalizado…", false);
-        nuevo.setTypeface(Typeface.MONOSPACE);
-        nuevo.setTextSize(12);
-        tarjetaC.addView(nuevo);
-        Button btnAnadir = Ui.btn(e.ctx, "+ Añadir comando", false, v -> {
-            String cmd = nuevo.getText() == null ? "" : nuevo.getText().toString().trim();
-            if (cmd.isEmpty()) {
-                Ui.toast(e.ctx, "Escribe el comando primero");
-                return;
-            }
-            if (!e.comandosCustom.contains(cmd)) e.comandosCustom.add(cmd);
-            e.comandosSel.add(cmd);
-            nuevo.setText("");
-            guardarSelecciones(e);
-            refrescarComandos(e);
-        });
-        btnAnadir.setTextSize(12);
-        tarjetaC.addView(btnAnadir);
-        colC.addView(tarjetaC);
-        fila.addView(colC, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        refrescarComandos(e);
-        return fila;
-    }
-
-    private static final String[] COMANDOS_PREDEFINIDOS = {
-            "proot-distro login",
-            "neofetch",
-    };
-
-    private static void refrescarComandos(Estado e) {
-        if (e.zonaComandos == null) return;
-        e.zonaComandos.removeAllViews();
-        List<String> todos = new ArrayList<>();
-        for (String c : COMANDOS_PREDEFINIDOS) todos.add(c);
-        todos.addAll(e.comandosCustom);
-        for (String cmd : todos) {
-            boolean custom = e.comandosCustom.contains(cmd);
-            boolean marcado = e.comandosSel.contains(cmd);
-            LinearLayout col = Ui.col(e.ctx);
-            LinearLayout fila = Ui.row(e.ctx);
-            TextView texto = Ui.tv(e.ctx, "</> " + cmd, 11, Tema.texto, false);
-            texto.setTypeface(Typeface.MONOSPACE);
-            texto.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 6));
-            texto.setOnClickListener(v -> {
-                e.entrada.setText(cmd);
-                e.entrada.setSelection(cmd.length());
-                scrollA(e, e.entrada);
-                Ui.toast(e.ctx, "Comando insertado en la entrada; revísalo y ejecútalo tú");
-            });
-            fila.addView(texto, new LinearLayout.LayoutParams(0, -2, 1f));
-            Button btnMas = Ui.btn(e.ctx, marcado ? "✓" : "+", marcado, v -> {
-                if (marcado) e.comandosSel.remove(cmd);
-                else e.comandosSel.add(cmd);
-                guardarSelecciones(e);
-                refrescarComandos(e);
-            });
-            btnMas.setTextSize(13);
-            btnMas.setPadding(Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4));
-            fila.addView(btnMas);
-            if (custom) {
-                Button btnBorrar = Ui.btn(e.ctx, "✕", false, v -> {
-                    e.comandosCustom.remove(cmd);
-                    e.comandosSel.remove(cmd);
-                    guardarSelecciones(e);
-                    refrescarComandos(e);
-                });
-                btnBorrar.setTextSize(13);
-                btnBorrar.setPadding(Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4));
-                fila.addView(btnBorrar);
-            }
-            col.addView(fila);
-            if (cmd.startsWith("proot")) {
-                // Sin proot integrado este comando no tiene función real.
-                TextView prox = Omega.proximamente(e.ctx);
-                prox.setGravity(Gravity.START);
-                col.addView(prox);
-            }
-            e.zonaComandos.addView(col);
-        }
-    }
-
-    private static View seccionModoAsistencia(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Modo de asistencia", "Elige asistente", null));
-        LinearLayout tarjeta = tarjetaCol(e);
-        LinearLayout filaModos = Ui.row(e.ctx);
-        filaModos.addView(botonModo(e, MODO_IA_TERMINAL, "🧠 IA+Terminal\nIA ejecuta comandos"));
-        filaModos.addView(botonModo(e, MODO_IA_MANUAL, "✦ IA+Manual\nIA sugiere, tú confirmas"));
-        filaModos.addView(botonModo(e, MODO_MANUAL, "⌨ Manual+Terminal\nControl total"));
-        tarjeta.addView(filaModos);
-        e.descModo = Ui.tv(e.ctx, "", 12, Tema.tenue, false);
-        tarjeta.addView(e.descModo);
-        col.addView(tarjeta);
-        return col;
-    }
-
-    private static View seccionProgreso(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout tarjeta = tarjetaCol(e);
-        LinearLayout filaTitulo = Ui.row(e.ctx);
-        filaTitulo.addView(Ui.tv(e.ctx, "◉ PROGRESO", 16, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        e.textoProgresoPct = Ui.tv(e.ctx, "0%", 26, C_ACENTO, true);
-        filaTitulo.addView(e.textoProgresoPct);
-        tarjeta.addView(filaTitulo);
-        tarjeta.addView(Ui.tv(e.ctx, "0 a 100 · sincronizado con la descarga real del rootfs",
-                11, Tema.tenue, false));
-        e.zonaBarraProgreso = Ui.col(e.ctx);
-        tarjeta.addView(e.zonaBarraProgreso);
-        LinearLayout escala = Ui.row(e.ctx);
-        for (String s : new String[]{"0", "25%", "50%", "75%", "100"}) {
-            TextView t = centrado(e, s, 10, Tema.tenue, false);
-            escala.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        }
-        tarjeta.addView(escala);
-        LinearLayout filaDatos = Ui.row(e.ctx);
-        e.textoProgresoDescarga = Ui.tv(e.ctx, "⬇ Descargando\n0 MB / 0 MB", 11, Tema.texto, false);
-        e.textoProgresoVelocidad = Ui.tv(e.ctx, "◔ Velocidad\n0 KB/s", 11, Tema.texto, false);
-        e.textoProgresoTiempo = Ui.tv(e.ctx, "◷ Tiempo est.\n--:--", 11, Tema.texto, false);
-        filaDatos.addView(e.textoProgresoDescarga, new LinearLayout.LayoutParams(0, -2, 1f));
-        filaDatos.addView(e.textoProgresoVelocidad, new LinearLayout.LayoutParams(0, -2, 1f));
-        filaDatos.addView(e.textoProgresoTiempo, new LinearLayout.LayoutParams(0, -2, 1f));
-        tarjeta.addView(filaDatos);
-        e.btnCancelarDescarga = Ui.btn(e.ctx, "Cancelar descarga", false, v -> {
-            e.cancelarDescarga = true;
-            HttpURLConnection c = e.conexionDescarga;
-            if (c != null) c.disconnect();
-        });
-        e.btnCancelarDescarga.setEnabled(false);
-        tarjeta.addView(e.btnCancelarDescarga);
-        col.addView(tarjeta);
-        actualizarProgreso(e, 0, "0 MB / 0 MB", "0 KB/s", "--:--");
-        return col;
-    }
-
-    /** Progreso 0-100 real: barra Omega + % + bytes/velocidad/tiempo medidos. */
-    private static void actualizarProgreso(Estado e, int pct, String descarga,
-                                           String velocidad, String tiempo) {
-        int p = Math.max(0, Math.min(100, pct));
-        if (e.textoProgresoPct != null) e.textoProgresoPct.setText(p + "%");
-        if (e.zonaBarraProgreso != null) {
-            e.zonaBarraProgreso.removeAllViews();
-            Omega.Barra barra = new Omega.Barra(e.ctx, p);
-            barra.setLayoutParams(Ui.lp(-1, Ui.dp(e.ctx, 8)));
-            e.zonaBarraProgreso.addView(barra);
-        }
-        if (e.textoProgresoDescarga != null) {
-            e.textoProgresoDescarga.setText("⬇ Descargando\n" + descarga);
-        }
-        if (e.textoProgresoVelocidad != null) {
-            e.textoProgresoVelocidad.setText("◔ Velocidad\n" + velocidad);
-        }
-        if (e.textoProgresoTiempo != null) {
-            e.textoProgresoTiempo.setText("◷ Tiempo est.\n" + tiempo);
-        }
-        if (e.btnCancelarDescarga != null) {
-            e.btnCancelarDescarga.setEnabled(e.descargandoId != null);
-        }
-    }
-
-    private static void actualizarProgresoSegunDistro(Estado e) {
-        if (e.descargandoId != null) return;
-        Distro d = distroSeleccionada(e);
-        File archivo = archivoDistro(e, d);
-        if (archivo.isFile() && archivo.length() > 0) {
-            actualizarProgreso(e, 100,
-                    formatoBytes(archivo.length()) + " / " + formatoBytes(archivo.length()),
-                    "0 KB/s", "--:--");
-        } else {
-            actualizarProgreso(e, 0, "0 MB / 0 MB", "0 KB/s", "--:--");
-        }
-    }
-
-    private static View seccionPreviewIniciar(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        e.zonaIniciar = Ui.col(e.ctx);
-        col.addView(e.zonaIniciar);
-        col.addView(centrado(e, "🛡 FreeLLMAPI · Motor local y modelos vía API · Sin root requerido",
-                11, Tema.tenue, false));
-        refrescarIniciar(e);
-        return col;
-    }
-
-    private static void refrescarIniciar(Estado e) {
-        if (e.zonaIniciar == null) return;
-        e.zonaIniciar.removeAllViews();
-        Distro d = distroSeleccionada(e);
-        File archivo = archivoDistro(e, d);
-        boolean descargada = archivo.isFile() && archivo.length() > 0;
-        String resumen = d.nombre + " · nivel " + nombreNivel(e.nivelSel)
-                + " (" + tamanoNivel(e, d) + " orientativo) · "
-                + e.paquetesSel.size() + " paquetes y " + e.comandosSel.size()
-                + " comandos marcados";
-        if ("termux".equals(d.id)) {
-            Button btn = Ui.btn(e.ctx, TermuxInterno.instalado(e.ctx)
-                    ? "▶  ABRIR TERMUX INTERNO  »" : "▶  INICIAR INSTALACIÓN  »",
-                    true, v -> iniciarInstalacion(e));
-            btn.setTextSize(17);
-            btn.setLayoutParams(Ui.lp(-1, -2));
-            e.zonaIniciar.addView(btn);
-            e.zonaIniciar.addView(Ui.tv(e.ctx,
-                    resumen + (TermuxInterno.instalado(e.ctx)
-                            ? ". Termux ACTIVO: sesiones, apt/pkg y complementos abajo."
-                            : ". Acción real: descargar el bootstrap oficial aarch64 "
-                                    + "verificado SHA-256 y extraerlo a files/termux/usr "
-                                    + "con progreso 0-100 sincronizado."),
-                    11, Tema.tenue, false));
-        } else if (d.url != null && !descargada) {
-            Button btn = Ui.btn(e.ctx, "▶  INICIAR INSTALACIÓN  »", true, v -> iniciarInstalacion(e));
-            btn.setTextSize(17);
-            btn.setLayoutParams(Ui.lp(-1, -2));
-            e.zonaIniciar.addView(btn);
-            e.zonaIniciar.addView(Ui.tv(e.ctx,
-                    resumen + ". Acción real: descargar el rootfs ARM64 oficial de " + d.nombre
-                            + " con progreso 0-100. Ejecutarlo requiere proot (PRÓXIMAMENTE).",
-                    11, Tema.tenue, false));
-        } else {
-            View btn = Ui.btnProximamente(e.ctx, "▶  INICIAR INSTALACIÓN  »", true,
-                    v -> iniciarInstalacion(e));
-            e.zonaIniciar.addView(btn);
-            e.zonaIniciar.addView(Ui.tv(e.ctx,
-                    resumen + (descargada
-                            ? ". Rootfs ya descargado; ejecutarlo requiere proot, aún no integrado."
-                            : ". Sin URL rootfs ARM64 oficial verificada para esta distro en "
-                                    + "esta versión: no se ofrece una instalación fingida."),
-                    11, Tema.tenue, false));
-        }
-    }
-
-    private static void iniciarInstalacion(Estado e) {
-        Distro d = distroSeleccionada(e);
-        if ("termux".equals(d.id)) {
-            if (TermuxInterno.instalado(e.ctx)) {
-                scrollA(e, e.zonaTermuxInterno);
-                return;
-            }
-            imprimir(e, "\n> INICIAR INSTALACIÓN: Termux interno (bootstrap oficial)\n");
-            long inicio = System.currentTimeMillis();
-            new Thread(() -> {
-                try {
-                    TermuxInterno.instalar(e.ctx, (pct, hechos, total, fase) -> {
-                        double seg = Math.max(0.1,
-                                (System.currentTimeMillis() - inicio) / 1000.0);
-                        long velocidad = hechos > 0 ? (long) (hechos / seg) : 0;
-                        String tiempo = total > hechos && velocidad > 0
-                                ? formatoTiempo((total - hechos) / velocidad) : "--:--";
-                        MAIN.post(() -> actualizarProgreso(e, pct,
-                                formatoBytes(hechos) + " / "
-                                        + (total > 0 ? formatoBytes(total) : "?")
-                                        + "\n" + fase,
-                                formatoVelocidad(velocidad), tiempo));
-                    });
-                    MAIN.post(() -> {
-                        actualizarProgreso(e, 100,
-                                formatoBytes(TermuxInterno.BOOTSTRAP_BYTES) + " / "
-                                        + formatoBytes(TermuxInterno.BOOTSTRAP_BYTES),
-                                "0 KB/s", "--:--");
-                        imprimir(e, "Termux interno instalado. Abre una sesión abajo.\n");
-                        imprimirPrompt(e);
-                        refrescarDistros(e);
-                        refrescarIniciar(e);
-                        refrescarTermuxInterno(e);
-                    });
-                } catch (Exception ex) {
-                    MAIN.post(() -> {
-                        imprimir(e, "[instalación fallida: " + ex.getMessage() + "]\n");
-                        imprimirPrompt(e);
-                    });
-                }
-            }, "termux-instalar-iniciar").start();
-            return;
-        }
-        File archivo = archivoDistro(e, d);
-        boolean descargada = archivo.isFile() && archivo.length() > 0;
-        if (d.url != null && !descargada) {
-            if (e.barraDescargaDetalle != null) {
-                descargarDistro(e, d, e.barraDescargaDetalle,
-                        e.progresoDescargaDetalle, e.estadoDescargaDetalle);
-            } else {
-                refrescarDistros(e);
-                Ui.toast(e.ctx, "Pulsa de nuevo para iniciar la descarga");
-            }
-            imprimir(e, "\n> Iniciando instalación: descarga de " + d.nombre
-                    + " (nivel " + nombreNivel(e.nivelSel) + ")\n");
-            imprimirPrompt(e);
-        } else if (descargada) {
-            explicarEjecucionDistro(e, d, archivo);
-        } else {
-            Ui.dialogo(e.ctx)
-                    .setTitle("INICIAR INSTALACIÓN — " + d.nombre)
-                    .setMessage("PRÓXIMAMENTE\n\nNo hay una fuente rootfs ARM64 oficial y "
-                            + "estable verificada para " + d.nombre + " en esta versión, y "
-                            + "ejecutar una distro requiere proot, que aún no está integrado. "
-                            + "Tu selección (distribución, nivel, paquetes y comandos) queda "
-                            + "guardada; no se finge la instalación.")
-                    .setPositiveButton("Entendido", null)
-                    .show();
-        }
-    }
-
     private static String nombreNivel(String nivel) {
         if ("minimo".equals(nivel)) return "Mínimo";
         if ("completo".equals(nivel)) return "Completo";
@@ -741,21 +373,8 @@ public final class Terminal {
 
     // ------------------------------------------------------------------ 33: IA + Terminal
 
-    private static void refrescarPanelModo(Estado e) {
-        if (e.panelModo == null) return;
-        e.panelModo.removeAllViews();
-        e.zonaConfirmacion = null;
-        switch (e.modo) {
-            case MODO_IA_TERMINAL:
-                e.panelModo.addView(panelIaTerminal(e));
-                break;
-            case MODO_IA_MANUAL:
-                e.panelModo.addView(panelIaManual(e));
-                break;
-            default:
-                e.panelModo.addView(panelManual(e));
-        }
-    }
+    /** Paneles de modo retirados en v1.4.9; la IA responde en la consola. */
+    private static void refrescarPanelModo(Estado e) { }
 
     private static boolean motorConectado() {
         return "ACTIVO".equals(MotorService.estado);
@@ -764,415 +383,6 @@ public final class Terminal {
     private static String modeloTexto(Estado e) {
         String m = modelo(e);
         return m == null || m.trim().isEmpty() ? "auto (vía motor)" : m;
-    }
-
-    private static View panelIaTerminal(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout cab = Ui.row(e.ctx);
-        cab.addView(Omega.icono(e.ctx, "AI", Omega.VIOLETA, 52));
-        LinearLayout textos = Ui.col(e.ctx);
-        textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(e.ctx, "IA + TERMINAL", 22));
-        textos.addView(Ui.tv(e.ctx, "∞ FreeLLMAPI · Control asistido por IA", 12, Tema.tenue, false));
-        cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(cab);
-
-        LinearLayout chips = Ui.row(e.ctx);
-        TextView chipConexion = Omega.chipEstado(e.ctx,
-                motorConectado() ? "Conectado · motor local" : "Motor: " + MotorService.estado,
-                motorConectado());
-        chipConexion.setOnClickListener(v -> refrescarPanelModo(e));
-        chips.addView(chipConexion, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView chipModelo = Omega.chipEstado(e.ctx, "⚙ " + modeloTexto(e), motorConectado());
-        chipModelo.setOnClickListener(v -> refrescarPanelModo(e));
-        chips.addView(chipModelo, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(chips);
-        col.addView(Ui.tv(e.ctx,
-                "Estado y modelo reales (motor local y preferencia guardada); toca un chip para refrescar.",
-                11, Tema.tenue, false));
-
-        // Flujo de decisión
-        LinearLayout filaFlujoTitulo = Ui.row(e.ctx);
-        filaFlujoTitulo.addView(Ui.tv(e.ctx, "🧠 FLUJO DE DECISIÓN", 15, C_ACENTO, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        filaFlujoTitulo.addView(Omega.chipEstado(e.ctx,
-                e.pasoFlujo > 0 && e.pasoFlujo < 4 ? "Ciclo activo" : "En espera",
-                e.pasoFlujo > 0 && e.pasoFlujo < 4));
-        col.addView(filaFlujoTitulo);
-        LinearLayout flujo = Ui.col(e.ctx);
-        String[][] pasos = {
-                {"🧠", "IA decide", "Analiza objetivo"},
-                {">_", "Comando", "Genera acción"},
-                {"▤", "Salida", "Resultado del sistema"},
-                {"✓", "Conclusión", "Evalúa y aprende"},
-        };
-        LinearLayout filaFlujo = null;
-        for (int i = 0; i < pasos.length; i++) {
-            if (i % 3 == 0) { filaFlujo = Ui.row(e.ctx);
-                filaFlujo.setGravity(Gravity.TOP); flujo.addView(filaFlujo); }
-            boolean activo = e.pasoFlujo == i + 1;
-            LinearLayout paso = Ui.col(e.ctx);
-            paso.setGravity(Gravity.CENTER_HORIZONTAL);
-            paso.setBackground(Tema.boton(activo));
-            paso.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
-            LinearLayout.LayoutParams lpPaso = new LinearLayout.LayoutParams(0, -2, 1f);
-            lpPaso.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
-            paso.setLayoutParams(lpPaso);
-            paso.addView(Omega.icono(e.ctx, pasos[i][0],
-                    activo ? Omega.CIAN : Omega.VIOLETA, 50));
-            paso.addView(Ui.uniforme(centrado(e, (i + 1) + ". " + pasos[i][1], 14,
-                    activo ? Tema.sobreAcento : Tema.texto, true), 2));
-            paso.addView(Ui.uniforme(centrado(e, pasos[i][2], 11,
-                    activo ? Tema.sobreAcento : Tema.tenue, false), 2));
-            filaFlujo.addView(paso);
-            if (i == pasos.length - 1) completarFila(e, filaFlujo, pasos.length);
-        }
-        col.addView(flujo);
-        col.addView(Ui.tv(e.ctx,
-                "La terminal en vivo está en el centro de esta pantalla (salida, entrada y botones reales).",
-                11, Tema.tenue, false));
-        col.addView(Ui.tv(e.ctx, "◷ " + e.metricasTexto, 12, Tema.texto, false));
-
-        // Conclusión / Evidencia, apiladas a ancho completo.
-        LinearLayout tarjetaConclusion = tarjetaCol(e);
-        tarjetaConclusion.addView(Ui.tv(e.ctx, "✦ CONCLUSIÓN", 14, Omega.MAGENTA, true));
-        tarjetaConclusion.addView(Ui.tv(e.ctx, e.conclusionTexto, 12, Tema.texto, false));
-        col.addView(tarjetaConclusion);
-        LinearLayout tarjetaEvidencia = tarjetaCol(e);
-        tarjetaEvidencia.addView(Ui.tv(e.ctx, "🛡 EVIDENCIA", 14, C_ACENTO, true));
-        TextView evidencia = Ui.tv(e.ctx, e.evidenciaTexto, 12, Tema.texto, false);
-        evidencia.setTypeface(Typeface.MONOSPACE);
-        tarjetaEvidencia.addView(evidencia);
-        col.addView(tarjetaEvidencia);
-
-        // Confirmación de acciones sensibles (se rellena solo si hace falta)
-        e.zonaConfirmacion = Ui.col(e.ctx);
-        col.addView(e.zonaConfirmacion);
-
-        // Supervisar / Detener
-        LinearLayout filaSD = Ui.row(e.ctx);
-        Button btnSupervisar = Ui.btn(e.ctx,
-                "👁 Supervisar: " + (e.supervisar ? "SÍ" : "NO")
-                        + "\n" + (e.supervisar
-                                ? "Modo observación activa: confirmas cada comando de la IA"
-                                : "La IA ejecuta sin confirmar (salvo acciones sensibles)"),
-                e.supervisar, v -> {
-                    e.supervisar = !e.supervisar;
-                    Prefs.putBool(Prefs.K_TERMINAL_SUPERVISAR, e.supervisar);
-                    Ui.toast(e.ctx, e.supervisar
-                            ? "Supervisión activada: confirmarás cada comando propuesto"
-                            : "Supervisión desactivada: la IA ejecutará comandos no sensibles "
-                                    + "sin confirmar; los sensibles siempre piden Permitir/Denegar");
-                    refrescarPanelModo(e);
-                });
-        btnSupervisar.setTextSize(12);
-        btnSupervisar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaSD.addView(btnSupervisar);
-        Button btnDetenerIa = Ui.btn(e.ctx, "⬣ Detener\nDetener IA y terminal", false,
-                v -> detenerTodo(e));
-        btnDetenerIa.setTextSize(12);
-        btnDetenerIa.setTextColor(C_PELIGRO);
-        btnDetenerIa.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaSD.addView(btnDetenerIa);
-        col.addView(filaSD);
-        return col;
-    }
-
-    // ------------------------------------------------------------------ 34: IA + Manual
-
-    private static View panelIaManual(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout cab = Ui.row(e.ctx);
-        cab.addView(Omega.icono(e.ctx, "F", Omega.CIAN, 52));
-        LinearLayout textos = Ui.col(e.ctx);
-        textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(e.ctx, "FreeLLMAPI", 22));
-        textos.addView(Omega.chipEstado(e.ctx, "📖 IA + MANUAL", true));
-        cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(cab);
-
-        LinearLayout filaConexion = Ui.row(e.ctx);
-        filaConexion.addView(Ui.tv(e.ctx,
-                (motorConectado() ? "● Conectado" : "○ Motor: " + MotorService.estado)
-                        + " · " + modeloTexto(e),
-                12, motorConectado() ? C_EXITO : C_AVISO, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        filaConexion.addView(Omega.chipEstado(e.ctx, "vía motor local", motorConectado()));
-        col.addView(filaConexion);
-
-        // 1. Tú escribes
-        col.addView(pasoIaManual(e, "1", "TÚ ESCRIBES",
-                e.tuTexto.isEmpty()
-                        ? "Escribe tu comando en la entrada de la terminal (en el centro) y pulsa "
-                                + "«Completar / corregir con IA». Si está incompleto, la IA lo completa."
-                        : "Tú: " + e.tuTexto));
-        // 2. IA completa / corrige
-        LinearLayout contenido2 = Ui.col(e.ctx);
-        contenido2.addView(Ui.tv(e.ctx, "FreeLLMAPI · IA · " + modeloTexto(e), 12, C_ACENTO, true));
-        contenido2.addView(subcampoIa(e, "✓ Comando completado",
-                e.comandoCompletado.isEmpty() ? "— (aún sin propuesta)" : "> " + e.comandoCompletado, true));
-        contenido2.addView(subcampoIa(e, "💡 Explicación",
-                e.explicacionIa.isEmpty() ? "—" : e.explicacionIa, false));
-        contenido2.addView(subcampoIa(e, "👁 Interpretación",
-                e.interpretacionIa.isEmpty() ? "—" : e.interpretacionIa, false));
-        contenido2.addView(subcampoIa(e, "➜ Siguiente paso propuesto",
-                e.siguientePasoIa.isEmpty() ? "—" : e.siguientePasoIa, false));
-        if (!e.comandoPropuesto.isEmpty() && esPeligroso(e.comandoPropuesto)) {
-            contenido2.addView(Ui.tv(e.ctx,
-                    "⚠ Este comando parece peligroso: al ejecutar pedirá Permitir/Denegar.",
-                    12, C_PELIGRO, true));
-        }
-        col.addView(pasoIaManual(e, "2", "IA COMPLETA,\n✦ CORRIGE", contenido2));
-        // 3. Tú decides
-        LinearLayout contenido3 = Ui.col(e.ctx);
-        LinearLayout filaDecide = Ui.row(e.ctx);
-        boolean hayPropuesta = !e.comandoPropuesto.isEmpty();
-        Button btnEjecutar = Ui.btn(e.ctx, "▶ Ejecutar", true, v -> {
-            if (e.comandoPropuesto.isEmpty()) {
-                Ui.toast(e.ctx, "Todavía no hay comando propuesto por la IA");
-                return;
-            }
-            String cmd = e.comandoPropuesto;
-            e.comandoPropuesto = "";
-            refrescarPanelModo(e);
-            ejecutarConChequeo(e, cmd, true);
-        });
-        btnEjecutar.setEnabled(hayPropuesta);
-        btnEjecutar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaDecide.addView(btnEjecutar);
-        Button btnEditar = Ui.btn(e.ctx, "✎ Editar", false, v -> {
-            if (e.comandoPropuesto.isEmpty()) {
-                Ui.toast(e.ctx, "Todavía no hay comando propuesto por la IA");
-                return;
-            }
-            e.entrada.setText(e.comandoPropuesto);
-            e.entrada.setSelection(e.comandoPropuesto.length());
-            e.entrada.requestFocus();
-            scrollA(e, e.entrada);
-        });
-        btnEditar.setEnabled(hayPropuesta);
-        btnEditar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaDecide.addView(btnEditar);
-        Button btnCancelar = Ui.btn(e.ctx, "✕ Cancelar", false, v -> {
-            e.comandoPropuesto = "";
-            e.comandoCompletado = "";
-            e.resultadoTexto = "Propuesta cancelada por ti; no se ejecutó nada.";
-            refrescarPanelModo(e);
-        });
-        btnCancelar.setTextColor(C_PELIGRO);
-        btnCancelar.setEnabled(hayPropuesta);
-        btnCancelar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaDecide.addView(btnCancelar);
-        contenido3.addView(filaDecide);
-        contenido3.addView(Ui.tv(e.ctx, "🛡 Solo se ejecutará si tú lo apruebas",
-                11, Tema.tenue, false));
-        col.addView(pasoIaManual(e, "3", "👆 TÚ DECIDES", contenido3));
-        // 4. Resultado
-        col.addView(pasoIaManual(e, "4", "✓ RESULTADO", e.resultadoTexto));
-        return col;
-    }
-
-    private static View subcampoIa(Estado e, String titulo, String texto, boolean mono) {
-        LinearLayout col = Ui.col(e.ctx);
-        col.addView(Ui.tv(e.ctx, titulo, 12, C_ACENTO, true));
-        TextView t = Ui.tv(e.ctx, texto, 12, Tema.texto, false);
-        if (mono) t.setTypeface(Typeface.MONOSPACE);
-        col.addView(t);
-        col.addView(Ui.espacio(e.ctx, 4));
-        return col;
-    }
-
-    private static View pasoIaManual(Estado e, String numero, String etiqueta, String texto) {
-        LinearLayout contenido = Ui.col(e.ctx);
-        contenido.addView(Ui.tv(e.ctx, texto, 12, Tema.texto, false));
-        return pasoIaManual(e, numero, etiqueta, contenido);
-    }
-
-    private static View pasoIaManual(Estado e, String numero, String etiqueta, View contenido) {
-        LinearLayout fila = Ui.row(e.ctx);
-        fila.setGravity(Gravity.TOP);
-        LinearLayout lateral = Ui.col(e.ctx);
-        lateral.setGravity(Gravity.CENTER_HORIZONTAL);
-        lateral.addView(Omega.icono(e.ctx, numero, Omega.CIAN, 34));
-        TextView et = centrado(e, etiqueta, 10, C_ACENTO, true);
-        lateral.addView(et);
-        LinearLayout.LayoutParams lpLateral = Ui.lp(Ui.dp(e.ctx, 74), -2);
-        lateral.setLayoutParams(lpLateral);
-        fila.addView(lateral);
-        LinearLayout tarjeta = tarjetaCol(e);
-        tarjeta.addView(contenido);
-        fila.addView(tarjeta, new LinearLayout.LayoutParams(0, -2, 1f));
-        return fila;
-    }
-
-    // ------------------------------------------------------------------ 35: Manual + Terminal
-
-    private static final String[][] COMANDOS_MANUALES = {
-            {"help", "Muestra la ayuda", ">_"},
-            {"commands", "Lista de comandos", "☰"},
-            {"status", "Estado del sistema", "ⓘ"},
-            {"clear", "Limpia la terminal", "⚙"},
-            {"files", "Ver archivos locales", "🗂"},
-            {"ping", "Probar conexión", "📶"},
-            {"about", "Acerca de FreeLLMAPI", "▤"},
-            {"exit", "Salir del terminal", "🗑"},
-    };
-
-    private static View panelManual(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout cab = Ui.row(e.ctx);
-        cab.addView(Omega.icono(e.ctx, ">_", Omega.CIAN, 52));
-        LinearLayout textos = Ui.col(e.ctx);
-        textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · " + Ui.version(e.ctx) + " · MODO LOCAL",
-                12, Omega.VIOLETA, true));
-        cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(cab);
-
-        LinearLayout chips = Ui.row(e.ctx);
-        TextView chipConexion = Omega.chipEstado(e.ctx,
-                motorConectado() ? "CONECTADO\nFreeLLMAPI" : "MOTOR: " + MotorService.estado
-                        + "\nFreeLLMAPI",
-                motorConectado());
-        chipConexion.setOnClickListener(v -> refrescarPanelModo(e));
-        chips.addView(chipConexion, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "0 TOKENS\nsin gasto", true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "IA EN ESPERA\nstandby", false),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(chips);
-        col.addView(Ui.tv(e.ctx,
-                "Terminal manual en el centro: manual@freellmapi:~$ · 0 tokens usados · "
-                        + "100% local. Un comando peligroso se bloquea y se avisa, no se "
-                        + "ejecuta en silencio.",
-                11, Tema.tenue, false));
-
-        // Comandos manuales en rejilla
-        LinearLayout filaTitulo = Ui.row(e.ctx);
-        filaTitulo.addView(Ui.tv(e.ctx, "☰ COMANDOS MANUALES", 15, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        filaTitulo.addView(Omega.chipEstado(e.ctx, "⚡ SIN GASTO DE TOKENS", true));
-        col.addView(filaTitulo);
-        col.addView(Ui.tv(e.ctx,
-                "Ejecución local · No llama a la IA · No consume tokens. "
-                        + "Toque: ejecuta de verdad en el sandbox. Pulsación larga: inserta.",
-                11, Tema.tenue, false));
-        LinearLayout rejilla = Ui.col(e.ctx);
-        for (int i = 0; i < COMANDOS_MANUALES.length; i += 3) {
-            LinearLayout fila = Ui.row(e.ctx);
-            fila.setGravity(Gravity.TOP);
-            for (int j = i; j < Math.min(i + 3, COMANDOS_MANUALES.length); j++) {
-                fila.addView(celdaComandoManual(e, COMANDOS_MANUALES[j]),
-                        new LinearLayout.LayoutParams(0, -2, 1f));
-            }
-            if (i + 3 > COMANDOS_MANUALES.length) {
-                completarFila(e, fila, COMANDOS_MANUALES.length - i);
-            }
-            rejilla.addView(fila);
-        }
-        col.addView(rejilla);
-
-        // IA en espera
-        LinearLayout tarjetaEspera = tarjetaCol(e);
-        LinearLayout filaEspera = Ui.row(e.ctx);
-        filaEspera.addView(Omega.icono(e.ctx, "🧠", Omega.VIOLETA, 48));
-        LinearLayout textosEspera = Ui.col(e.ctx);
-        textosEspera.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
-        textosEspera.addView(Ui.tv(e.ctx, "IA EN ESPERA ●", 15, Omega.MAGENTA, true));
-        textosEspera.addView(Ui.tv(e.ctx,
-                "La IA no está activa. Usa los comandos manuales sin gastar tokens.",
-                12, Tema.tenue, false));
-        filaEspera.addView(textosEspera, new LinearLayout.LayoutParams(0, -2, 1f));
-        filaEspera.addView(Omega.chipEstado(e.ctx, "··· STANDBY", false));
-        tarjetaEspera.addView(filaEspera);
-        col.addView(tarjetaEspera);
-
-        // IA Pregunta
-        LinearLayout tarjetaPregunta = tarjetaCol(e);
-        LinearLayout filaPreguntaTitulo = Ui.row(e.ctx);
-        filaPreguntaTitulo.addView(Ui.tv(e.ctx, "✦ IA PREGUNTA", 14, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        filaPreguntaTitulo.addView(Ui.tv(e.ctx, "Opcional · consume tokens vía motor",
-                11, Tema.tenue, false));
-        tarjetaPregunta.addView(filaPreguntaTitulo);
-        EditText pregunta = Ui.input(e.ctx, "Escribe tu pregunta para la IA…", false);
-        pregunta.setSingleLine(false);
-        pregunta.setMaxLines(3);
-        tarjetaPregunta.addView(pregunta);
-        TextView contador = Ui.tv(e.ctx, "0/500", 11, Tema.tenue, false);
-        contador.setGravity(Gravity.END);
-        tarjetaPregunta.addView(contador);
-        pregunta.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
-                contador.setText((s == null ? 0 : s.length()) + "/500");
-            }
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
-        LinearLayout filaBotonesIa = Ui.row(e.ctx);
-        Button btnLlamar = Ui.btn(e.ctx, "⚡ Llamar IA\nConsume tokens", true, v -> {
-            String texto = pregunta.getText() == null ? "" : pregunta.getText().toString().trim();
-            if (texto.isEmpty()) texto = textoEntrada(e);
-            if (texto.isEmpty()) {
-                Ui.toast(e.ctx, "Escribe tu pregunta o una tarea para la IA");
-                return;
-            }
-            e.modo = MODO_IA_TERMINAL;
-            aplicarModo(e);
-            scrollA(e, e.panelModo);
-            pedirComandoIa(e, texto);
-        });
-        btnLlamar.setTextSize(13);
-        btnLlamar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaBotonesIa.addView(btnLlamar);
-        Button btnPregunta = Ui.btn(e.ctx, "💬 IA Pregunta\nEnviar consulta", false, v -> {
-            String texto = pregunta.getText() == null ? "" : pregunta.getText().toString().trim();
-            if (texto.isEmpty()) texto = textoEntrada(e);
-            if (texto.isEmpty()) {
-                Ui.toast(e.ctx, "Escribe tu pregunta para la IA");
-                return;
-            }
-            if (texto.length() > 500) texto = texto.substring(0, 500);
-            preguntarIa(e, texto);
-            scrollA(e, e.panelModo);
-        });
-        btnPregunta.setTextSize(13);
-        btnPregunta.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaBotonesIa.addView(btnPregunta);
-        tarjetaPregunta.addView(filaBotonesIa);
-        col.addView(tarjetaPregunta);
-        col.addView(centrado(e, "MANUAL + TERMINAL · FreeLLMAPI", 11, Tema.tenue, true));
-        return col;
-    }
-
-    private static View celdaComandoManual(Estado e, String[] comando) {
-        LinearLayout celda = Ui.col(e.ctx);
-        celda.setGravity(Gravity.CENTER_HORIZONTAL);
-        celda.setBackground(Tema.tarjeta());
-        celda.setPadding(Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 10));
-        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
-        lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
-        celda.setLayoutParams(lp);
-        celda.addView(Omega.icono(e.ctx, comando[2], Omega.CIAN, 50));
-        TextView nombre = Ui.uniforme(Ui.tv(e.ctx, comando[0], 14, C_ACENTO, true), 2);
-        nombre.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        nombre.setGravity(Gravity.CENTER);
-        celda.addView(nombre);
-        TextView desc = Ui.uniforme(Ui.tv(e.ctx, comando[1], 11, Tema.tenue, false), 2);
-        desc.setGravity(Gravity.CENTER);
-        celda.addView(desc);
-        celda.setOnClickListener(v -> {
-            ejecutarConChequeo(e, comando[0], false);
-            scrollA(e, e.salida);
-        });
-        celda.setOnLongClickListener(v -> {
-            e.entrada.setText(comando[0]);
-            e.entrada.setSelection(comando[0].length());
-            Ui.toast(e.ctx, "«" + comando[0] + "» insertado en la entrada");
-            return true;
-        });
-        return celda;
     }
 
     // ------------------------------------------------------------------ terminal compartida
@@ -1218,14 +428,62 @@ public final class Terminal {
         filaCab.addView(btnExpandirConsola);
         tarjeta.addView(filaCab);
 
-        e.salida = Ui.tv(e.ctx, "", 13, C_TEXTO, false);
-        e.salida.setTypeface(Typeface.MONOSPACE);
-        e.salida.setTextIsSelectable(true);
-        e.salida.setPadding(Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10));
-        e.salida.setBackgroundColor(C_FONDO_TERM);
-        e.salida.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
-        e.salida.setLinksClickable(true);
+        // Consola directa (v1.4.9): la salida es editable; al tocarla
+        // aparece el cursor al final y el teclado, se escribe sobre la
+        // propia terminal y Enter ejecuta la línea. Sin campo aparte ni
+        // botones Ejecutar/Llamar IA/Limpiar/Detener: «clear» limpia,
+        // CTRL de las teclas extra detiene y «ia: …» pide a la IA.
+        EditText consola = new EditText(e.ctx);
+        consola.setTextSize(13);
+        consola.setTextColor(C_TEXTO);
+        consola.setHintTextColor(C_TEXTO);
+        consola.setTypeface(Typeface.MONOSPACE);
+        consola.setPadding(Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10), Ui.dp(e.ctx, 10));
+        consola.setBackgroundColor(C_FONDO_TERM);
+        consola.setGravity(Gravity.TOP | Gravity.START);
+        consola.setSingleLine(false);
+        consola.setHorizontallyScrolling(false);
+        consola.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        consola.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE);
+        consola.setCursorVisible(true);
+        e.salida = consola;
+        e.entrada = consola;
         TermuxEstilo.aplicar(e.salida);
+        consola.setOnClickListener(v -> enfocarConsola(e));
+        consola.setOnFocusChangeListener((v, tiene) -> {
+            if (tiene) consola.setSelection(consola.getText().length());
+        });
+        consola.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                    || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                enterConsola(e);
+                return true;
+            }
+            // No borrar el prompt ni la salida anterior.
+            if (keyCode == android.view.KeyEvent.KEYCODE_DEL
+                    && consola.getSelectionStart() <= e.inicioLinea) return true;
+            if (consola.getSelectionStart() < e.inicioLinea)
+                consola.setSelection(consola.getText().length());
+            return false;
+        });
+        // Teclados que insertan el salto como texto en vez de tecla Enter.
+        consola.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable t) {
+                if (e.imprimiendo || t.length() == 0) return;
+                if (t.charAt(t.length() - 1) == '\n'
+                        && consola.getSelectionStart() == t.length()) {
+                    e.imprimiendo = true;
+                    t.delete(t.length() - 1, t.length());
+                    e.imprimiendo = false;
+                    enterConsola(e);
+                }
+            }
+        });
         e.scrollSalida = Ui.scroll(e.ctx, e.salida);
         e.scrollSalida.setNestedScrollingEnabled(false);
         e.scrollSalida.setLayoutParams(Ui.lp(-1, Ui.dp(e.ctx, 320)));
@@ -1233,65 +491,10 @@ public final class Terminal {
         if (TermuxEstilo.teclasExtra()) {
             tarjeta.addView(teclasExtraConsola(e));
         }
-        tarjeta.addView(Ui.espacio(e.ctx, 8));
-
-        e.entrada = Ui.input(e.ctx, "Escribe un comando…", false);
-        e.entrada.setTypeface(Typeface.MONOSPACE);
-        e.entrada.setSingleLine(false);
-        e.entrada.setMinLines(1);
-        e.entrada.setMaxLines(4);
-        tarjeta.addView(e.entrada);
-
-        LinearLayout fila1 = Ui.row(e.ctx);
-        e.btnPrincipal = Ui.btn(e.ctx, "Ejecutar", v -> accionPrincipal(e));
-        e.btnPrincipal.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila1.addView(e.btnPrincipal);
-        tarjeta.addView(fila1);
-
-        LinearLayout fila2 = Ui.row(e.ctx);
-        e.btnDirecto = Ui.btn(e.ctx, "Ejecutar directo", false, v -> {
-            String cmd = textoEntrada(e);
-            if (!cmd.isEmpty()) ejecutarConChequeo(e, cmd, false);
-        });
-        e.btnDirecto.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila2.addView(e.btnDirecto);
-        Button btnIa = Ui.btn(e.ctx, "Llamar IA / interpretar salida", false, v -> llamarIa(e));
-        btnIa.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila2.addView(btnIa);
-        Button btnLimpiar = Ui.btn(e.ctx, "Limpiar consola", false, v -> {
-            e.salida.setText("");
-            imprimirPrompt(e);
-        });
-        btnLimpiar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila2.addView(btnLimpiar);
-        tarjeta.addView(fila2);
-
-        LinearLayout filaHist = Ui.row(e.ctx);
-        filaHist.setVisibility(TermuxEstilo.teclasExtra() ? View.GONE : View.VISIBLE);
-        Button btnHistArriba = Ui.btn(e.ctx, "▲ Historial", false, v -> moverHistorial(e, -1));
-        btnHistArriba.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaHist.addView(btnHistArriba);
-        Button btnHistAbajo = Ui.btn(e.ctx, "▼ Historial", false, v -> moverHistorial(e, 1));
-        btnHistAbajo.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaHist.addView(btnHistAbajo);
-        tarjeta.addView(filaHist);
-
-        // Detener: Nueva sesión vive en Sesiones y Paquetes en la
-        // rejilla de módulos (sin botones duplicados).
-        LinearLayout fila32b = Ui.row(e.ctx);
-        e.btnDetener = Ui.btn(e.ctx, "■ Detener proceso", false, v -> detener(e));
-        e.btnDetener.setTextColor(C_PELIGRO);
-        e.btnDetener.setEnabled(false);
-        e.btnDetener.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila32b.addView(e.btnDetener);
-        tarjeta.addView(fila32b);
         col.addView(tarjeta);
 
         e.zonaPropuesta = Ui.col(e.ctx);
         col.addView(e.zonaPropuesta);
-        e.zonaHistorial = Ui.col(e.ctx);
-        col.addView(e.zonaHistorial);
-        refrescarHistorial(e);
         return col;
     }
 
@@ -1305,8 +508,8 @@ public final class Terminal {
         col.addView(Omega.seccion(e.ctx, "Sesiones", "4 sesiones", null));
         String[][] sesiones = {
                 {">_", "principal", "bash · activa"},
-                {"🤖", "ia-agent", "IA + Terminal"},
-                {"⌨", "dev", "Manual + Terminal"},
+                {"🤖", "ia-agent", "escribe y la IA actúa"},
+                {"⌨", "dev", "automática"},
                 {"＋", "Nueva", "sesión nueva"}};
         LinearLayout fila = null;
         for (int i = 0; i < sesiones.length; i++) {
@@ -1326,16 +529,22 @@ public final class Terminal {
             tarjeta.setLayoutParams(lp);
             final int idx = i;
             tarjeta.setOnClickListener(v -> {
-                if (idx == 1) e.modo = MODO_IA_TERMINAL;
-                else if (idx == 2) e.modo = MODO_MANUAL;
-                else if (idx == 3) {
+                // Cada sesión cambia cómo se interpreta lo escrito y
+                // lleva a la consola lista para teclear.
+                if (idx == 0) e.modoTexto = "manual";
+                else if (idx == 1) e.modoTexto = "ia";
+                else if (idx == 2) e.modoTexto = "automatica";
+                else {
                     detener(e);
+                    e.imprimiendo = true;
                     e.salida.setText("");
+                    e.imprimiendo = false;
                     imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n");
                     imprimirPrompt(e);
                 }
-                if (idx == 1 || idx == 2) aplicarModo(e);
+                Ui.toast(e.ctx, "Sesión " + ses[1] + ": " + descripcionModoTexto(e));
                 scrollA(e, e.zonaConsola);
+                enfocarConsola(e);
             });
             fila.addView(tarjeta);
             if (i == sesiones.length - 1) completarFila(e, fila, sesiones.length);
@@ -1445,9 +654,8 @@ public final class Terminal {
         item.accept("Ayuda", () -> mostrarTextoFuturista(e, "Ayuda de la terminal",
                 "Escribe «ayuda» o «help» en la consola única para ver los "
                         + "comandos manuales.\n\n"
-                        + "• IA + Terminal: la IA propone y tú confirmas.\n"
-                        + "• IA + Manual: escribes tú y la IA completa/corrige.\n"
-                        + "• Manual + Terminal: solo comandos manuales, 0 tokens.\n\n"
+                        + "Toca la consola, escribe y pulsa Enter.\n"
+                        + "«usar ia», «usar manual» o «usar automática» cambian la interpretación.\n\n"
                         + "Paquetes reales con apt/pkg si la sonda proot verifica "
                         + "apt (ver Diagnóstico en Termux interno). Estilo: "
                         + "Elegir color / Elegir fuente con el catálogo completo "
@@ -1597,61 +805,40 @@ public final class Terminal {
         return MODO_MANUAL;
     }
 
-    private static Button botonModo(Estado e, String modo, String etiqueta) {
-        Button b = Ui.btn(e.ctx, etiqueta, false, v -> {
-            e.modo = modo;
-            aplicarModo(e);
-            scrollA(e, e.zonaConsola);
-        });
-        b.setTextSize(12);
-        b.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
-        b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        b.setTag(modo);
-        e.botonesModo.add(b);
-        return b;
+    private static void aplicarModo(Estado e) { actualizarCabeceraTerminal(e); }
+
+    private static String descripcionModoTexto(Estado e) {
+        switch (e.modoTexto) {
+            case "ia": return "lo escrito se pide a la IA";
+            case "manual": return "comandos directos, sin IA";
+            default: return "comando si lo es; si no, IA";
+        }
     }
 
-    private static void aplicarModo(Estado e) {
-        for (Button b : e.botonesModo) {
-            boolean activo = e.modo.equals(b.getTag());
-            b.setBackground(Tema.boton(activo));
-            b.setTextColor(activo ? Tema.sobreAcento : Tema.tenue);
-            b.setTypeface(null, activo ? Typeface.BOLD : Typeface.NORMAL);
-        }
-        switch (e.modo) {
-            case MODO_IA_TERMINAL:
-                e.btnPrincipal.setText("Pedir comando a la IA");
-                e.entrada.setHint("Describe qué quieres hacer (ej.: lista los archivos grandes)…");
-                if (e.descModo != null) e.descModo.setText(
-                        "Terminal IA: describes la tarea, la IA decide y propone un comando; "
-                                + "con Supervisar lo confirmas antes de ejecutar y después la IA "
-                                + "interpreta la salida (conclusión/evidencia).");
-                break;
-            case MODO_IA_MANUAL:
-                e.btnPrincipal.setText("Completar / corregir con IA");
-                e.entrada.setHint("Escribe tu comando; la IA lo completa o corrige…");
-                if (e.descModo != null) e.descModo.setText(
-                        "IA Manual: 1 tú escribes, 2 la IA completa/corrige y explica, "
-                                + "3 tú decides Ejecutar/Editar/Cancelar, 4 resultado. "
-                                + "«Ejecutar directo» salta la IA.");
-                break;
-            default:
-                e.btnPrincipal.setText("Ejecutar");
-                e.entrada.setHint("Escribe un comando… ej: help (prefijo «ia: » para pedir ayuda)");
-                if (e.descModo != null) e.descModo.setText(
-                        "Manual Terminal: solo manual, 0 tokens. Si un comando es peligroso o "
-                                + "falla, se avisa y se ofrece Llamar IA.");
-        }
-        if (e.btnDirecto != null) e.btnDirecto.setVisibility(
-                MODO_MANUAL.equals(e.modo) ? View.GONE : View.VISIBLE);
-        actualizarCabeceraTerminal(e);
-        refrescarPanelModo(e);
+    /** Tocar la consola: cursor al final y teclado visible. */
+    private static void enfocarConsola(Estado e) {
+        if (e.entrada == null) return;
+        e.entrada.requestFocus();
+        e.entrada.setSelection(e.entrada.getText().length());
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager)
+                        e.ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(e.entrada,
+                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    /** Enter en la consola: interpreta la línea escrita tras el prompt. */
+    private static void enterConsola(Estado e) {
+        String linea = textoEntrada(e);
+        e.lineaYaEscrita = true;
+        imprimir(e, "\n");
+        if (linea.isEmpty()) { imprimirPrompt(e); return; }
+        accionPrincipal(e, linea);
     }
 
     private static void actualizarCabeceraTerminal(Estado e) {
         if (e.textoTerminalCabecera != null) {
-            String prompt = MODO_MANUAL.equals(e.modo)
-                    ? "manual@freellmapi:~$ " : "";
+            String prompt = e.modoTexto + "@freellmapi:~$ ";
             e.textoTerminalCabecera.setText(prompt + e.cwd.getAbsolutePath());
         }
         if (e.chipEnVivo != null) {
@@ -1689,10 +876,17 @@ public final class Terminal {
 
     private static void imprimir(Estado e, String texto) {
         MAIN.post(() -> {
+            e.imprimiendo = true;
             CharSequence actual = e.salida.getText();
-            String nuevo = actual + texto;
-            if (nuevo.length() > 200_000) nuevo = nuevo.substring(nuevo.length() - 200_000);
-            e.salida.setText(nuevo);
+            if (actual.length() + texto.length() > 200_000) {
+                String nuevo = (actual + texto);
+                e.salida.setText(nuevo.substring(nuevo.length() - 200_000));
+            } else {
+                e.salida.append(texto);
+            }
+            e.inicioLinea = e.salida.getText().length();
+            e.salida.setSelection(e.inicioLinea);
+            e.imprimiendo = false;
             e.scrollSalida.post(() -> e.scrollSalida.scrollTo(0, e.salida.getHeight()));
         });
     }
@@ -1702,30 +896,58 @@ public final class Terminal {
     }
 
     private static String textoEntrada(Estado e) {
-        return e.entrada.getText() == null ? "" : e.entrada.getText().toString().trim();
+        CharSequence t = e.entrada.getText();
+        if (t == null || e.inicioLinea >= t.length()) return "";
+        return t.subSequence(Math.min(e.inicioLinea, t.length()), t.length())
+                .toString().trim();
     }
 
-    // ------------------------------------------------------------------ acciones
-
-    private static void accionPrincipal(Estado e) {
-        String texto = textoEntrada(e);
-        if (texto.isEmpty()) {
-            Ui.toast(e.ctx, "Escribe algo primero");
+    /** Interpretación al Enter (v1.4.9): «usar ia/manual/automática»
+     *  cambia el modo; «ia: …» siempre IA; en automática, un comando
+     *  conocido se ejecuta y el texto libre se pide a la IA. */
+    private static void accionPrincipal(Estado e, String texto) {
+        String bajo = texto.toLowerCase(Locale.ROOT).trim();
+        if (bajo.equals("usar ia") || bajo.equals("usar manual")
+                || bajo.equals("usar automática") || bajo.equals("usar automatica")) {
+            e.modoTexto = bajo.equals("usar ia") ? "ia"
+                    : bajo.equals("usar manual") ? "manual" : "automatica";
+            imprimir(e, "[modo " + e.modoTexto + ": " + descripcionModoTexto(e) + "]\n");
+            imprimirPrompt(e);
             return;
         }
-        if (texto.toLowerCase(Locale.ROOT).startsWith("ia:")) {
+        if (bajo.startsWith("ia:")) {
             pedirComandoIa(e, texto.substring(3).trim());
             return;
         }
-        switch (e.modo) {
-            case MODO_IA_TERMINAL:
-                pedirComandoIa(e, texto);
-                break;
-            case MODO_IA_MANUAL:
-                corregirConIa(e, texto);
-                break;
+        if ("ia".equals(e.modoTexto)) {
+            pedirComandoIa(e, texto);
+        } else if ("manual".equals(e.modoTexto) || pareceComando(texto)) {
+            ejecutarConChequeo(e, texto, false);
+        } else {
+            pedirComandoIa(e, texto);
+        }
+    }
+
+    private static boolean pareceComando(String texto) {
+        String primero = texto.trim().split("\\s+")[0].toLowerCase(Locale.ROOT);
+        if (primero.contains("/") || primero.contains("=")) return true;
+        switch (primero) {
+            case "help": case "commands": case "status": case "clear":
+            case "files": case "ping": case "about": case "exit": case "cd":
+            case "ls": case "cat": case "echo": case "pwd": case "mkdir":
+            case "rm": case "cp": case "mv": case "touch": case "grep":
+            case "find": case "ps": case "kill": case "apt": case "apt-get":
+            case "pkg": case "dpkg": case "git": case "python": case "python3":
+            case "curl": case "wget": case "ssh": case "nmap": case "nano":
+            case "vim": case "vi": case "htop": case "top": case "df":
+            case "du": case "free": case "uname": case "whoami": case "id":
+            case "env": case "export": case "chmod": case "chown": case "tar":
+            case "unzip": case "zip": case "adb": case "pm": case "getprop":
+            case "dumpsys": case "logcat": case "su": case "sh": case "bash":
+            case "proot": case "termux-info": case "termux-battery-status":
+                return true;
             default:
-                ejecutarConChequeo(e, texto, false);
+                return primero.startsWith("termux-") || primero.startsWith("./");
         }
     }
 
@@ -1861,9 +1083,9 @@ public final class Terminal {
         String cmd = cmdOriginal.trim();
         if (cmd.isEmpty()) return;
         guardarHistorial(e, cmd);
-        e.entrada.setText("");
         e.indiceHistorial = -1;
-        imprimir(e, cmd + "\n");
+        if (e.lineaYaEscrita) e.lineaYaEscrita = false;
+        else imprimir(e, cmd + "\n");
         e.comandoUltimo = cmd;
         e.salidaUltima = new StringBuilder();
 
@@ -1876,7 +1098,9 @@ public final class Terminal {
         }
         if (primero.equals("clear")) {
             MAIN.post(() -> {
+                e.imprimiendo = true;
                 e.salida.setText("");
+                e.imprimiendo = false;
             });
             finalizarInterno(e, cmd, 0, desdeIa);
             return;
@@ -1896,7 +1120,7 @@ public final class Terminal {
                     + (TermuxInterno.instalado(e.ctx)
                             ? "Termux completo dentro de FreeLLMAPI (bootstrap oficial + proot), sin apps extras.\n"
                             : "Terminal real en el sandbox de la app (/system/bin/sh), sin root requerido.\n")
-                    + "Modos: IA+Terminal, IA+Manual y Manual+Terminal (0 tokens en manual).\n"
+                    + "Escribe «usar ia», «usar manual» o «usar automática» para cambiar la interpretación.\n"
                     + "Otras distros (Kali/Debian…) vía proot-distro: PRÓXIMAMENTE.\n");
             finalizarInterno(e, cmd, 0, desdeIa);
             return;
@@ -1906,7 +1130,9 @@ public final class Terminal {
             e.cwd = base;
             Prefs.put(Prefs.K_TERMINAL_CWD, base.getAbsolutePath());
             MAIN.post(() -> {
+                e.imprimiendo = true;
                 e.salida.setText("");
+                e.imprimiendo = false;
                 actualizarCabeceraTerminal(e);
             });
             imprimir(e, "Sesión manual cerrada y reiniciada en " + base.getAbsolutePath()
@@ -1924,7 +1150,6 @@ public final class Terminal {
         e.ejecutando = true;
         if (MODO_IA_TERMINAL.equals(e.modo)) e.pasoFlujo = 3;
         MAIN.post(() -> {
-            e.btnDetener.setEnabled(true);
             actualizarCabeceraTerminal(e);
             if (MODO_IA_TERMINAL.equals(e.modo)) refrescarPanelModo(e);
         });
@@ -1987,7 +1212,6 @@ public final class Terminal {
                 int exitFinal = exit;
                 long duracion = System.currentTimeMillis() - inicio;
                 MAIN.post(() -> {
-                    e.btnDetener.setEnabled(false);
                     actualizarCabeceraTerminal(e);
                 });
                 if (exitFinal != 0 && exitFinal != -1) {
@@ -2075,7 +1299,7 @@ public final class Terminal {
                 + "  cd <dir>  Cambiar de directorio dentro del sandbox\n"
                 + "Con Termux interno instalado: bash real, apt/pkg, termux-* y todo\n"
                 + "el catálogo termux-packages. Sin él, comandos de /system/bin/sh.\n"
-                + "Prefijo «ia: » o botón «Llamar IA» para pedir ayuda a la IA.\n";
+                + "Prefijo «ia: » para pedir ayuda a la IA; «usar ia/manual/automática» cambia el modo.\n";
     }
 
     private static String textoEstado(Estado e) {
@@ -2224,38 +1448,16 @@ public final class Terminal {
         }
         if (e.indiceHistorial < 0) e.indiceHistorial = lista.size();
         e.indiceHistorial = Math.max(0, Math.min(lista.size(), e.indiceHistorial + delta));
-        if (e.indiceHistorial >= lista.size()) {
-            e.entrada.setText("");
-        } else {
-            e.entrada.setText(lista.get(e.indiceHistorial));
-            e.entrada.setSelection(e.entrada.getText().length());
-        }
+        String texto = e.indiceHistorial >= lista.size() ? "" : lista.get(e.indiceHistorial);
+        e.imprimiendo = true;
+        android.text.Editable t = e.entrada.getText();
+        t.replace(Math.min(e.inicioLinea, t.length()), t.length(), texto);
+        e.entrada.setSelection(e.entrada.getText().length());
+        e.imprimiendo = false;
     }
 
-    private static void refrescarHistorial(Estado e) {
-        if (e.zonaHistorial == null) return;
-        e.zonaHistorial.removeAllViews();
-        List<String> lista = historial(e);
-        if (lista.isEmpty()) return;
-        e.zonaHistorial.addView(Ui.tv(e.ctx, "Historial reciente (toca para reutilizar)",
-                14, Tema.texto, true));
-        int desde = Math.max(0, lista.size() - 10);
-        for (int i = lista.size() - 1; i >= desde; i--) {
-            String cmd = lista.get(i);
-            TextView tv = Ui.tv(e.ctx, "• " + cmd, 13, Tema.tenue, false);
-            tv.setTypeface(Typeface.MONOSPACE);
-            tv.setPadding(0, Ui.dp(e.ctx, 4), 0, Ui.dp(e.ctx, 4));
-            tv.setOnClickListener(v -> {
-                e.entrada.setText(cmd);
-                e.entrada.setSelection(cmd.length());
-            });
-            e.zonaHistorial.addView(tv);
-        }
-        e.zonaHistorial.addView(Ui.btn(e.ctx, "Borrar historial", false, v -> {
-            Prefs.putArr(Prefs.K_TERMINAL_HISTORIAL, new JSONArray());
-            refrescarHistorial(e);
-        }));
-    }
+    /** Historial sin apartado visible: se recorre con ↑/↓. */
+    private static void refrescarHistorial(Estado e) { }
 
     // ------------------------------------------------------------------ IA
 
@@ -2699,9 +1901,6 @@ public final class Terminal {
             e.distroSel = d.id;
             Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
             refrescarDistros(e);
-            refrescarNivel(e);
-            refrescarIniciar(e);
-            actualizarProgresoSegunDistro(e);
         });
         return celda;
     }
@@ -2797,8 +1996,6 @@ public final class Terminal {
                     Ui.toast(e.ctx, "No se pudo eliminar el archivo");
                 }
                 refrescarDistros(e);
-                refrescarIniciar(e);
-                actualizarProgresoSegunDistro(e);
             }));
             col.addView(fila);
         }
@@ -2844,8 +2041,6 @@ public final class Terminal {
             estado.setText("Estado: descargando…");
             estado.setTextColor(C_ACENTO);
         }
-        actualizarProgreso(e, 0, "0 MB / 0 MB", "0 KB/s", "--:--");
-        refrescarIniciar(e);
 
         File destino = archivoDistro(e, d);
         File parcial = new File(destino.getParentFile(), destino.getName() + ".part");
@@ -2878,10 +2073,6 @@ public final class Terminal {
                                     + (t > 0 ? " de " + formatoBytes(t)
                                             : " (tamaño total desconocido)"));
                         }
-                        actualizarProgreso(e, pct,
-                                formatoBytes(l) + " / "
-                                        + (t > 0 ? formatoBytes(t) : "?"),
-                                formatoVelocidad(velocidad), tiempo);
                     });
                 };
                 Red.Resultado res = Red.descargarAArchivo(d.url, parcial, op);
@@ -2902,8 +2093,6 @@ public final class Terminal {
                         progreso.setText("100 % · " + formatoBytes(tam)
                                 + " de " + formatoBytes(tam));
                     }
-                    actualizarProgreso(e, 100,
-                            formatoBytes(tam) + " / " + formatoBytes(tam), "0 KB/s", "--:--");
                 });
                 Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id,
                         destino.getAbsolutePath() + "|" + tam + "|" + System.currentTimeMillis());
@@ -2926,16 +2115,10 @@ public final class Terminal {
                         if (progreso != null) progreso.setText("Descarga interrumpida: " + errFinal);
                         int pct = totalFinal > 0
                                 ? (int) Math.min(100, leidosFinal * 100 / totalFinal) : 0;
-                        actualizarProgreso(e, pct,
-                                formatoBytes(leidosFinal) + " / "
-                                        + (totalFinal > 0 ? formatoBytes(totalFinal) : "?"),
-                                "0 KB/s", "--:--");
                     } else {
                         Ui.toast(e.ctx, d.nombre + " descargada");
                     }
                     refrescarDistros(e);
-                    refrescarIniciar(e);
-                    if (errFinal == null) actualizarProgresoSegunDistro(e);
                 });
             }
         }, "descarga-distro").start();
@@ -2979,117 +2162,4 @@ public final class Terminal {
             {"traceroute", "Ruta de red hasta un host."},
     };
 
-    private static View seccionPaquetesEstado(Estado e) {
-        LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Estado real de paquetes", "command -v", null));
-        LinearLayout tarjeta = tarjetaCol(e);
-        tarjeta.addView(Ui.tv(e.ctx,
-                "Presencia real comprobada en el sandbox. La nota de instalación depende "
-                        + "del acceso configurado en Ajustes.",
-                12, Tema.tenue, false));
-        EditText buscador = Ui.input(e.ctx, "Buscar herramienta…", false);
-        tarjeta.addView(buscador);
-        LinearLayout lista = Ui.col(e.ctx);
-        tarjeta.addView(lista);
-
-        Runnable pintar = () -> {
-            String filtro = buscador.getText() == null ? ""
-                    : buscador.getText().toString().trim().toLowerCase(Locale.ROOT);
-            lista.removeAllViews();
-            boolean alguno = false;
-            for (String[] p : PAQUETES) {
-                if (!filtro.isEmpty() && !p[0].contains(filtro)
-                        && !p[1].toLowerCase(Locale.ROOT).contains(filtro)) continue;
-                alguno = true;
-                lista.addView(filaPaquete(e, p[0], p[1]));
-                lista.addView(Ui.espacio(e.ctx, 6));
-            }
-            if (!alguno) {
-                lista.addView(Ui.tv(e.ctx, "Sin resultados para «" + filtro + "».",
-                        13, Tema.tenue, false));
-            }
-        };
-        buscador.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { pintar.run(); }
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
-        pintar.run();
-        col.addView(tarjeta);
-        return col;
-    }
-
-    private static View filaPaquete(Estado e, String nombre, String desc) {
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout fila = Ui.row(e.ctx);
-        TextView titulo = Ui.tv(e.ctx, nombre, 15, Tema.texto, true);
-        titulo.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        fila.addView(titulo, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView estado = Ui.tv(e.ctx, "comprobando…", 12, Tema.tenue, false);
-        fila.addView(estado);
-        col.addView(fila);
-        col.addView(Ui.tv(e.ctx, desc, 12, Tema.tenue, false));
-        col.addView(Ui.tv(e.ctx, notaInstalacion(e, nombre), 11, C_AVISO, false));
-
-        String binario = nombre.equals("python") ? "python3"
-                : nombre.equals("openssh") ? "ssh" : nombre;
-        new Thread(() -> {
-            String ruta = which(e, binario);
-            MAIN.post(() -> {
-                if (ruta != null) {
-                    estado.setText("✓ presente: " + ruta);
-                    estado.setTextColor(C_EXITO);
-                } else {
-                    estado.setText("✗ no instalado");
-                    estado.setTextColor(C_PELIGRO);
-                }
-            });
-        }, "which-" + nombre).start();
-
-        LinearLayout tarjeta = tarjetaCol(e);
-        tarjeta.addView(col);
-        return tarjeta;
-    }
-
-    private static String notaInstalacion(Estado e, String nombre) {
-        switch (acceso(e)) {
-            case "root":
-                return "Instalación (root): dentro de una distro con su gestor (apt/apk/pacman) "
-                        + "o binario ARM64 en una ruta del PATH; /system es de solo lectura en la "
-                        + "mayoría de dispositivos aunque haya root.";
-            case "shizuku":
-                return "Instalación (Shizuku): el shell uid 2000 no instala paquetes del sistema; "
-                        + "usa Termux (pkg install " + nombre + ") o una distro con proot.";
-            default:
-                return TermuxInterno.instalado(e.ctx)
-                        ? "Instalación real: apt install " + nombre
-                                + " en el Termux interno (sección Paquetes)."
-                        : "Instalación: instala el Termux interno y luego apt install "
-                                + nombre + " (sin apps extras ni root).";
-        }
-    }
-
-    /** Equivalente a `which`: busca el binario en el PATH del sandbox. */
-    private static String which(Estado e, String binario) {
-        // Termux interno: presencia real en files/termux/usr/bin.
-        File enPrefijo = new File(TermuxInterno.prefix(e.ctx), "bin/" + binario);
-        if (enPrefijo.exists()) return enPrefijo.getAbsolutePath();
-        try {
-            Process p = new ProcessBuilder("/system/bin/sh", "-c", "command -v " + binario)
-                    .redirectErrorStream(true).start();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String linea = br.readLine();
-                p.waitFor();
-                if (linea != null && !linea.trim().isEmpty()) return linea.trim();
-            }
-        } catch (Exception ignored) {
-            // si sh falla, se considera no presente
-        }
-        for (String dir : new String[]{"/system/bin", "/system/xbin", "/vendor/bin"}) {
-            File f = new File(dir, binario);
-            if (f.exists()) return f.getAbsolutePath();
-        }
-        return null;
-    }
 }
