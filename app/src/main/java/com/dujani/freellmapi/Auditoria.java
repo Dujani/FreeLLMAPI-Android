@@ -319,6 +319,23 @@ public class Auditoria {
         }
     }
 
+    /** Apertura directa por clave (enlace "auditoria:<clave>" / capturas ADB). */
+    public static void abrirPublica(MainActivity a, String clave) {
+        if (clave == null) return;
+        switch (clave) {
+            case "Aplicaciones":
+                a.mostrar(envolver(a, "Aplicaciones", vistaApps(a)), "Aplicaciones"); break;
+            case "EcosistemaAndroid":
+                a.mostrar(envolver(a, "Ecosistema Android", vistaEcosistemaAndroid(a)), "Ecosistema Android"); break;
+            case "APK":
+                a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); break;
+            case "EcosistemaIos":
+                a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
+            default:
+                abrirSeccion(a, clave); break;
+        }
+    }
+
     private static void abrirSeccion(MainActivity a, String seccion) {
         if ("Android".equals(seccion)) {
             a.mostrar(envolver(a, seccion, vistaAndroid(a)), seccion);

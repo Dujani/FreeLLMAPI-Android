@@ -108,7 +108,17 @@ public class MainActivity extends Activity {
         aplicarPantallaCompleta();
         String seccionIntent = getIntent() == null ? null
                 : getIntent().getStringExtra("seccion");
-        irA("terminal".equals(seccionIntent) ? "terminal" : "inicio");
+        // Enlace directo a cualquier apartado (capturas ADB en emulador CI y
+        // accesos externos): "auditoria:<clave>", "terminal:<modo>" o sección.
+        if (seccionIntent != null && seccionIntent.startsWith("auditoria:")) {
+            irA("auditoria");
+            Auditoria.abrirPublica(this, seccionIntent.substring("auditoria:".length()));
+        } else if (seccionIntent != null && seccionIntent.startsWith("terminal:")) {
+            seccionActual = "terminal";
+            mostrar(Terminal.crear(this, seccionIntent.substring("terminal:".length())), "Terminal");
+        } else {
+            irA(seccionIntent == null || seccionIntent.isEmpty() ? "inicio" : seccionIntent);
+        }
         registrarAtrasPredictivo();
         Actualizador.iniciar(this);
         handler.postDelayed(this::actualizarChip, 800);
