@@ -116,6 +116,7 @@ public final class Motor3D {
             synchronized (Motor3D.class) {
                 if (!filamentListo) {
                     Filament.init();
+                    System.loadLibrary("gltfio-jni");
                     filamentListo = true;
                 }
             }
