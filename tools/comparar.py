@@ -14,7 +14,7 @@ def ssim(a,b):
     return float((((2*ma*mb+C1)*(2*cov+C2))/((ma**2+mb**2+C1)*(va+vb+C2))).mean())
 for cap in sorted(glob.glob(capdir+'/*.png')):
     name=os.path.splitext(os.path.basename(cap))[0]
-    refs=glob.glob(refdir+'/'+name+'*.webp')
+    refs=sorted(glob.glob(refdir+'/'+name+'*.webp'), key=lambda r:(0 if 'futurista' in r or 'detallada' in r else 1, r))
     if not refs: continue
     r=Image.open(refs[0]).convert('RGB'); c=Image.open(cap).convert('RGB').resize(r.size)
     ra=np.asarray(r).astype(float); ca=np.asarray(c).astype(float); dif=np.abs(ra-ca)

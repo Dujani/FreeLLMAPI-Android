@@ -1010,8 +1010,8 @@ public class Auditoria {
     private static View vistaAndroid(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "🤖", "ANDROID", "de Auditoría · FreeLLMAPI",
-                "Herramienta de diagnóstico y seguridad · solo este dispositivo", "LOCAL", true));
+        root.addView(cabecera(c, "◎", "Auditoría", "Seguridad y análisis local",
+                "Android · FreeLLMAPI · solo este dispositivo", "LOCAL", true));
 
         // Dispositivo propio + ESCANEAR AHORA (auditoría real de este equipo)
         final TextView salidaEscaneo = resultado(c, "");
@@ -1021,7 +1021,7 @@ public class Auditoria {
         LinearLayout textosPropio = Ui.col(c);
         textosPropio.setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 8), 0);
         textosPropio.addView(Ui.tv(c, "Dispositivo propio", 16, Tema.texto, true));
-        textosPropio.addView(Ui.tv(c, "Conectado · Análisis local", 12, Tema.tenue, false));
+        textosPropio.addView(Ui.tv(c, "Análisis en este equipo. Sin envío a la nube.", 12, Tema.tenue, false));
         cabPropio.addView(textosPropio, new LinearLayout.LayoutParams(0, WRAP, 1f));
         propio.addView(cabPropio);
         propio.addView(boton(c, "◎  ESCANEAR AHORA", new View.OnClickListener() {
@@ -1095,10 +1095,10 @@ public class Auditoria {
         LinearLayout colApps = Ui.col(c);
         colApps.addView(Omega.icono(c, "▦", Omega.CIAN, 44));
         colApps.addView(Ui.tv(c, "Aplicaciones instaladas", 15, Tema.texto, true));
-        colApps.addView(Ui.tv(c, "Total en el dispositivo", 11, Tema.tenue, false));
+        colApps.addView(Ui.tv(c, "Ecosistema Android", 11, Tema.tenue, false));
         colApps.addView(cuentaApps);
         colApps.addView(detalleApps);
-        colApps.addView(Ui.tv(c, "Ver todas ›", 12, Omega.CIAN, true));
+        colApps.addView(Ui.tv(c, "Ver lista ›", 12, Omega.CIAN, true));
         LinearLayout tarjetaApps = Ui.tarjeta(c, colApps);
         tarjetaApps.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -1171,7 +1171,7 @@ public class Auditoria {
         LinearLayout textosApk = Ui.col(c);
         textosApk.setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 8), 0);
         textosApk.addView(Ui.tv(c, "APK", 16, Tema.texto, true));
-        textosApk.addView(Ui.tv(c, "Análisis de archivos APK/AAB/ZIP", 12, Tema.tenue, false));
+        textosApk.addView(Ui.tv(c, "ANÁLISIS LOCAL · permisos, firma y código", 12, Tema.tenue, false));
         cabApk.addView(textosApk, new LinearLayout.LayoutParams(0, WRAP, 1f));
         apk.addView(cabApk);
         apk.addView(filaSemaforo(c, Tema.tenue, "Sin archivo analizado en esta pantalla",
@@ -1189,7 +1189,7 @@ public class Auditoria {
                             a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); } },
                         accionProximamente(c, "Código ofuscado",
                                 "Falta análisis de ofuscación DEX; el análisis APK actual no lo afirma.")}));
-        apk.addView(boton(c, "+ Analizar APK", new View.OnClickListener() {
+        apk.addView(boton(c, "Analizar APK", new View.OnClickListener() {
             public void onClick(View v) {
                 a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
             }

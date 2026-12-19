@@ -202,14 +202,16 @@ public final class Terminal {
         // Boot/Tasker/Float/Widget y diagnóstico). Sin consolas duplicadas:
         // IA+Terminal, IA+Manual y Manual+Terminal son modos de esta misma
         // consola, no terminales separadas.
+        // Orden imagen 001: ventana de consola primero; después sesiones/
+        // teclas/complementos/modos dentro de la consola compartida, y
+        // debajo distribución y modo de asistencia (sin perder funciones).
+        e.zonaConsola = Ui.col(e.ctx);
+        e.zonaConsola.addView(seccionTerminalCompartida(e));
+        raiz.addView(e.zonaConsola);
         raiz.addView(seccionDistribucion(e));
         raiz.addView(TermuxInterno.crearComplementos(e.ctx,
                 () -> scrollA(e, e.zonaTermuxInterno)));
         raiz.addView(seccionModoAsistencia(e));
-
-        e.zonaConsola = Ui.col(e.ctx);
-        e.zonaConsola.addView(seccionTerminalCompartida(e));
-        raiz.addView(e.zonaConsola);
 
         // ---------- 33 / 34 / 35: asistencia según modo ----------
         e.panelModo = Ui.col(e.ctx);
@@ -252,7 +254,7 @@ public final class Terminal {
         textos.addView(Ui.tv(e.ctx, "TERMINAL", 26, Tema.texto, true));
         LinearLayout filaMarca = Ui.row(e.ctx);
         filaMarca.addView(Omega.textoDegradado(e.ctx, "FreeLLMAPI", 21));
-        TextView chip = Omega.chipEstado(e.ctx, "v1.3.4 Alfa", true);
+        TextView chip = Omega.chipEstado(e.ctx, "v1.3.5 Alfa", true);
         LinearLayout.LayoutParams lpChip = Ui.lp(-2, -2);
         lpChip.setMargins(Ui.dp(e.ctx, 8), 0, 0, 0);
         chip.setLayoutParams(lpChip);
@@ -265,7 +267,6 @@ public final class Terminal {
                 12, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout colCab = Ui.col(e.ctx);
-        colCab.addView(fila);
         // Chips de la imagen Terminal futurista, con estado real.
         LinearLayout chips = Ui.row(e.ctx);
         boolean enLinea = TermuxInterno.instalado(e.ctx);
@@ -278,7 +279,7 @@ public final class Terminal {
         chips.addView(chipTermux);
         View esp = new View(e.ctx);
         chips.addView(esp, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "v1.3.4 Alfa", true));
+        chips.addView(Omega.chipEstado(e.ctx, "v1.3.5 Alfa", true));
         colCab.addView(chips);
         return colCab;
     }
@@ -1140,7 +1141,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.4 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.5 Alfa · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1576,7 +1577,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.3.4 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: v1.3.5 Alfa\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
