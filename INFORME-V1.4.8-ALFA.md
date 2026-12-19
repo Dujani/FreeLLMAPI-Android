@@ -2,7 +2,8 @@
 
 Fecha: 2026-12-19. Base v1.4.7 (vc149). Nueva **1.4.8-Alfa, versionCode 150**,
 instalable encima. Push `Dujani/FreeLLMAPI-Android` main `92ffd18`
-(Terminal + icono) + `398afec` (descarga IA local + filas apt/estilo).
+(Terminal + icono) + `398afec` (descarga IA local + filas apt/estilo) +
+`89b282d` (informe) + limpieza de código (commit siguiente).
 CI verde **`50534517538`** (pruebas-cve, compilar y emulador-adb success;
 44 capturas reales en emulador CI, ADB solo emulador GitHub, nunca
 `emulator-5554`/RedMagic, sin Shizuku, sin instalar, sin release).
@@ -12,7 +13,7 @@ compilar fueron verdes.
 APK firmada en Termux sin leer ni mostrar la contraseña (zipalign +
 apksigner v3, certificado CN=Dujani `49348fd3…fc8a`):
 **42.419.305 bytes**, SHA-256
-`17d3384510a37d00ad092cededf0c286b500a52c1aca26434a6b07659f89cba5`,
+`dc9f1cff525d6de7a6be8ede7bd7ee235f107ee7d1ad8c30f8426fffdf527e01`,
 en `~/workspace/your_files/FreeLLMAPI v1.4.8 Alfa.apk`.
 Capturas reales CI en your_files: Inicio, Terminal, Cajón (icono) e
 IA local v1.4.8. SSIM medio 0,3453 (mín 0,3055, máx 0,4197, 40
@@ -67,9 +68,9 @@ Duplicados/prescindibles quitados (verificados, conteos antes→después):
   «Módulos Termux»; textos «terminal justo debajo» corregidos a «en el
   centro». PRÓXIMAMENTE rojo debajo del nombre con motivo, progreso
   0–100 honesto y datos reales o «—»: conservados.
-- Código: Terminal.java 3.095 → 3.099 líneas (reordenar y uniformar
-  cuesta más líneas que las muertas quitadas; no se fingió una
-  reducción), TermuxInterno.java 1.396 → 1.372.
+- Código: Terminal.java 3.095 → 3.095 líneas tras la limpieza final
+  (reordenar y uniformar cuesta líneas; no se fingió una reducción),
+  TermuxInterno.java 1.396 → 1.372.
 
 ## Icono 4 adaptable a cualquier tamaño
 
@@ -131,6 +132,33 @@ Corrección (`Red.descargarReanudable` + IA local):
   4/4 correctos, bytes finales idénticos al original. La descarga
   real del modelo en el RedMagic queda pendiente de su comprobación
   (no se descargaron 271 MB en CI ni en Termux).
+
+## Limpieza de código (sin cambiar comportamiento)
+
+Hecha en v1.4.8, solo lo seguro y verificable en los archivos tocados:
+
+- Código muerto eliminado tras comprobar cero llamadores: 6 métodos de
+  MainActivity (`compartirEndpoint`, `tarjetaStatInicio`,
+  `accionSeccion`, `fondoRojo`, `statBox`, `tarjetaServidor`, −62
+  líneas) y `TermuxEstilo.hex` (−3). MainActivity 4.773 → 4.714 líneas.
+- Duplicado fusionado: el bucle de copia con progreso/cancelación/
+  digest de `Red` existía dos veces (descarga normal y reanudable) →
+  un solo `copiarConProgreso`; prueba JVM Range repetida tras el
+  cambio: 4/4. Huecos de rejilla de Terminal (4 copias) →
+  `completarFila`. Formato MB de IA local (4 copias) → `mb1`.
+- Comentarios útiles y al día: cabecera de `Terminal` reescrita con el
+  orden real de pantalla (la anterior describía la fusión antigua);
+  nombres `seccionSesiones`/`seccionModulos` en vez de «Futurista».
+- `sync-build.sh` reparado: no enviaba el tar a Termux (stdin del
+  heredoc), no copiaba `res/` (iconos) y el tar pisaba el
+  `build.gradle` raíz con el de la app; ahora sincroniza y restaura la
+  raíz desde `ci/root-build.gradle`.
+- Queda para la fase inmediata siguiente (riesgoso sin más pruebas):
+  partir MainActivity (4.714 líneas) y Auditoria (6.111) en clases por
+  pantalla, unificar los constructores de tarjetas/rejillas repetidos
+  entre pantallas y formateo global con herramienta; hacerlo en plena
+  entrega mezclaría limpieza con comportamiento y rompería la
+  comparación de capturas CI.
 
 Pendiente comprobación Dujani en RedMagic: instalar encima de v1.4.7
 (**detener servidor 3001 antes**), Terminal iconos→consola→detalle,

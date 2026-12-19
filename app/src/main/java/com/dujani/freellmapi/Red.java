@@ -166,28 +166,9 @@ public final class Red {
             }
             long total = con.getContentLengthLong();
             if (total <= 0 && op.totalAlternativo > 0) total = op.totalAlternativo;
-            long hechos = 0;
-            long ultimoAviso = 0;
+            long hechos;
             try (InputStream in = con.getInputStream()) {
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    if (op.cancelacion != null && op.cancelacion.cancelada()) {
-                        throw new Exception(op.mensajeCancelacion);
-                    }
-                    destino.write(buf, 0, n);
-                    if (op.digest != null) op.digest.update(buf, 0, n);
-                    hechos += n;
-                    if (op.progreso != null) {
-                        long ahora = System.currentTimeMillis();
-                        if (op.intervaloAvisoMs <= 0
-                                || ahora - ultimoAviso >= op.intervaloAvisoMs
-                                || hechos == total) {
-                            ultimoAviso = ahora;
-                            op.progreso.avance(hechos, total);
-                        }
-                    }
-                }
+                hechos = copiarConProgreso(in, destino, 0, total, op, false);
             }
             return new Resultado(hechos, total, codigo);
         } finally {
@@ -256,28 +237,7 @@ public final class Red {
             if (op.progreso != null) op.progreso.avance(hechos, total);
             try (InputStream in = con.getInputStream();
                  FileOutputStream out = new FileOutputStream(parcial, reanuda)) {
-                byte[] buf = new byte[65536];
-                int n;
-                long ultimoAviso = 0;
-                while ((n = in.read(buf)) > 0) {
-                    if (op.cancelacion != null && op.cancelacion.cancelada()) {
-                        out.flush();
-                        throw new Exception(op.mensajeCancelacion);
-                    }
-                    out.write(buf, 0, n);
-                    if (op.digest != null) op.digest.update(buf, 0, n);
-                    hechos += n;
-                    if (op.progreso != null) {
-                        long ahora = System.currentTimeMillis();
-                        if (op.intervaloAvisoMs <= 0
-                                || ahora - ultimoAviso >= op.intervaloAvisoMs
-                                || hechos == total) {
-                            ultimoAviso = ahora;
-                            op.progreso.avance(hechos, total);
-                        }
-                    }
-                }
-                out.flush();
+                hechos = copiarConProgreso(in, out, hechos, total, op, true);
             }
             return new Resultado(hechos, total, codigo);
         } finally {
@@ -295,5 +255,40 @@ public final class Red {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /**
+     * Bucle único de copia con progreso/cancelación/digest, compartido
+     * por la descarga normal y la reanudable. {@code hechosIniciales}
+     * son los bytes ya en disco al reanudar; devuelve el total escrito.
+     */
+    private static long copiarConProgreso(InputStream in, OutputStream destino,
+                                          long hechosIniciales, long total,
+                                          Opciones op, boolean vaciarAlCancelar)
+            throws Exception {
+        long hechos = hechosIniciales;
+        long ultimoAviso = 0;
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            if (op.cancelacion != null && op.cancelacion.cancelada()) {
+                if (vaciarAlCancelar) destino.flush();
+                throw new Exception(op.mensajeCancelacion);
+            }
+            destino.write(buf, 0, n);
+            if (op.digest != null) op.digest.update(buf, 0, n);
+            hechos += n;
+            if (op.progreso != null) {
+                long ahora = System.currentTimeMillis();
+                if (op.intervaloAvisoMs <= 0
+                        || ahora - ultimoAviso >= op.intervaloAvisoMs
+                        || hechos == total) {
+                    ultimoAviso = ahora;
+                    op.progreso.avance(hechos, total);
+                }
+            }
+        }
+        destino.flush();
+        return hechos;
     }
 }

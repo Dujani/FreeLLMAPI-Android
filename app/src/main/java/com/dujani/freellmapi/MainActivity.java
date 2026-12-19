@@ -451,15 +451,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    private void compartirEndpoint() {
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_SUBJECT, "Endpoint FreeLLMAPI");
-        i.putExtra(Intent.EXTRA_TEXT, "FreeLLMAPI local\nEndpoint: " + Red.ENDPOINT_V1
-                + "\nEstado: " + MotorService.estado
-                + "\nSolo responde dentro de este teléfono; la clave unificada no se comparte.");
-        startActivity(Intent.createChooser(i, "Compartir endpoint"));
-    }
 
     private void detenerMotor() {
         Prefs.remove(Prefs.K_MOTOR_INICIO_MS);
@@ -488,25 +479,6 @@ public class MainActivity extends Activity {
     // Familia Endpoints (2), Acceso (5), Acceso rápido (2x2), botones
     // Iniciar/Detener. Debajo, sin eliminar nada, el detalle que no sale
     // en la imagen: 3 servidores, híbrido, familias y logs del motor.
-    /** Tarjeta de estadística Inicio (imagen 003): icono, etiqueta, valor grande. */
-    private View tarjetaStatInicio(String glifo, int color, String etiqueta, TextView valor) {
-        LinearLayout fila = Ui.row(this);
-        fila.setGravity(Gravity.TOP);
-        fila.setBackground(fondoTarjetaSel(false));
-        fila.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        fila.addView(Omega.icono(this, glifo, color, 38));
-        LinearLayout col = Ui.col(this);
-        col.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        col.addView(Ui.tv(this, etiqueta, 12.5f, Tema.tenue, false));
-        valor.setTextSize(24 * Tema.escalaTexto);
-        valor.setTextColor(Tema.texto);
-        valor.setTypeface(Typeface.DEFAULT_BOLD);
-        if (valor.getText() == null || valor.getText().length() == 0) valor.setText("—");
-        col.addView(valor);
-        fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.setLayoutParams(pesoTarjeta());
-        return fila;
-    }
 
     private View vistaInicio() {
         LinearLayout c = Ui.col(this);
@@ -713,12 +685,6 @@ public class MainActivity extends Activity {
         return fila;
     }
 
-    private TextView accionSeccion(String texto, View.OnClickListener accion) {
-        TextView t = Ui.tv(this, texto, 13, Omega.CIAN, true);
-        t.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
-        if (accion != null) t.setOnClickListener(accion);
-        return t;
-    }
 
     private TextView estadoSeccion(String texto, boolean activo) {
         return Ui.tv(this, "● " + texto, 12, activo ? Tema.exito : Tema.tenue, true);
@@ -757,14 +723,6 @@ public class MainActivity extends Activity {
         return g;
     }
 
-    private GradientDrawable fondoRojo() {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xE63B0A14, 0xE65C0F1D, 0xE63B0A14});
-        g.setShape(GradientDrawable.RECTANGLE);
-        g.setCornerRadius(Ui.dp(this, 14));
-        g.setStroke(Ui.dp(this, 1), Tema.peligro);
-        return g;
-    }
 
     private View tarjetaTipo(String icono, String nombre1, String nombre2, int color2,
                              TextView desc, boolean seleccionada, boolean proximamente,
@@ -833,13 +791,6 @@ public class MainActivity extends Activity {
         return par;
     }
 
-    private TextView statBox(String titulo, String valor) {
-        TextView t = Ui.tv(this, titulo + "\n" + valor, 14, Tema.texto, true);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(fondoTarjetaSel(false));
-        t.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
-        return t;
-    }
 
     /** Hero imagen 01: servidor + ACTIVO + medidores CPU/RAM + online,
      *  endpoint, tiempo activo, peticiones, tamaño de datos y red. */
@@ -1119,19 +1070,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return "sin datos"; }
     }
 
-    private View tarjetaServidor(String nombre, String estado, String detalle, String boton,
-                                 View.OnClickListener accion, boolean enHibrido) {
-        LinearLayout col = Ui.col(this);
-        LinearLayout fila = Ui.row(this);
-        fila.addView(Ui.tv(this, nombre, 15, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(chipPequeno(estado, "ACTIVO".equals(estado)));
-        col.addView(fila);
-        col.addView(Ui.tv(this, detalle, 12.5f, Tema.tenue, false));
-        col.addView(Ui.tv(this, enHibrido ? "Participa en el modo actual" : "No participa en el modo actual", 11.5f, Tema.tenue, false));
-        col.addView(Ui.filaBotones(this, Ui.btn(this, boton, true, accion)));
-        return tarjetaCompacta(col);
-    }
 
     private String nombreHibrido(String h) {
         switch (h) {
@@ -2357,7 +2295,7 @@ public class MainActivity extends Activity {
             long parcialBytes = parcialExistente.isFile() ? parcialExistente.length() : 0;
             if (parcialBytes > 0 && !descargandoEste) {
                 progreso.setText("Parcial conservado: "
-                        + String.format(Locale.US, "%.1f", parcialBytes / 1048576.0)
+                        + mb1(parcialBytes)
                         + " MB · pulsa Reanudar para continuar la descarga");
             }
             col.addView(Ui.filaBotones(this,
@@ -2421,10 +2359,8 @@ public class MainActivity extends Activity {
                     detalleDescargaLocal = "Descargando " + m[0] + "… " + pct + " %";
                     barra.setProgress(pct);
                     progreso.setText(pct + " % · "
-                            + String.format(Locale.US, "%.1f", l / 1048576.0) + " / "
-                            + (total > 0
-                                    ? String.format(Locale.US, "%.1f", total / 1048576.0)
-                                    : "—")
+                            + mb1(l) + " / "
+                            + (total > 0 ? mb1(total) : "—")
                             + " MB · " + l + " bytes · "
                             + String.format(Locale.US, "%.1f", mbps) + " MB/s");
                 });
@@ -2455,7 +2391,7 @@ public class MainActivity extends Activity {
                     detalleDescargaLocal = "Instalado y registrado · 100 %";
                     barra.setProgress(100);
                     progreso.setText("Instalado y registrado · 100 % · "
-                            + String.format(Locale.US, "%.1f", destino.length() / 1048576.0)
+                            + mb1(destino.length())
                             + " MB · " + destino.length() + " bytes");
                     descargandoLocal = false;
                     if (seccionActual.equals("claves") || seccionActual.equals("ia-local")) irA(seccionActual);
@@ -2470,13 +2406,18 @@ public class MainActivity extends Activity {
                 handler.post(() -> {
                     detalleDescargaLocal = motivo;
                     progreso.setText(motivo + " · parcial conservado ("
-                            + String.format(Locale.US, "%.1f", conservado / 1048576.0)
+                            + mb1(conservado)
                             + " MB): pulsa Reanudar para continuar donde iba");
                     descargandoLocal = false;
                     if (seccionActual.equals("claves") || seccionActual.equals("ia-local")) irA(seccionActual);
                 });
             }
         }).start();
+    }
+
+    /** MB con un decimal, formato único de la descarga IA local. */
+    private String mb1(long bytes) {
+        return String.format(Locale.US, "%.1f", bytes / 1048576.0);
     }
 
     /** Motivo claro en español de un fallo de descarga. */

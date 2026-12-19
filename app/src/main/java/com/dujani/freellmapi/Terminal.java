@@ -39,24 +39,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Terminal real en el sandbox de la app (ProcessBuilder sobre /system/bin/sh),
- * organizada según las referencias OMEGA 300:
- * 32 Terminal (instalador: 1 Distribución, 2 Nivel, 3 Paquetes, 4 Comandos,
- *    5 Modo de asistencia, progreso 0-100 e INICIAR INSTALACIÓN),
- * 33 IA + Terminal (flujo de decisión, terminal en vivo, conclusión/evidencia,
- *    confirmación de acciones sensibles Permitir/Denegar, Supervisar/Detener),
- * 34 IA + Manual (1 Tú escribes, 2 IA completa/corrige, 3 Tú decides,
- *    4 Resultado),
- * 35 Manual + Terminal (chips conectado/0 tokens/IA en espera, comandos
- *    manuales en rejilla, IA en espera, Llamar IA / IA Pregunta).
- * Fusión 32b Terminal Termux + 32 original: cabecera «Terminal Termux» con
- * chip ACTIVO, 1 DISTRIBUCIÓN (Termux/Kali/Parrot/Debian…), 2 COMPLEMENTOS
- * API/Styling/Boot/Tasker/Float/Widget, nivel, paquetes, comandos
- * personalizados, 3 MODO, progreso 0-100 sincronizado, consola con teclas
- * extra, Nueva sesión/Paquetes/Detener e INICIAR INSTALACIÓN.
- * Termux es real dentro de la app (TermuxInterno: bootstrap oficial +
- * proot); el resto de distros y lo que no tiene función real lleva
- * PRÓXIMAMENTE rojo DEBAJO del nombre y nunca se finge.
+ * Terminal real en el sandbox de la app (ProcessBuilder sobre /system/bin/sh)
+ * con Termux interno real (TermuxInterno: bootstrap oficial + proot).
+ *
+ * Orden de pantalla (v1.4.8): 1) iconos y opciones al inicio en rejilla
+ * de 3 columnas (sesiones, módulos Termux, modo de asistencia);
+ * 2) consola única en el centro (teclas extra, entrada, historial,
+ * propuesta IA); 3) detalle agrupado al final (distribución, nivel,
+ * paquetes/comandos, progreso e iniciar instalación, estado de
+ * paquetes, panel detallado del modo y Termux interno completo con
+ * diagnóstico). Los modos IA+Terminal, IA+Manual y Manual+Terminal son
+ * modos de esta misma consola, no terminales separadas.
+ *
+ * Lo que no tiene función real (distros sin proot-distro verificado,
+ * etc.) lleva PRÓXIMAMENTE rojo DEBAJO del nombre y nunca se finge.
  */
 public final class Terminal {
 
@@ -302,6 +298,14 @@ public final class Terminal {
         lp.setMargins(0, Ui.dp(e.ctx, 4), 0, Ui.dp(e.ctx, 8));
         col.setLayoutParams(lp);
         return col;
+    }
+
+    /** Completa la última fila de una rejilla de 3 con huecos invisibles
+     *  del mismo peso, para que ninguna tarjeta salga más ancha. */
+    private static void completarFila(Estado e, LinearLayout fila, int elementos) {
+        int resto = elementos % 3;
+        if (resto == 0) return;
+        for (int h = resto; h < 3; h++) fila.addView(Ui.hueco(e.ctx));
     }
 
     private static TextView centrado(Estado e, String texto, float sp, int color, boolean negrita) {
@@ -821,9 +825,7 @@ public final class Terminal {
             paso.addView(Ui.uniforme(centrado(e, pasos[i][2], 11,
                     activo ? Tema.sobreAcento : Tema.tenue, false), 2));
             filaFlujo.addView(paso);
-            if (i == pasos.length - 1 && pasos.length % 3 != 0) {
-                for (int h = pasos.length % 3; h < 3; h++) filaFlujo.addView(Ui.hueco(e.ctx));
-            }
+            if (i == pasos.length - 1) completarFila(e, filaFlujo, pasos.length);
         }
         col.addView(flujo);
         col.addView(Ui.tv(e.ctx,
@@ -1065,9 +1067,7 @@ public final class Terminal {
                         new LinearLayout.LayoutParams(0, -2, 1f));
             }
             if (i + 3 > COMANDOS_MANUALES.length) {
-                for (int h = COMANDOS_MANUALES.length - i; h < 3; h++) {
-                    fila.addView(Ui.hueco(e.ctx));
-                }
+                completarFila(e, fila, COMANDOS_MANUALES.length - i);
             }
             rejilla.addView(fila);
         }
@@ -1338,9 +1338,7 @@ public final class Terminal {
                 scrollA(e, e.zonaConsola);
             });
             fila.addView(tarjeta);
-            if (i == sesiones.length - 1 && sesiones.length % 3 != 0) {
-                for (int h = sesiones.length % 3; h < 3; h++) fila.addView(Ui.hueco(e.ctx));
-            }
+            if (i == sesiones.length - 1) completarFila(e, fila, sesiones.length);
         }
         return col;
     }
@@ -1382,9 +1380,7 @@ public final class Terminal {
                 scrollA(e, destino != null ? destino : e.zonaTermuxInterno);
             });
             fila.addView(tarjeta);
-            if (i == modulos.length - 1 && modulos.length % 3 != 0) {
-                for (int h = modulos.length % 3; h < 3; h++) fila.addView(Ui.hueco(e.ctx));
-            }
+            if (i == modulos.length - 1) completarFila(e, fila, modulos.length);
         }
         return col;
     }

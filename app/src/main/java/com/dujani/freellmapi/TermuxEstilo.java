@@ -179,9 +179,6 @@ public final class TermuxEstilo {
         salida.setTextSize(tamanoFuente());
     }
 
-    private static String hex(int color) {
-        return String.format("#%06X", color & 0xFFFFFF);
-    }
 
     private static File dirTermux(Context ctx) {
         File dir = new File(TermuxInterno.home(ctx), ".termux");
