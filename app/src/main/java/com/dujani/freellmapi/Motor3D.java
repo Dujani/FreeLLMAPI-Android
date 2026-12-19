@@ -86,7 +86,7 @@ public final class Motor3D {
         TextView reserva = new TextView(c);
         reserva.setGravity(Gravity.CENTER);
         reserva.setTextColor(Tema.tenue);
-        reserva.setTextSize(13 * Tema.escalaTexto);
+        reserva.setTextSize(11 * Tema.escalaTexto);
         int pad = Ui.dp(c, 16);
         reserva.setPadding(pad, pad, pad, pad);
         reserva.setVisibility(View.GONE);
@@ -176,13 +176,18 @@ public final class Motor3D {
             super.onAttachedToWindow();
             adjunta = true;
             if (fallida) return;
-            try {
-                if (engine == null) iniciar();
-                uiHelper.attachTo(this);
-                Choreographer.getInstance().postFrameCallback(this);
-            } catch (Throwable t) {
-                fallar(t);
-            }
+            // Inicializar Filament tras el primer fotograma de la pantalla:
+            // en arranque en frio no debe bloquear ni ennegrecer la ventana.
+            postDelayed(() -> {
+                if (!adjunta || fallida) return;
+                try {
+                    if (engine == null) iniciar();
+                    uiHelper.attachTo(this);
+                    Choreographer.getInstance().postFrameCallback(this);
+                } catch (Throwable t) {
+                    fallar(t);
+                }
+            }, 800);
         }
 
         @Override

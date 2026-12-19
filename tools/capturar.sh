@@ -12,7 +12,11 @@ cap() {
   adb exec-out screencap -p > "capturas-adb/$1.png"
   echo "capturada $1 ($2)"
 }
-cap 01-Inicio inicio
+adb shell am force-stop com.dujani.freellmapi
+adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion inicio > /dev/null
+sleep 9
+adb exec-out screencap -p > "capturas-adb/01-Inicio.png"
+echo "capturada 01-Inicio (inicio, arranque en frio)"
 cap 02-Modelos modelos
 cap 03-Chat chat
 cap 04-Claves claves
