@@ -2662,6 +2662,8 @@ public class MainActivity extends Activity {
                 : "Inicia el motor en Inicio; si ningún proveedor conectado lo admite, verás el error real.",
                 13, Tema.texto, false);
         salida.setTextIsSelectable(true);
+        final android.widget.ImageView[] imgPreviaRef = {null};
+        final byte[][][] imgBytesRef = {{null}};
         LinearLayout panel = Ui.col(this);
         LinearLayout filaPanel = Ui.row(this);
         filaPanel.addView(Ui.tv(this, "Modelo elegido", 17, Tema.texto, true),
@@ -2680,6 +2682,7 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaModelo.addView(Ui.btn(this, "Cambiar ▾", false, v -> dialogoModeloMulti()));
         panel.addView(filaModelo);
+        panel.addView(Ui.tv(this, "✨ Prompt · " + herramientaMulti, 15, Tema.texto, true));
         android.widget.EditText entrada = Ui.input(this, hintHerramienta(), false);
         entrada.setSingleLine(false);
         entrada.setMinLines(2);
@@ -2704,7 +2707,7 @@ public class MainActivity extends Activity {
                             + " depende de un proveedor conectado que lo admita y de conectar su endpoint en el motor.")));
         } else {
             Button generar = Ui.btn(this, "✨ Generar", true,
-                    v -> ejecutarMultimedia(entrada.getText().toString(), salida));
+                    v -> ejecutarMultimedia(entrada.getText().toString(), salida, imgPreviaRef[0], imgBytesRef[0]));
             generar.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             panel.addView(generar);
@@ -2712,7 +2715,24 @@ public class MainActivity extends Activity {
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · 127.0.0.1:3001",
                 12, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, panel));
-        c.addView(Ui.tarjeta(this, salida));
+        // Vista previa universal (imagen/vídeo/voz/transcripción/visión):
+        // nunca se vuelca base64; la imagen real se muestra y se guarda.
+        LinearLayout previa = Ui.col(this);
+        previa.addView(Ui.tv(this, "🖼 Vista previa · " + herramientaMulti, 16, Tema.texto, true));
+        android.widget.ImageView imgPrevia = new android.widget.ImageView(this);
+        imgPreviaRef[0] = imgPrevia;
+        imgPrevia.setAdjustViewBounds(true);
+        imgPrevia.setVisibility(View.GONE);
+        previa.addView(imgPrevia);
+        previa.addView(salida);
+        final byte[][] imgBytes = imgBytesRef[0];
+        previa.addView(Ui.filaBotones(this,
+                Ui.btn(this, "⬇ Guardar", false, v -> guardarImagenPrevia(imgBytes[0], salida)),
+                Ui.btn(this, "Compartir", false, v -> compartirImagenPrevia(imgBytes[0], salida)),
+                Ui.btn(this, "Copiar prompt", false, v -> copiar(entrada.getText().toString())),
+                Ui.btn(this, "Regenerar", false, v -> ejecutarMultimedia(
+                        entrada.getText().toString(), salida, imgPrevia, imgBytes))));
+        c.addView(Ui.tarjeta(this, previa));
         if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; }
             public void err(String m) { }
@@ -2745,7 +2765,46 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    private void ejecutarMultimedia(String texto, TextView salida) {
+    private void guardarImagenPrevia(byte[] bytes, TextView salida) {
+        if (bytes == null) { salida.setText("Sin imagen generada todavía para guardar"); return; }
+        try {
+            android.content.ContentValues cv = new android.content.ContentValues();
+            cv.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,
+                    "freellmapi-" + System.currentTimeMillis() + ".png");
+            cv.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+            cv.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/FreeLLMAPI");
+            android.net.Uri uri = getContentResolver().insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                os.write(bytes);
+            }
+            salida.setText("Imagen guardada en Pictures/FreeLLMAPI");
+        } catch (Exception e) { salida.setText("No se pudo guardar: " + e.getMessage()); }
+    }
+
+    private void compartirImagenPrevia(byte[] bytes, TextView salida) {
+        if (bytes == null) { salida.setText("Sin imagen generada todavía para compartir"); return; }
+        try {
+            android.content.ContentValues cv = new android.content.ContentValues();
+            cv.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,
+                    "freellmapi-" + System.currentTimeMillis() + ".png");
+            cv.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+            cv.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/FreeLLMAPI");
+            android.net.Uri uri = getContentResolver().insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                os.write(bytes);
+            }
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            i.setType("image/png");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(i, "Compartir imagen"));
+        } catch (Exception e) { salida.setText("No se pudo compartir: " + e.getMessage()); }
+    }
+
+    private void ejecutarMultimedia(String texto, TextView salida,
+            android.widget.ImageView imgPrevia, byte[][] imgBytes) {
         if (!motorActivo()) { salida.setText("Inicia el motor en Inicio"); return; }
         if (texto.trim().isEmpty()) { salida.setText("Escribe primero el texto o la descripción"); return; }
         JSONObject body = new JSONObject();
@@ -2779,7 +2838,40 @@ public class MainActivity extends Activity {
         final String rutaFinal = ruta;
         Api.postV1(rutaFinal, body, new Api.Cb() {
             public void ok(String cuerpo, int s) {
-                salida.setText(herramientaMulti + " · HTTP " + s + "\n" + recortar(cuerpo));
+                // Nunca volcar base64: decodificar y mostrar la imagen real.
+                try {
+                    JSONObject o = new JSONObject(cuerpo);
+                    JSONArray data = o.optJSONArray("data");
+                    if (data != null && data.length() > 0) {
+                        JSONObject d0 = data.optJSONObject(0);
+                        String b64 = d0 == null ? "" : d0.optString("b64_json");
+                        String url = d0 == null ? "" : d0.optString("url");
+                        if (!b64.isEmpty()) {
+                            byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                            imgBytes[0] = bytes;
+                            android.graphics.Bitmap bmp = android.graphics.BitmapFactory
+                                    .decodeByteArray(bytes, 0, bytes.length);
+                            if (bmp != null && imgPrevia != null) {
+                                imgPrevia.setImageBitmap(bmp);
+                                imgPrevia.setVisibility(View.VISIBLE);
+                            }
+                            salida.setText("● Generada · HTTP " + s + " · " + tamanoImagen
+                                    + " · " + (bytes.length / 1024) + " KB · Sin texto base64");
+                            return;
+                        }
+                        if (!url.isEmpty()) {
+                            salida.setText("● Generada · HTTP " + s + "\n" + url);
+                            return;
+                        }
+                        if (d0 != null && d0.has("embedding")) {
+                            salida.setText("Embeddings · HTTP " + s + " · "
+                                    + d0.optJSONArray("embedding").length() + " dimensiones");
+                            return;
+                        }
+                    }
+                } catch (Exception ignored) { }
+                String limpio = cuerpo.replaceAll("[A-Za-z0-9+/=]{200,}", "[base64 omitido]");
+                salida.setText(herramientaMulti + " · HTTP " + s + "\n" + recortar(limpio));
             }
             public void err(String e) { salida.setText(e); }
         });
