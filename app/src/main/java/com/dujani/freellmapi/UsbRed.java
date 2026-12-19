@@ -78,7 +78,7 @@ public final class UsbRed {
         lp.weight = 1f;
         btnRefrescar.setLayoutParams(lp);
         fila.addView(btnRefrescar);
-        View btnAuditar = Ui.btnProximamente(ctx, "Todo auditar", true, v -> auditarUsb(a, zona));
+        View btnAuditar = Ui.btnProximamente(ctx, "Auditar dispositivo USB", true, v -> auditarUsb(a, zona));
         LinearLayout.LayoutParams lp2 = Ui.lp(0, -2);
         lp2.weight = 1f;
         btnAuditar.setLayoutParams(lp2);
@@ -378,8 +378,6 @@ public final class UsbRed {
         fila.addView(btnBuscar);
         fila.addView(Ui.btn(ctx, "Detener búsqueda", v -> detenerNsd(ctx, e, zona, btnBuscar)));
         raiz.addView(fila);
-        raiz.addView(Ui.btnProximamente(ctx, "Conectar / emparejar ADB", true,
-                v -> Ui.toast(ctx, "PRÓXIMAMENTE: falta cliente ADB en la app y autorización del otro aparato")));
         raiz.addView(Ui.espacio(ctx, 14));
 
         raiz.addView(Ui.tarjeta(ctx,

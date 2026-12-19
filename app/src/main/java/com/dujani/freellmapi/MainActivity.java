@@ -1058,16 +1058,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void dialogoHibrido() {
-        String[] opciones = {"freellmapi", "online", "android", "freellmapi+online",
-                "freellmapi+android", "online+android", "los-tres"};
-        String[] nombres = new String[opciones.length];
-        for (int i = 0; i < opciones.length; i++) nombres[i] = nombreHibrido(opciones[i]);
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Servidor híbrido")
-                .setItems(nombres, (d, w) -> { Prefs.put("hibrido", opciones[w]); irA("inicio"); })
-                .show();
-    }
-
     private void probarPing() {
         new Thread(() -> {
             boolean ok = Api.motorActivo();
@@ -1448,9 +1438,6 @@ public class MainActivity extends Activity {
         filaProvTitulo.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), 0);
         filaProvTitulo.addView(Ui.tv(this, "Proveedores", 16, Tema.texto, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView verTodos = Ui.tv(this, "Ver todos ›", 14, Omega.CIAN, true);
-        verTodos.setOnClickListener(v -> { proveedorSel[0] = "Todos"; irA("modelos"); });
-        filaProvTitulo.addView(verTodos);
         c.addView(filaProvTitulo);
         LinearLayout chipsProv = Ui.col(this);
         c.addView(chipsProv);
@@ -1639,8 +1626,6 @@ public class MainActivity extends Activity {
         filaEnd.addView(Omega.chipEstado(this, motorActivo() ? "Activo" : MotorService.estado, motorActivo()));
         filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar("http://127.0.0.1:3001/v1")));
         col.addView(filaEnd);
-        col.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Editar cadena", false, v -> dialogoModeloChat(cadena))));
         return Ui.tarjeta(this, col);
     }
 
@@ -2128,7 +2113,6 @@ public class MainActivity extends Activity {
                         "https://huggingface.co/models?library=gguf"))));
         alta.addView(Ui.tv(this, "Modelos locales y de Hugging Face sin clave", 12, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, alta));
-        c.addView(tarjetaDescargaSync());
         return Ui.scroll(this, c);
     }
 
@@ -2169,32 +2153,6 @@ public class MainActivity extends Activity {
         }
         fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         return Ui.tarjeta(this, fila);
-    }
-
-    private View tarjetaDescargaSync() {
-        LinearLayout col = Ui.col(this);
-        LinearLayout fila = Ui.row(this);
-        fila.addView(Omega.icono(this, "⬇", Omega.CIAN, 48));
-        LinearLayout textos = Ui.col(this);
-        textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Ui.tv(this, "Descargar y sincronizar", 16, Tema.texto, true));
-        textos.addView(Ui.tv(this, "Modelos locales · Hugging Face", 13, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(Ui.tv(this, descargandoLocal ? pctDescargaLocal + " %"
-                : modelosLocales().length() + " instalado(s)", 18, Tema.texto, true));
-        col.addView(fila);
-        col.addView(barraProgreso(descargandoLocal ? pctDescargaLocal
-                : (modelosLocales().length() > 0 ? 100 : 0)));
-        col.addView(Ui.tv(this, descargandoLocal ? detalleDescargaLocal
-                : "Progreso sincronizado de 0 a 100 al descargar un modelo local",
-                12, Tema.tenue, false));
-        col.addView(Ui.filaBotones(this,
-                Ui.btn(this, "⬇ Descargar", true, v -> irA("ia-local")),
-                Ui.btn(this, "✕ Cancelar", false, v -> {
-                    cancelarDescarga = true;
-                    Ui.toast(this, descargandoLocal ? "Cancelando descarga…" : "Sin descarga en curso");
-                })));
-        return Ui.tarjeta(this, col);
     }
 
     private void recargarClaves(LinearLayout lista, Runnable pintar) {
@@ -2666,9 +2624,6 @@ public class MainActivity extends Activity {
         LinearLayout filaPrevia2 = Ui.row(this);
         Button bCopiarPrompt = Ui.btn(this, "Copiar prompt", false, v -> copiar(entrada.getText().toString()));
         bCopiarPrompt.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bCopiarPrompt);
-        Button bRegenerar = Ui.btn(this, "Regenerar", false, v -> ejecutarMultimedia(
-                entrada.getText().toString(), salida, imgPrevia, imgBytes));
-        bRegenerar.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bRegenerar);
         previa.addView(filaPrevia2);
         c.addView(Ui.tarjeta(this, previa));
         c.addView(Omega.seccion(this, "Herramientas", herramientaMulti, null));
@@ -2916,14 +2871,14 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         LinearLayout lista = Ui.col(this);
         final Runnable[] pintarRef = new Runnable[1];
-        TextView verTodosTv = Ui.tv(this, "Ver todos ›", 14, Omega.CIAN, true);
+        TextView verTodosTv = Ui.tv(this, "Ver todos los agentes ›", 14, Omega.CIAN, true);
         verTodosTv.setOnClickListener(v -> { verTodos[0] = !verTodos[0]; pintarRef[0].run(); });
         filaTitulo.addView(verTodosTv);
         c.addView(filaTitulo);
         c.addView(lista);
         Runnable pintar = () -> {
             lista.removeAllViews();
-            verTodosTv.setText(verTodos[0] ? "Ver menos ‹" : "Ver todos ›");
+            verTodosTv.setText(verTodos[0] ? "Ver menos ‹" : "Ver todos los agentes ›");
             int limite = verTodos[0] ? AGENTES.length : Math.min(3, AGENTES.length);
             for (int i = 0; i < limite; i++) {
                 String[] a = AGENTES[i];
@@ -2944,14 +2899,13 @@ public class MainActivity extends Activity {
                 col.addView(Ui.tv(this, activo
                         ? "Participa en el modo híbrido actual"
                         : "No participa: actívalo en Servidor híbrido", 12, Tema.tenue, false));
-                col.addView(Ui.filaBotones(this,
-                        Ui.btn(this, "Claves", false, v -> irA("claves"))));
                 fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 lista.addView(Ui.tarjeta(this, fila));
             }
         };
         pintarRef[0] = pintar;
         pintar.run();
+        c.addView(Ui.btn(this, "Ir a Claves", false, v -> irA("claves")));
         // Actividad real por cliente
         LinearLayout conectados = Ui.col(this);
         conectados.addView(Ui.tv(this, "Actividad real por cliente", 16, Tema.texto, true));
@@ -2966,8 +2920,6 @@ public class MainActivity extends Activity {
         info.addView(Ui.tv(this, "1 Copia tu endpoint · 2 Añade tu agente (CLI, IDE o API) · 3 Empieza a usar: tus peticiones aparecerán aquí", 13, Tema.texto, false));
         info.addView(Ui.tv(this, "Usa el endpoint http://127.0.0.1:3001/v1 con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
                 13, Tema.tenue, false));
-        info.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Copiar endpoint", false, v -> copiar("http://127.0.0.1:3001/v1"))));
         c.addView(Ui.tarjeta(this, info));
         if (motorActivo()) {
             Api.analitica(new Api.JCb() {
@@ -3101,18 +3053,6 @@ public class MainActivity extends Activity {
         filaCola.addView(Ui.tv(this, "El motor no expone la cola en vivo", 11, Tema.tenue, false));
         colSalud.addView(filaCola);
         c.addView(Ui.tarjeta(this, colSalud));
-        LinearLayout colTop = Ui.col(this);
-        LinearLayout filaTop = Ui.row(this);
-        filaTop.addView(Ui.tv(this, "Modelos más usados", 17, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView verModelos = Ui.tv(this, "Ver todos ›", 14, Omega.CIAN, true);
-        verModelos.setOnClickListener(v -> irA("modelos"));
-        filaTop.addView(verModelos);
-        colTop.addView(filaTop);
-        colTop.addView(Ui.tv(this, "Por volumen de peticiones · TOP 5", 12, Tema.tenue, false));
-        LinearLayout barrasTop = Ui.col(this);
-        colTop.addView(barrasTop);
-        c.addView(Ui.tarjeta(this, colTop));
         // Cuotas
         LinearLayout colCuotas = Ui.col(this);
         colCuotas.addView(Ui.tv(this, "Cuotas", 17, Tema.texto, true));
@@ -3172,11 +3112,8 @@ public class MainActivity extends Activity {
                     if (filas.isEmpty()) {
                         barrasActividad.removeAllViews();
                         barrasActividad.addView(Ui.tv(MainActivity.this, "Sin actividad por modelo registrada todavía", 13, Tema.tenue, false));
-                        barrasTop.removeAllViews();
-                        barrasTop.addView(Ui.tv(MainActivity.this, "Sin desglose por modelo", 13, Tema.tenue, false));
                     } else {
                         pintarBarras(barrasActividad, filas, 7);
-                        pintarBarras(barrasTop, filas, 5);
                     }
                 }
                 public void err(String e) {
@@ -3285,8 +3222,6 @@ public class MainActivity extends Activity {
         TextView diag = Ui.tv(this, MotorService.diagnostico(), 12, Tema.texto, false);
         diag.setTextIsSelectable(true);
         motor.addView(diag);
-        motor.addView(Ui.btn(this, "Copiar logs del motor", false,
-                v -> copiar(MotorService.diagnostico())));
         c.addView(Ui.tarjeta(this, motor));
         Runnable pintar = () -> {
             lista.removeAllViews();
@@ -3440,7 +3375,7 @@ public class MainActivity extends Activity {
         LinearLayout textosApp = Ui.col(this);
         textosApp.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosApp.addView(Ui.tv(this, "FreeLLMAPI", 17, Tema.texto, true));
-        textosApp.addView(Ui.tv(this, "v1.3.8 Alfa · Local · motor Node ARM64 dentro de la app",
+        textosApp.addView(Ui.tv(this, "v1.3.9 Alfa · Local · motor Node ARM64 dentro de la app",
                 13, Tema.tenue, false));
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
@@ -3615,7 +3550,7 @@ public class MainActivity extends Activity {
         c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
         c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
         c.addView(filaEnlace("ℹ", "Acerca de la aplicación",
-                "FreeLLMAPI v1.3.8 Alfa · © 2026 Dujani · licencias y actualizaciones",
+                "FreeLLMAPI v1.3.9 Alfa · © 2026 Dujani · licencias y actualizaciones",
                 "acerca"));
         c.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, c);
@@ -4088,7 +4023,7 @@ public class MainActivity extends Activity {
         filaEstado.addView(Omega.chipEstado(this, "FreeLLMAPI " + nombreHibrido(hibrido), motorActivo()));
         colEstado.addView(filaEstado);
         colEstado.addView(Ui.tv(this, "Servidor híbrido " + (motorActivo() ? "activo" : "detenido")
-                + " · 🤖 Android · v1.3.8 Alfa", 13, Tema.tenue, false));
+                + " · 🤖 Android · v1.3.9 Alfa", 13, Tema.tenue, false));
         LinearLayout stats = Ui.row(this);
         TextView tLatencia = statMini("LATENCIA", "—");
         TextView tPeticiones = statMini("PETICIONES", "—");
@@ -4129,7 +4064,6 @@ public class MainActivity extends Activity {
         c.addView(tarjetaOrigen("⬇", "IA local Android", "Hugging Face GGUF · "
                 + modelosLocales().length() + " modelo(s) instalado(s)",
                 "android", hibrido, modelosLocales().length() > 0));
-        c.addView(Ui.btn(this, "Cambiar combinación", false, v -> dialogoHibrido()));
         // Agentes activos por origen (conteo real de la lista de agentes)
         LinearLayout colAgentes = Ui.col(this);
         int totalActivos = 0;
@@ -4364,17 +4298,12 @@ public class MainActivity extends Activity {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
             tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> irA(id));
             filaActual.addView(tarjeta);
         }
         if (sel.isEmpty()) c.addView(Ui.tarjeta(this,
                 Ui.tv(this, "Sin accesos: añade el primero con «Añadir acceso»", 14, Tema.tenue, false)));
         c.addView(Ui.filaBotones(this,
-                Ui.btn(this, "＋ Añadir acceso", true, v -> dialogoAnadirAcceso()),
-                Ui.btn(this, "Máximo 8 accesos", false,
-                        v -> Ui.toast(this, sel.size() + " de 8 accesos en uso")),
-                Ui.btn(this, "Reordenar", false,
-                        v -> Ui.toast(this, "Usa ↑ ↓ en cada tarjeta para reordenar"))));
+                Ui.btn(this, "＋ Añadir acceso", true, v -> dialogoAnadirAcceso())));
         LinearLayout previa = Ui.col(this);
         previa.addView(Ui.tv(this, "👁 Vista previa · así se verá en Inicio", 15, Tema.texto, true));
         LinearLayout filaPrevia = Ui.row(this);
@@ -4398,7 +4327,7 @@ public class MainActivity extends Activity {
                                     java.util.Arrays.asList("auditoria", "terminal", "chat", "claves")));
                             irA("acceso-rapido");
                         }).setNegativeButton("Cancelar", null).show()),
-                Ui.btn(this, "✓ Guardar e ir a Inicio", true, v -> {
+                Ui.btn(this, "Ir a Inicio", true, v -> {
                     Ui.toast(this, "Accesos guardados; se aplican al instante en Inicio");
                     irA("inicio");
                 })));

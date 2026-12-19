@@ -1042,7 +1042,7 @@ public final class TermuxInterno {
                 });
         btnInstalarRef[0] = btnInstalar;
         btnInstalar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila1.addView(btnInstalar);
+        if (instalado(ctx)) fila1.addView(btnInstalar);
         Button btnDiag = Ui.btn(ctx, "Diagnóstico", false, v -> {
             registro.setText("Comprobando estrategias de ejecución…");
             new Thread(() -> {

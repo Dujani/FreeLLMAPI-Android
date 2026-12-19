@@ -131,6 +131,7 @@ public final class Terminal {
         ScrollView scrollSalida;
         EditText entrada;
         Button btnPrincipal;
+        Button btnDirecto;
         Button btnDetener;
         TextView textoTerminalCabecera;
         TextView chipEnVivo;
@@ -252,11 +253,6 @@ public final class Terminal {
         textos.addView(Ui.tv(e.ctx, "TERMINAL", 26, Tema.texto, true));
         LinearLayout filaMarca = Ui.row(e.ctx);
         filaMarca.addView(Omega.textoDegradado(e.ctx, "FreeLLMAPI", 21));
-        TextView chip = Omega.chipEstado(e.ctx, "v1.3.8 Alfa", true);
-        LinearLayout.LayoutParams lpChip = Ui.lp(-2, -2);
-        lpChip.setMargins(Ui.dp(e.ctx, 8), 0, 0, 0);
-        chip.setLayoutParams(lpChip);
-        filaMarca.addView(chip);
         textos.addView(filaMarca);
         textos.addView(Ui.tv(e.ctx,
                 TermuxInterno.instalado(e.ctx)
@@ -277,7 +273,7 @@ public final class Terminal {
         chips.addView(chipTermux);
         View esp = new View(e.ctx);
         chips.addView(esp, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "v1.3.8 Alfa", true));
+        chips.addView(Omega.chipEstado(e.ctx, "v1.3.9 Alfa", true));
         colCab.addView(chips);
         return colCab;
     }
@@ -449,8 +445,6 @@ public final class Terminal {
     }
 
     private static final String[] COMANDOS_PREDEFINIDOS = {
-            "apt update && apt upgrade",
-            "pkg install -y git curl",
             "proot-distro login",
             "neofetch",
     };
@@ -921,18 +915,6 @@ public final class Terminal {
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
 
-        LinearLayout segmento = Ui.row(e.ctx);
-        Button btnIa = Ui.btn(e.ctx, "🧠 IA", true, v -> { /* ya estás en IA+Manual */ });
-        btnIa.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        segmento.addView(btnIa);
-        Button btnManual = Ui.btn(e.ctx, "📖 MANUAL", false, v -> {
-            e.modo = MODO_MANUAL;
-            aplicarModo(e);
-            scrollA(e, e.panelModo);
-        });
-        btnManual.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        segmento.addView(btnManual);
-        col.addView(segmento);
         LinearLayout filaConexion = Ui.row(e.ctx);
         filaConexion.addView(Ui.tv(e.ctx,
                 (motorConectado() ? "● Conectado" : "○ Motor: " + MotorService.estado)
@@ -1067,7 +1049,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.8 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.9 Alfa · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1241,7 +1223,7 @@ public final class Terminal {
         btnMenu.setTextSize(12);
         btnMenu.setPadding(Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 6));
         filaCab.addView(btnMenu);
-        Button btnCopiarConsola = Ui.btn(e.ctx, "⧉", false, v -> {
+        Button btnCopiarConsola = Ui.btn(e.ctx, "Copiar salida", false, v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     e.ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
@@ -1292,16 +1274,16 @@ public final class Terminal {
         tarjeta.addView(fila1);
 
         LinearLayout fila2 = Ui.row(e.ctx);
-        Button btnDirecto = Ui.btn(e.ctx, "Ejecutar directo", false, v -> {
+        e.btnDirecto = Ui.btn(e.ctx, "Ejecutar directo", false, v -> {
             String cmd = textoEntrada(e);
             if (!cmd.isEmpty()) ejecutarConChequeo(e, cmd, false);
         });
-        btnDirecto.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila2.addView(btnDirecto);
-        Button btnIa = Ui.btn(e.ctx, "Llamar IA", false, v -> llamarIa(e));
+        e.btnDirecto.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        fila2.addView(e.btnDirecto);
+        Button btnIa = Ui.btn(e.ctx, "Llamar IA / interpretar salida", false, v -> llamarIa(e));
         btnIa.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         fila2.addView(btnIa);
-        Button btnLimpiar = Ui.btn(e.ctx, "Limpiar", false, v -> {
+        Button btnLimpiar = Ui.btn(e.ctx, "Limpiar consola", false, v -> {
             e.salida.setText("");
             if (e.salidaPreview != null) e.salidaPreview.setText("");
             imprimirPrompt(e);
@@ -1311,6 +1293,7 @@ public final class Terminal {
         tarjeta.addView(fila2);
 
         LinearLayout filaHist = Ui.row(e.ctx);
+        filaHist.setVisibility(TermuxEstilo.teclasExtra() ? View.GONE : View.VISIBLE);
         Button btnHistArriba = Ui.btn(e.ctx, "▲ Historial", false, v -> moverHistorial(e, -1));
         btnHistArriba.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         filaHist.addView(btnHistArriba);
@@ -1322,7 +1305,7 @@ public final class Terminal {
         // Detener: Nueva sesión vive en Sesiones y Paquetes en la
         // rejilla de módulos (sin botones duplicados).
         LinearLayout fila32b = Ui.row(e.ctx);
-        e.btnDetener = Ui.btn(e.ctx, "■ Detener", false, v -> detener(e));
+        e.btnDetener = Ui.btn(e.ctx, "■ Detener proceso", false, v -> detener(e));
         e.btnDetener.setTextColor(C_PELIGRO);
         e.btnDetener.setEnabled(false);
         e.btnDetener.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1346,10 +1329,7 @@ public final class Terminal {
      *  consola única; ia-agent/dev abren su modo; Nueva = sesión nueva. */
     private static View seccionSesionesFuturista(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Sesiones", "＋ Nueva", v -> {
-            detener(e); e.salida.setText("");
-            imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n"); imprimirPrompt(e);
-        }));
+        col.addView(Omega.seccion(e.ctx, "Sesiones", "4 sesiones", null));
         String[][] sesiones = {
                 {">_", "principal", "bash · activa"},
                 {"🤖", "ia-agent", "IA + Terminal"},
@@ -1372,13 +1352,8 @@ public final class Terminal {
             lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
             tarjeta.setLayoutParams(lp);
             final int idx = i;
-            tarjeta.setOnClickListener(v -> {
-                if (idx == 1) { e.modo = MODO_IA_TERMINAL; aplicarModo(e); }
-                else if (idx == 2) { e.modo = MODO_MANUAL; aplicarModo(e); }
-                else if (idx == 3) { detener(e); e.salida.setText("");
-                    imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n"); imprimirPrompt(e); }
-                else Ui.toast(e.ctx, "Sesión principal activa en la consola única");
-            });
+            if (idx == 3) tarjeta.setOnClickListener(v -> { detener(e); e.salida.setText("");
+                    imprimir(e, "FreeLLMAPI Terminal — nueva sesión\n"); imprimirPrompt(e); });
             fila.addView(tarjeta);
         }
         col.addView(fila);
@@ -1496,7 +1471,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.3.8 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: v1.3.9 Alfa\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
@@ -1683,6 +1658,8 @@ public final class Terminal {
                         "Manual Terminal: solo manual, 0 tokens. Si un comando es peligroso o "
                                 + "falla, se avisa y se ofrece Llamar IA.");
         }
+        if (e.btnDirecto != null) e.btnDirecto.setVisibility(
+                MODO_MANUAL.equals(e.modo) ? View.GONE : View.VISIBLE);
         actualizarCabeceraTerminal(e);
         refrescarPanelModo(e);
     }
@@ -2810,13 +2787,6 @@ public final class Terminal {
 
         LinearLayout fila = Ui.row(e.ctx);
         if ("termux".equals(d.id)) {
-            if (!TermuxInterno.instalado(e.ctx)) {
-                Button btnTermux = Ui.btn(e.ctx, "▶ Instalar Termux interno", true,
-                        v -> iniciarInstalacion(e));
-                btnTermux.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                fila.addView(btnTermux);
-                col.addView(fila);
-            }
             col.addView(Ui.tv(e.ctx,
                     "Bootstrap oficial aarch64 de termux-packages (GPLv3), "
                             + "descarga verificada o incluido en la APK; proot enlaza "
@@ -2836,12 +2806,6 @@ public final class Terminal {
                             e.progresoDescargaDetalle, e.estadoDescargaDetalle));
             btnDescargar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
             fila.addView(btnDescargar);
-            Button btnCancelar = Ui.btn(e.ctx, "Cancelar descarga", false, v -> {
-                e.cancelarDescarga = true;
-                HttpURLConnection c = e.conexionDescarga;
-                if (c != null) c.disconnect();
-            });
-            fila.addView(btnCancelar);
             col.addView(fila);
             col.addView(Ui.tv(e.ctx, "Fuente oficial: " + d.url, 10, Tema.tenue, false));
         } else {

@@ -199,7 +199,7 @@ public class Auditoria {
         final LinearLayout grid = Ui.col(c);
         // Filtros presentes y pulsables (filtran la rejilla real)
         LinearLayout filtros = Ui.row(c);
-        String[] nombresFiltro = {"▦ Todos", "🤖 Android", "🌐 Red", "◎ Web", "▤ Sistemas", "✦ IA"};
+        String[] nombresFiltro = {"▦ Todos", "🤖 Android", "🌐 Red", "◎ Web", "🐧 Linux", "🧠 Terminal"};
         String[] consultas = {"", "android", "red", "web", "linux", "terminal"};
         for (int i = 0; i < nombresFiltro.length; i++) {
             final String q = consultas[i];
@@ -226,30 +226,6 @@ public class Auditoria {
             }
         });
 
-        root.addView(Omega.seccion(c, "Herramientas rápidas", "Personalizar", v -> a.irA("ajustes")));
-        LinearLayout rapidas = Ui.row(c);
-        String[][] rap = {{">_", "Terminal", "Shell segura"}, {"📋", "Plan", "Metodología"},
-                {"⚙", "Flujo", "Automatización"}};
-        for (String[] r : rap) {
-            final String destino = r[1];
-            LinearLayout col = Ui.col(c);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(c, r[0], Omega.VIOLETA, 50));
-            TextView n = Ui.tv(c, r[1], 14, Tema.texto, true);
-            n.setGravity(Gravity.CENTER);
-            col.addView(n);
-            TextView d = Ui.tv(c, r[2], 11, Tema.tenue, false);
-            d.setGravity(Gravity.CENTER);
-            col.addView(d);
-            LinearLayout tarjeta = Ui.tarjeta(c, col);
-            LinearLayout.LayoutParams lp = Ui.lp(0, WRAP);
-            lp.weight = 1f;
-            lp.setMargins(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
-            tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> abrirSeccion(a, destino));
-            rapidas.addView(tarjeta);
-        }
-        root.addView(rapidas);
 
         LinearLayout pie = Ui.row(c);
         pie.addView(Omega.icono(c, "AI", Omega.CIAN, 58));
@@ -1107,11 +1083,6 @@ public class Auditoria {
                         {"Firmware", valor(Build.DISPLAY)},
                         {"Nivel de parche", parche},
                         {"Seguridad", seguridad + " · GLOBAL CVE con caché offline"}});
-        identificacion.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android");
-            }
-        });
         root.addView(identificacion);
         root.addView(boton(c, "Identificación del dispositivo", new View.OnClickListener() {
             public void onClick(View v) {
@@ -1233,17 +1204,9 @@ public class Auditoria {
         apk.addView(cabApk);
         apk.addView(filaSemaforo(c, Tema.tenue, "Sin archivo analizado en esta pantalla",
                 "Elige un APK/AAB/ZIP tuyo: SHA-256, paquete, permisos y certificado reales.",
-                "Analizar ›", new View.OnClickListener() {
-                    public void onClick(View v) {
-                        a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
-                    }
-                }));
-        apk.addView(chipsFiltro(c, new String[]{"🛡 Permisos", "🔑 Firma verificada", "🔍 Código ofuscado"},
+                "Sin analizar", null));
+        apk.addView(chipsFiltro(c, new String[]{"🔍 Código ofuscado"},
                 new View.OnClickListener[]{
-                        new View.OnClickListener() { public void onClick(View v) {
-                            a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); } },
-                        new View.OnClickListener() { public void onClick(View v) {
-                            a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); } },
                         accionProximamente(c, "Código ofuscado",
                                 "Falta análisis de ofuscación DEX; el análisis APK actual no lo afirma.")}));
         apk.addView(boton(c, "Analizar APK", new View.OnClickListener() {
@@ -1577,12 +1540,6 @@ public class Auditoria {
                         }
                     }
                 });
-            }
-        }));
-        filaAud.addView(botonFila(c, "◎ Auditar una", new View.OnClickListener() {
-            public void onClick(View v) {
-                Ui.toast(c, "Busca la app en la lista y pulsa «Auditar» en su tarjeta.");
-                buscador.requestFocus();
             }
         }));
         auditoria.addView(filaAud);
@@ -2458,13 +2415,11 @@ public class Auditoria {
         archivo.addView(cabArchivo);
         archivo.addView(auth);
         archivo.addView(boton(c, "📁  Seleccionar archivo", elegirListener));
-        String[] formatos = {"APK", "AAB", "ZIP", "APKS", "XAPK", "DEX", "ODEX", "VDEX", "ART", "JAR", "ELF", "SO"};
+        String[] formatos = {"APKS", "XAPK", "DEX", "ODEX", "VDEX", "ART", "JAR", "ELF", "SO"};
         View.OnClickListener[] listenersFormato = new View.OnClickListener[formatos.length];
         for (int i = 0; i < formatos.length; i++) {
             final String formato = formatos[i];
-            if ("APK".equals(formato) || "AAB".equals(formato) || "ZIP".equals(formato)) {
-                listenersFormato[i] = elegirListener;
-            } else {
+            {
                 listenersFormato[i] = accionProximamente(c, formato,
                         "El análisis directo de " + formato + " suelto aún no está conectado; "
                                 + "sí se analizan APK, AAB y ZIP (y dentro de ellos DEX/SO como entradas).");
@@ -2530,7 +2485,6 @@ public class Auditoria {
         listo.addView(filaListo);
         root.addView(Ui.tarjeta(c, listo));
 
-        root.addView(boton(c, "◎  Iniciar auditoría  →", elegirListener));
         root.addView(tenue(c, "Análisis local · FreeLLMAPI · nada sale de tu dispositivo"));
         root.addView(Omega.seccion(c, "Evidencia", "Informe real", null));
         root.addView(Ui.tarjeta(c, salida));
@@ -2736,7 +2690,6 @@ public class Auditoria {
                 {"Seleccionar ROM .zip / payload.bin / carpeta e identificarla", "identificar", ""},
                 {"Asistente de flasheo: slot A / B / A+B", "prox", "falta protocolo Fastboot/FastbootD verificado por USB OTG"},
                 {"Wipe limpio (clean) o sucio (dirty)", "prox", "falta protocolo verificado; formatear exige confirmación y copia previa"},
-                {"Añadir .img extra al flasheo", "identificar", ""},
                 {"Desactivar dm-verity / vbmeta", "prox", "falta protocolo verificado y vbmeta exacto del objetivo"},
                 {"Ver pasos del flasheo antes de ejecutar", "pasos", ""},
                 {"Reiniciar objetivo: Bootloader ↔ FastbootD", "prox", "falta cliente Fastboot verificado y objetivo autorizado conectado"},
@@ -3159,19 +3112,10 @@ public class Auditoria {
         LinearLayout archivo = Ui.col(c);
         archivo.addView(filaSemaforo(c, Tema.tenue, "Sin IPA elegido todavía",
                 "Elige un IPA/ZIP tuyo o autorizado: tamaño, hash y estructura reales.",
-                "Listo para auditar ›", new View.OnClickListener() {
-                    public void onClick(View v) {
-                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
-                    }
-                }));
+                "Sin analizar", null));
         root.addView(Ui.tarjeta(c, archivo));
 
-        root.addView(Omega.seccion(c, "Módulos de auditoría", "Ver todo ›",
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
-                    }
-                }));
+        root.addView(Omega.seccion(c, "Módulos de auditoría", "6 chequeos", null));
         View.OnClickListener abrirIpa = new View.OnClickListener() {
             public void onClick(View v) {
                 a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
@@ -3184,11 +3128,11 @@ public class Auditoria {
                 {"▤", "Framework", "Dependencias y versiones", "entradas", ""},
                 {"📄", ".plist", "Permisos y URLs (Info.plist/ATS)", "al analizar", ""},
                 {"🔑", "Entitlements", "Capacidades y sandbox", "claves detectables", ""}
-        }, new View.OnClickListener[]{abrirIpa, abrirIpa, abrirIpa, abrirIpa, abrirIpa, abrirIpa}));
+        }, null));
 
         LinearLayout filas = Ui.col(c);
         filas.addView(filaSemaforo(c, Tema.tenue, "Provisioning",
-                "embedded.mobileprovision si consta en el IPA", "al analizar ›", abrirIpa));
+                "embedded.mobileprovision si consta en el IPA", "al analizar", null));
         filas.addView(filaSemaforo(c, Tema.aviso, "DEB / Tweak",
                 "Paquetes .deb de jailbreak", "no comprobable", null));
         TextView proxDeb = Omega.proximamente(c);
@@ -3199,7 +3143,7 @@ public class Auditoria {
         filas.addView(filaSemaforo(c, Tema.tenue, "Almacenamiento",
                 "Caché y datos de un iPhone", "no comprobable", null));
         filas.addView(filaSemaforo(c, Tema.tenue, "Red",
-                "Dominios y permisos del IPA (ATS en Info.plist)", "al analizar ›", abrirIpa));
+                "Dominios y permisos del IPA (ATS en Info.plist)", "al analizar", null));
         root.addView(Ui.tarjeta(c, filas));
 
         LinearLayout filaDos = Ui.row(c);
@@ -3565,8 +3509,8 @@ public class Auditoria {
                 }
             }
         };
-        String[] filtrosIos = {"▦ Todos", "🔓 Jailbreak", "⬢ Firmware", "🧰 Herramientas", "→ Más"};
-        final String[] clavesIos = {"", "jailbreak", "firmware", "herramientas", ""};
+        String[] filtrosIos = {"▦ Todos", "🔓 Jailbreak", "⬢ Firmware", "🧰 Herramientas"};
+        final String[] clavesIos = {"", "jailbreak", "firmware", "herramientas"};
         View.OnClickListener[] listenersIos = new View.OnClickListener[filtrosIos.length];
         for (int i = 0; i < filtrosIos.length; i++) {
             final String clave = clavesIos[i];
@@ -3695,8 +3639,7 @@ public class Auditoria {
         identificacion.addView(puertos);
         identificacion.addView(auth);
         LinearLayout filaBotonesId = Ui.row(c);
-        filaBotonesId.addView(botonFila(c, "▶ Iniciar auditoría", escanearListener));
-        filaBotonesId.addView(botonFila(c, "↻ Re-escanear", escanearListener));
+        filaBotonesId.addView(botonFila(c, "▶ Iniciar / re-escanear", escanearListener));
         identificacion.addView(filaBotonesId);
         identificacion.addView(boton(c, "Resolver host (DNS)", new View.OnClickListener() {
             public void onClick(View v) {
@@ -3715,15 +3658,7 @@ public class Auditoria {
         // Dispositivos / red local real de este equipo
         final TextView local = resultado(c, "Leyendo interfaces y rutas…");
         LinearLayout dispositivos = Ui.col(c);
-        dispositivos.addView(Omega.seccion(c, "Dispositivos", "Actualizar ›",
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        local.setText("Leyendo interfaces y rutas…");
-                        enHilo(new Runnable() {
-                            public void run() { ponerTexto(local, textoRedLocal(c)); }
-                        });
-                    }
-                }));
+        dispositivos.addView(Omega.seccion(c, "Dispositivos", "Interfaces reales", null));
         dispositivos.addView(Ui.tv(c, "Red local de este dispositivo (interfaces, rutas, DNS y puerta de enlace reales). "
                 + "No se inventan dispositivos de la LAN: descubrirlos exige escaneo autorizado del rango.",
                 12, Tema.tenue, false));
@@ -4229,7 +4164,7 @@ public class Auditoria {
         LinearLayout modulosCol = Ui.col(c);
         modulosCol.addView(filaSemaforo(c, Omega.CIAN, "1. Identificación del sitio",
                 "Tecnologías y huella solo si las cabeceras las declaran; certificado TLS si es HTTPS",
-                "en el informe ›", enviarListener));
+                "en el informe", null));
         modulosCol.addView(filaSemaforo(c, Tema.aviso, "2. Autenticación, sesiones y acceso",
                 "Login · JWT · control de acceso", "Revisar", null));
         TextView prox2 = Omega.proximamente(c);
@@ -4258,13 +4193,11 @@ public class Auditoria {
         LinearLayout cabSeg = Ui.tarjeta(c,
                 Ui.tv(c, "5. Cabeceras de seguridad", 15, Tema.texto, true),
                 Ui.tv(c, "CSP, X-Frame-Options, HSTS, X-Content-Type-Options, Referrer/Permissions-Policy y anti-framing: presentes o AUSENTES en el informe real.",
-                        12, Tema.tenue, false),
-                boton(c, "Comprobar ahora", enviarListener));
+                        12, Tema.tenue, false));
         LinearLayout tls = Ui.tarjeta(c,
                 Ui.tv(c, "🔒 TLS", 15, Tema.texto, true),
                 Ui.tv(c, "Cifrado, titular, emisor, validez y días hasta caducar si la URL es HTTPS. Sin petición: no comprobable.",
-                        12, Tema.tenue, false),
-                boton(c, "Comprobar ahora", enviarListener));
+                        12, Tema.tenue, false));
         LinearLayout.LayoutParams lpC = Ui.lp(0, WRAP);
         lpC.weight = 1f;
         lpC.setMargins(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
@@ -4589,19 +4522,13 @@ public class Auditoria {
         };
 
         if (windows) {
-            root.addView(chipsFiltro(c, new String[]{"🪟 EXE", "MSI", "DLL"},
-                    new View.OnClickListener[]{elegirListener,
+            root.addView(chipsFiltro(c, new String[]{"MSI"},
+                    new View.OnClickListener[]{
                             accionProximamente(c, "MSI",
-                                    "El análisis de instaladores MSI (tablas internas) aún no está conectado; EXE/DLL sí, por cabecera PE."),
-                            elegirListener}));
+                                    "El análisis de instaladores MSI (tablas internas) aún no está conectado; EXE/DLL sí, por cabecera PE.")}));
             TextView proxMsi = Omega.proximamente(c);
             proxMsi.setGravity(Gravity.START);
             root.addView(proxMsi);
-        }
-        if (codigo) {
-            root.addView(chipsFiltro(c,
-                    new String[]{"Hallazgos", "👁 Secretos", "⬢ Dependencias", "⚙ Configuración"},
-                    new View.OnClickListener[]{elegirListener, elegirListener, elegirListener, elegirListener}));
         }
 
         // Identificación del objetivo/archivo (real o no identificado)
@@ -4650,18 +4577,18 @@ public class Auditoria {
                     {"🔑", "Permisos", "SUID, world-writable, root sin clave", "parcial en texto", "prox"},
                     {"🔒", "Configuración SSH", "PermitRootLogin, PasswordAuthentication…", "si eliges sshd_config", ""},
                     {"📄", "Evidencia", "Informe copiable con SHA-256", "abajo", ""}
-            }, new View.OnClickListener[]{elegirListener, elegirListener,
+            }, new View.OnClickListener[]{null, null,
                     accionProximamente(c, "Servicios", "Falta conexión autorizada a un sistema Linux (SSH/agente) para listar servicios reales."),
                     new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Red"); } },
                     accionProximamente(c, "Paquetes", "Falta conexión autorizada a un sistema Linux para consultar su gestor de paquetes."),
-                    elegirListener, elegirListener, elegirListener}));
+                    null, null, null}));
         } else if (windows) {
             root.addView(estadisticas(c, new String[][]{
                     {"—", "Importaciones: al analizar"},
                     {"—", "Cadenas/DLL: al analizar"},
                     {"—", "CVE: GLOBAL CVE"},
                     {"—", "Sandbox: no ejecutado"}}));
-            root.addView(Omega.seccion(c, "Análisis estático", "Ver todo ›", elegirListener));
+            root.addView(Omega.seccion(c, "Análisis estático", "6 chequeos", null));
             root.addView(modulos(c, 3, new String[][]{
                     {"🛡", "Firma digital", "Tabla de firma PE si consta", "al analizar", ""},
                     {"👆", "SHA-256", "Hash real, copiable en el informe", "al analizar", ""},
@@ -4669,9 +4596,9 @@ public class Auditoria {
                     {"🔗", "Cadenas", "URL y rutas detectadas", "al analizar", ""},
                     {"⚗", "Sandbox", "Comportamiento dinámico", "no ejecutado", "prox"},
                     {"📄", "Evidencia", "Informe, hash y artefactos", "abajo", ""}
-            }, new View.OnClickListener[]{elegirListener, elegirListener, elegirListener, elegirListener,
+            }, new View.OnClickListener[]{null, null, null, null,
                     accionProximamente(c, "Sandbox", "Falta sandbox aislado para ejecutar el binario sin riesgo; aquí nunca se ejecuta."),
-                    elegirListener}));
+                    null}));
         } else if (codigo) {
             int[] n = contarSeveridades(hallazgosGuardados());
             root.addView(estadisticas(c, new String[][]{
@@ -4684,9 +4611,9 @@ public class Auditoria {
                     {"🔑", "Secretos enmascarados", "Claves API expuestas, nunca el valor", "al analizar", ""},
                     {"⬢", "Dependencias CVE", "Dependencias detectadas en manifiestos", "GLOBAL CVE", ""},
                     {"⚙", "Configuración insegura", "CORS abierto y patrones de riesgo", "al analizar", ""}
-            }, new View.OnClickListener[]{elegirListener, elegirListener,
+            }, new View.OnClickListener[]{null, null,
                     new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
-                    elegirListener}));
+                    null}));
             LinearLayout correccion = Ui.col(c);
             correccion.addView(Ui.tv(c, "✦ Corrección", 15, Tema.texto, true));
             correccion.addView(Ui.tv(c, "Cada hallazgo lleva corrección recomendada. Aplicarla en tu repositorio es manual.", 13, Tema.tenue, false));
@@ -4694,7 +4621,6 @@ public class Auditoria {
             filaCorr.addView(botonFilaProximamente(c, "🔧 Aplicar corrección",
                     accionProximamente(c, "Aplicar corrección",
                             "Falta acceso autorizado a tu repositorio para editar archivos; no se modifica nada.")));
-            filaCorr.addView(botonFila(c, "Ver archivo / informe", elegirListener));
             correccion.addView(filaCorr);
             root.addView(Ui.tarjeta(c, correccion));
         } else if (nube) {
@@ -4712,10 +4638,7 @@ public class Auditoria {
             proxCont.setGravity(Gravity.START);
             contenedores.addView(proxCont);
             root.addView(Ui.tarjeta(c, contenedores));
-            root.addView(Omega.seccion(c, "Dispositivos IoT", "Ver todos ›",
-                    new View.OnClickListener() {
-                        public void onClick(View v) { abrirSeccion(a, "Red"); }
-                    }));
+            root.addView(Omega.seccion(c, "Dispositivos IoT", null, null));
             root.addView(modulos(c, 3, new String[][]{
                     {"📷", "Cámara IP", "Marca/modelo/firmware solo con evidencia", "no identificada", "prox"},
                     {"🌡", "Sensor", "Marca/modelo/firmware solo con evidencia", "no identificado", "prox"},
@@ -4726,9 +4649,9 @@ public class Auditoria {
             }, new View.OnClickListener[]{
                     accionProximamente(c, "Cámara IP", "Falta identificación real del dispositivo en tu red (escaneo autorizado y banner); no se inventa marca ni modelo."),
                     accionProximamente(c, "Sensor", "Falta identificación real del dispositivo en tu red; no se inventa marca ni modelo."),
-                    elegirListener,
+                    null,
                     new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Red"); } },
-                    elegirListener, elegirListener}));
+                    null, null}));
             LinearLayout config = Ui.col(c);
             config.addView(Ui.tv(c, "⚙ Configuración (del archivo elegido)", 15, Tema.texto, true));
             config.addView(filaDato(c, "Acceso remoto", "se busca en el archivo; sin archivo: no comprobable"));
@@ -4750,32 +4673,17 @@ public class Auditoria {
         root.addView(Omega.seccion(c, "EVIDENCIA", "SHA-256 en el informe", null));
         root.addView(Ui.tarjeta(c, salida));
         LinearLayout filaExportar = Ui.row(c);
-        filaExportar.addView(botonFila(c, nube ? "✦ Generar informe con FreeLLMAPI" : "⬇ Exportar evidencia",
+        filaExportar.addView(botonFila(c, nube ? "✦ Generar informe con FreeLLMAPI" : "⬇ Exportar evidencia (copiar)",
                 new View.OnClickListener() {
                     public void onClick(View v) {
                         copiar(c, salida.getText() == null ? "" : salida.getText().toString());
                         if (nube) a.irA("chat");
                     }
                 }));
-        if (windows) {
-            filaExportar.addView(botonFilaProximamente(c, "⚗ Sandbox completo",
-                    accionProximamente(c, "Sandbox completo",
-                            "Falta sandbox aislado; el binario no se ejecuta en este dispositivo.")));
-        } else if (nube) {
+        if (nube) {
             filaExportar.addView(botonFilaProximamente(c, "⬇ Exportar PDF",
                     accionProximamente(c, "Exportar PDF",
                             "Falta generador PDF en la app; el informe sí se puede copiar/compartir como texto.")));
-            filaExportar.addView(botonFila(c, "Compartir (copiar)", new View.OnClickListener() {
-                public void onClick(View v) {
-                    copiar(c, salida.getText() == null ? "" : salida.getText().toString());
-                }
-            }));
-        } else {
-            filaExportar.addView(botonFila(c, "Copiar informe", new View.OnClickListener() {
-                public void onClick(View v) {
-                    copiar(c, salida.getText() == null ? "" : salida.getText().toString());
-                }
-            }));
         }
         root.addView(filaExportar);
         if (linux) {
@@ -5410,15 +5318,11 @@ public class Auditoria {
                 accionProximamente(c, "Inspeccionar", "Falta cliente ADB dentro de la app y autorización del otro aparato."),
                 accionProximamente(c, "Modificar", "Falta cliente ADB y autorización; no se modifica ningún ajuste."),
                 accionProximamente(c, "Shell ADB", "Falta cliente ADB; la terminal local sí está en Auditoría → Terminal.")}));
-        cabeceraCol.addView(tarjetaTextoProximamente(c, "Shell sin root",
-                "Comandos ADB autorizados sin necesidad de root: aún no conectado. Entorno aislado y seguro cuando exista cliente ADB."));
         cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "IA", "Asistente inteligente FreeLLMAPI", MotorService.estado, ""},
-                {">_", "Terminal", "Consola local (no ADB remoto)", "$ local", ""},
-                {"📚", "Manual Terminal", "Comandos y referencia completa", "en Terminal", ""}
+                {">_", "Terminal", "Consola local (no ADB remoto)", "$ local", ""}
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         root.addView(Ui.scroll(c, cabeceraCol),
                 new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
@@ -5494,11 +5398,9 @@ public class Auditoria {
                         {"PARCHE DE SEGURIDAD", "no comprobable"}}));
         cabeceraCol.addView(Omega.seccion(c, "HERRAMIENTAS DE IA", null, null));
         cabeceraCol.addView(modulos(c, 3, new String[][]{
-                {"🧠", "IA Terminal", "Asistente inteligente en terminal", "", ""},
                 {"📖", "IA Manual", "Guía guiada con IA", "", ""},
                 {">_", "Terminal", "Comandos ADB y shell (local)", "", ""}
         }, new View.OnClickListener[]{
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } },
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         root.addView(Ui.scroll(c, cabeceraCol),
@@ -5532,7 +5434,7 @@ public class Auditoria {
                 "El dispositivo conectado y este equipo son míos o tengo autorización expresa.");
         cabeceraCol.addView(auth);
         final TextView salida = resultado(c, "");
-        cabeceraCol.addView(botonProximamente(c, "◎  TODO AUDITAR", new View.OnClickListener() {
+        cabeceraCol.addView(botonProximamente(c, "◎  Auditar este dispositivo", new View.OnClickListener() {
             public void onClick(View v) {
                 if (!exigirAutorizacion(c, auth)) return;
                 salida.setText("Auditando este dispositivo…");
@@ -5580,10 +5482,7 @@ public class Auditoria {
             if (primero.getDeviceClass() == 3) hayHid = true;
             if (primero.getDeviceClass() == 2 || primero.getDeviceClass() == 10) hayRed = true;
         }
-        cabeceraCol.addView(Omega.seccion(c, "INFORMACIÓN USB", "VER DETALLES ›",
-                new View.OnClickListener() {
-                    public void onClick(View v) { abrirSeccion(a, "Conexión USB universal"); }
-                }));
+        cabeceraCol.addView(Omega.seccion(c, "INFORMACIÓN USB", "Descriptor real", null));
         cabeceraCol.addView(tarjetaDatos(c, "Descriptor", "Datos reales de UsbManager",
                 primero == null ? "sin dispositivo" : "leído", primero != null, new String[][]{
                         {"VID", vid},
@@ -5602,17 +5501,11 @@ public class Auditoria {
                 {"📷", "Cámara", "UVC · Vídeo", hayCamara ? "✓ Detectada" : "— No detectada", ""},
                 {"🖱", "HID", "Teclado · Ratón", hayHid ? "⚠ Revisar" : "— No detectado", ""},
                 {"🌐", "Red", "Ethernet · RNDIS", hayRed ? "✓ Detectada" : "— No detectada", ""}
-        }, new View.OnClickListener[]{
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Conexión USB universal"); } },
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Conexión USB universal"); } },
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Conexión USB universal"); } },
-                new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Red"); } }}));
+        }, null));
         LinearLayout desconocido = Ui.col(c);
         desconocido.addView(filaSemaforo(c, Tema.aviso, "? Aparato desconocido",
                 "Identificación y análisis de firmas: descriptores reales abajo; firma del firmware no comprobable",
-                "ANALIZAR ›", new View.OnClickListener() {
-                    public void onClick(View v) { abrirSeccion(a, "Conexión USB universal"); }
-                }));
+                "abajo", null));
         cabeceraCol.addView(Ui.tarjeta(c, desconocido));
         cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "Búsqueda profunda IA", "Firmware, descriptores y comportamiento con LLM", "", ""},
