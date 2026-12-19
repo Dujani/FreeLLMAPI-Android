@@ -1,0 +1,41 @@
+{
+  "omega": "300 Modo A Visual Only + menus/funciones faltantes",
+  "referencias": 39,
+  "motores": [
+    {
+      "nombre": "Android Views/Canvas nativo (Omega.java)",
+      "modalidad": "SYSTEM_PROVIDED",
+      "licencia": "Android SDK",
+      "verificacion": "codigo en APK"
+    },
+    {
+      "nombre": "Node.js 24 ARM64 + servidor FreeLLMAPI",
+      "modalidad": "EMBEDDED/BUNDLED",
+      "licencia": "MIT",
+      "verificacion": "libnode_exec.so + assets/server.mjs en APK"
+    },
+    {
+      "nombre": "SceneView/Filament",
+      "modalidad": "NOT_BUNDLED",
+      "motivo": "sin escena 3D necesaria en las 38 referencias; no se declara integrado"
+    },
+    {
+      "nombre": "Haze/AGSL",
+      "modalidad": "NOT_BUNDLED",
+      "motivo": "cristal/resplandor con Canvas/GradientDrawable nativo suficiente"
+    },
+    {
+      "nombre": "OpenCV/SSIM/PSNR/OCR",
+      "modalidad": "DEVELOPMENT_ONLY",
+      "motivo": "validacion visual fuera de la APK"
+    },
+    {
+      "nombre": "Termux interno (bootstrap oficial + proot nativo + apt/pkg + api/styling/boot/tasker/float/widget propios)",
+      "modalidad": "DESCARGA_VERIFICADA + EMBEDDED jniLibs",
+      "licencia": "GPLv3",
+      "verificacion": "termux-manifest.json; prefijo simulado con proot: bash/apt/install OK; pendiente sonda en APK instalada"
+    }
+  ],
+  "pendientes_auditoria": "botones sin capacidad real quedan presentes/pulsables con estado honesto PENDIENTE DE AUDITORIA/FUNCION, sin exito fingido",
+  "referencia_32b": "omega300/ref/32b-Terminal-Termux.webp fusionada con 32-Terminal; captura render/capturas/32b-Terminal-Termux.png SSIM 0.3368 PSNR 11.90"
+}

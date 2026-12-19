@@ -1,0 +1,35 @@
+FreeLLMAPI Android v1.3.0 Alfa - Avisos de licencias
+
+Propio: codigo Android, interfaz, diseno y funciones propias.
+  Copyright (c) 2026 Dujani. Todos los derechos reservados. LICENSE-DUJANI.txt
+
+Terceros (conservan sus licencias; no se reclaman derechos sobre ellos):
+- Servidor FreeLLMAPI original: MIT, Copyright (c) 2026 Tashfeen Ahmed.
+  App Android derivada/adaptada, no fork de GitHub. MIT-FreeLLMAPI.txt
+  https://github.com/tashfeenahmed/freellmapi
+- Node.js 24.24.0 ARM64: MIT y avisos de dependencias. MIT-Node.txt
+- OpenSSL: Apache License 2.0. Apache-2.0.txt
+- ICU 79.1: Unicode License. Unicode.txt
+- c-ares: MIT. MIT-c-ares.txt
+- SQLite: dominio publico. SQLite.txt
+- zlib: zlib License. zlib.txt
+- libc++: Apache 2.0 con excepcion LLVM. Apache-2.0-LLVM.txt
+- Certificados CA: Mozilla Public License 2.0 (datos). MPL-2.0.txt
+- proot 5.1.107.105: GPLv3. GPL-3.0.txt
+  Fuente: https://github.com/termux/termux-packages
+- libtalloc 2.5.0: LGPLv3+. LGPL-3.0.txt
+- libandroid-shmem 0.7: Apache License 2.0. Apache-2.0.txt
+- Bootstrap/paquetes Termux (descarga bajo demanda verificada):
+  conjunto GPLv3; cada paquete conserva su licencia.
+  Fuente: https://github.com/termux/termux-packages
+- Termux y complementos originales (termux-app, termux-api, termux-styling,
+  termux-boot, termux-tasker, termux-float, termux-widget): GPL-3.0;
+  termux-app contiene codigo Terminal Emulator for Android bajo Apache 2.0.
+  Los modulos internos de esta app son implementaciones propias.
+  Fuente: https://github.com/termux/termux-app
+
+Obligaciones GPL/LGPL: al distribuir binarios GPL/LGPL debe acompanarse el
+texto de licencia y ofrecerse el codigo fuente correspondiente. Los enlaces
+anteriores llevan a los repositorios oficiales. Si se publica la APK fuera de
+uso personal, conviene publicar tambien el codigo fuente correspondiente de
+esos componentes tal como se compilaron.

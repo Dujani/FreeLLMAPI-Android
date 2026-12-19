@@ -1,0 +1,165 @@
+/*
+ * FreeLLMAPI Android
+ * Copyright (c) 2026 Dujani. Todos los derechos reservados.
+ * Ver LICENSE: sin uso, copia, modificación ni distribución sin permiso
+ * previo y por escrito. Los componentes de terceros conservan sus licencias.
+ */
+package com.dujani.freellmapi;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class Ui {
+    public static int dp(Context c, float v) {
+        return Math.round(v * c.getResources().getDisplayMetrics().density * Tema.densidad);
+    }
+
+    public static LinearLayout.LayoutParams lp(int w, int h) {
+        return new LinearLayout.LayoutParams(w, h);
+    }
+
+    public static TextView tv(Context c, String texto, float sp, int color, boolean negrita) {
+        TextView t = new TextView(c);
+        t.setText(texto);
+        t.setTextSize(sp * Tema.escalaTexto);
+        t.setTextColor(color);
+        if (negrita) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setLineSpacing(0, 1.08f);
+        return t;
+    }
+
+    public static Button btn(Context c, String texto, View.OnClickListener l) {
+        return btn(c, texto, true, l);
+    }
+
+    public static Button btn(Context c, String texto, boolean primario, View.OnClickListener l) {
+        Button b = new Button(c);
+        b.setText(texto);
+        b.setAllCaps(false);
+        b.setTextSize(14 * Tema.escalaTexto);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(primario ? Tema.sobreAcento : Tema.texto);
+        b.setBackground(Tema.boton(primario));
+        b.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
+        b.setMinHeight(dp(c, 44));
+        if (l != null) b.setOnClickListener(l);
+        LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+        b.setLayoutParams(p);
+        return b;
+    }
+
+    /** Botón pendiente: nombre del botón y, DEBAJO, leyenda roja PRÓXIMAMENTE. Sigue pulsable. */
+    public static View btnProximamente(Context c, String texto, boolean primario, View.OnClickListener l) {
+        LinearLayout col = col(c);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.addView(btn(c, texto, primario, l));
+        col.addView(Omega.proximamente(c));
+        return col;
+    }
+
+    public static LinearLayout col(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    public static LinearLayout row(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    public static LinearLayout tarjeta(Context c, View... hijos) {
+        LinearLayout l = col(c);
+        l.setBackground(Tema.tarjeta());
+        int pad = dp(c, 13);
+        l.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
+        l.setLayoutParams(p);
+        for (View h : hijos) if (h != null) l.addView(h);
+        return l;
+    }
+
+    public static ScrollView scroll(Context c, View v) {
+        ScrollView s = new ScrollView(c);
+        // Fondo casi opaco: sin capas fantasma/encimadas al desplazar sobre el
+        // fondo futurista; todo el contenido queda dentro de la aplicación.
+        s.setBackgroundColor(android.graphics.Color.argb(238, 3, 6, 16));
+        s.setFillViewport(false);
+        s.setClipToPadding(true);
+        s.setPadding(0, 0, 0, dp(c, 110));
+        s.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        s.addView(v, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return s;
+    }
+
+    public static EditText input(Context c, String hint, boolean password) {
+        EditText e = new EditText(c);
+        e.setHint(hint);
+        e.setHintTextColor(Tema.tenue);
+        e.setTextColor(Tema.texto);
+        e.setTextSize(15 * Tema.escalaTexto);
+        e.setBackground(Tema.campo());
+        int pad = dp(c, 12);
+        e.setPadding(pad, pad, pad, pad);
+        e.setSingleLine(!hint.contains("\n"));
+        if (password) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(c, 3), dp(c, 4), dp(c, 3), dp(c, 4));
+        e.setLayoutParams(p);
+        return e;
+    }
+
+    public static CheckBox check(Context c, String texto, boolean marcado) {
+        CheckBox cb = new CheckBox(c);
+        cb.setText(texto);
+        cb.setTextColor(Tema.texto);
+        cb.setTextSize(12.5f * Tema.escalaTexto);
+        cb.setChecked(marcado);
+        return cb;
+    }
+
+    public static View espacio(Context c, int altoDp) {
+        View v = new View(c);
+        v.setLayoutParams(lp(1, dp(c, altoDp)));
+        return v;
+    }
+
+    public static void toast(Context c, String m) {
+        Toast.makeText(c, m, Toast.LENGTH_LONG).show();
+    }
+
+    public static TextView titulo(Context c, String texto) {
+        TextView t = tv(c, texto, 23, Tema.texto, true);
+        t.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 2));
+        return t;
+    }
+
+    public static TextView subtitulo(Context c, String texto) {
+        TextView t = tv(c, texto, 13, Tema.tenue, false);
+        t.setPadding(dp(c, 14), 0, dp(c, 14), dp(c, 8));
+        return t;
+    }
+
+    public static View filaBotones(Context c, View... botones) {
+        LinearLayout r = row(c);
+        r.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        for (View b : botones) if (b != null) r.addView(b);
+        return r;
+    }
+}

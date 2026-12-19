@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="termux_widget_descripcion">Terminal Termux interno de FreeLLMAPI: estado, terminal y nueva sesión</string>
+</resources>

@@ -1,0 +1,31 @@
+FreeLLMAPI Android
+Copyright (c) 2026 Dujani
+
+Todos los derechos reservados.
+
+Este software y su código fuente propio —código Android, interfaz, diseño,
+organización y funciones propias de FreeLLMAPI Android— son propiedad de
+Dujani. No se concede ninguna licencia de uso, copia, modificación,
+distribución ni redistribución, total o parcial, sin el permiso previo y por
+escrito de su autor.
+
+Queda prohibido, sin dicho permiso escrito:
+
+- Usar este software o su código fuente propio con fines comerciales o no
+  comerciales.
+- Copiarlo, modificarlo o crear obras derivadas.
+- Redistribuirlo, publicarlo o sublicenciarlo, en su forma original o
+  modificada.
+
+Los componentes de terceros incluidos o utilizados por este proyecto
+conservan sus propias licencias, que se aplican a esos componentes y no
+conceden derecho alguno sobre el resto del software. En particular, el
+servidor FreeLLMAPI original se usa bajo licencia MIT y los componentes
+Termux/proot bajo GPLv3/LGPLv3+ según se detalla en Ajustes > Acerca de la
+aplicación > Licencias y en assets/licenses/NOTICES.txt. No se reclaman
+derechos reservados sobre código de terceros.
+
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO,
+EXPRESA O IMPLÍCITA, INCLUIDAS LAS GARANTÍAS DE COMERCIABILIDAD E
+IDONEIDAD PARA UN FIN DETERMINADO. EN NINGÚN CASO EL AUTOR SERÁ
+RESPONSABLE DE DAÑOS O RECLAMACIONES DERIVADOS DEL USO DEL SOFTWARE.

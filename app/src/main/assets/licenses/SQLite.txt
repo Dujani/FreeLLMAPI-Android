@@ -1,0 +1,7 @@
+SQLite - Dominio público
+
+Los autores de SQLite han dedicado el código a dominio público. Cualquiera es
+libre de copiarlo, modificarlo, publicarlo, usarlo, compilarlo, venderlo o
+distribuirlo, con fines comerciales o no, y por cualquier medio.
+
+Texto oficial: https://sqlite.org/copyright.html

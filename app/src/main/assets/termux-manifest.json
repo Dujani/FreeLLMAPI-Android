@@ -1,0 +1,24 @@
+{
+  "termux_interno": "Termux completo dentro de FreeLLMAPI (com.dujani.freellmapi), sin apps extras",
+  "referencia_diseno": "omega300/ref/32b-Terminal-Termux.webp fusionada con 32-Terminal.webp",
+  "componentes": [
+    {"nombre":"bootstrap aarch64 termux-packages","version":"bootstrap-2026.12.13-r1+apt.android-7","url":"https://github.com/termux/termux-packages/releases/download/bootstrap-2026.12.13-r1%2Bapt.android-7/bootstrap-aarch64.zip","bytes":33134919,"sha256":"0a8e54d74183e906585d81e00fb12366b0ded42deb1ff19d43ca3250cb5d1639","licencia":"GPLv3 (conjunto; cada paquete la suya)","modalidad":"DESCARGA_BAJO_DEMANDA_VERIFICADA o asset bootstrap-aarch64.zip incluido","verificacion":"descargado y ejecutado en prefijo simulado con proot en el Termux de Dujani: bash 5.3.20, apt update, apt install hello tree OK"},
+    {"nombre":"proot","version":"5.1.107.105","url":"https://packages-cf.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.105_aarch64.deb","bytes":116476,"sha256_deb":"da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439","licencia":"GPLv3","modalidad":"EMBEDDED jniLibs/arm64-v8a/libproot.so + libproot-loader.so (termux/preparar-proot.sh)","verificacion":"bind de prefijo simulado a /data/data/com.termux/files/usr con shebang y postinst OK"},
+    {"nombre":"libtalloc","version":"2.5.0","licencia":"LGPLv3+","modalidad":"EMBEDDED jniLibs libtalloc.so (DT_NEEDED parcheado)","verificacion":"sha256 deb 556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7"},
+    {"nombre":"libandroid-shmem","version":"0.7","licencia":"Apache-2.0 (termux)","modalidad":"EMBEDDED jniLibs libandroid-shmem.so","verificacion":"sha256 deb 0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6"},
+    {"nombre":"apt/pkg + catálogo termux-packages main","modalidad":"REAL con proot (prefijo enlazado)","repos_opcionales":"x11 (suite x11, comp. main) y root (suite root, comp. stable), verificados por InRelease","verificacion":"apt update/search/install en prefijo simulado"},
+    {"nombre":"termux-api interno","modalidad":"CÓDIGO_PROPIO TermuxApi.java + scripts termux-* en $PREFIX/bin","comandos":"toast, clipboard-get/set, vibrate, battery-status, notification, open-url, share, info, wifi-connectioninfo, torch, wake-lock/unlock","proximamente":"sms, llamada, ubicación, cámara, micrófono, contactos, sensor, usb, huella, IR, media-player, dialog (permisos sensibles o sin equivalente verificado)"},
+    {"nombre":"termux-styling interno","modalidad":"CÓDIGO_PROPIO TermuxEstilo.java (8 esquemas, fuente, tamaño, teclas extra, ~/.termux/colors.properties)"},
+    {"nombre":"termux-boot interno","modalidad":"CÓDIGO_PROPIO TermuxBootReceiver + TermuxSesionService (~/.termux/boot/*)"},
+    {"nombre":"termux-tasker interno","modalidad":"CÓDIGO_PROPIO plugin Locale + permiso com.dujani.freellmapi.permission.RUN_COMMAND"},
+    {"nombre":"termux-float interno","modalidad":"CÓDIGO_PROPIO TermuxFloatService (overlay con permiso del usuario)"},
+    {"nombre":"termux-widget interno","modalidad":"CÓDIGO_PROPIO TermuxWidgetProvider + res/layout/termux_widget.xml"},
+    {"nombre":"proot-distro (Kali/Debian/Parrot…)","modalidad":"PRÓXIMAMENTE","motivo":"rootfs y login no verificados dentro de FreeLLMAPI; no se finge"}
+  ],
+  "limites": [
+    "targetSdk 36 + W^X/SELinux: execve sobre datos escribibles bloqueado; la vía principal es proot nativo en jniLibs con su loader. Sin probar aún en la APK instalada en el dispositivo: la sonda en tiempo real (Diagnóstico) dice qué estrategia pasó.",
+    "Sin PTY: vim/htop/top interactivos limitados; comandos, apt/pkg y scripts reales.",
+    "Sin proot: bash vía linker64/directo si la sonda lo permite; apt/pkg PRÓXIMAMENTE, no fingidos."
+  ],
+  "captura_32b": "omega300/render/render.sh genera capturas/32b-Terminal-Termux.png (Robolectric, sin teléfono) y metricas.py la compara con ref/32b-Terminal-Termux.webp: SSIM 0.3368, PSNR 11.90 (aproximado, no 1:1)"
+}
