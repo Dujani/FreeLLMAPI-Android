@@ -792,7 +792,7 @@ public final class TermuxInterno {
             if (!instalado(ctx)) return;
             File confDir = new File(prefix(ctx), "etc/apt/apt.conf.d");
             confDir.mkdirs();
-            String conf = "// FreeLLMAPI v1.3.3: apt dentro de com.dujani.freellmapi\n"
+            String conf = "// FreeLLMAPI v1.3.4: apt dentro de com.dujani.freellmapi\n"
                     + "Dir::Bin::Methods \"" + GUEST_PREFIX + "/lib/apt/methods\";\n"
                     + "Dir::Bin::dpkg \"" + GUEST_PREFIX + "/bin/dpkg\";\n"
                     + "Dir::Etc \"" + GUEST_PREFIX + "/etc/apt\";\n"

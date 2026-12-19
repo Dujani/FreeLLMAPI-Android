@@ -54,13 +54,4 @@ cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
 ls -lh capturas-adb
 
-# 040-213 una por una, en orden: auditar, capturar, cerrar, siguiente.
-for n in $(seq 40 213); do
-  adb shell am force-stop com.dujani.freellmapi
-  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "pantalla:$n" > /dev/null
-  sleep 2
-  printf -v nn "%03d" "$n"
-  adb exec-out screencap -p > "capturas-adb/$nn.png"
-  echo "capturada $nn (pantalla:$n)"
-done
 ls capturas-adb | wc -l

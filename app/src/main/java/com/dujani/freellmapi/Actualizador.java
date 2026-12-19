@@ -194,7 +194,7 @@ public final class Actualizador {
     private static final Pattern PAT_VERSION =
             Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
 
-    /** Extrae "1.3.0" de v1.3.0, v1.3.0-Alfa o «FreeLLMAPI v1.3.3 Alfa.apk». */
+    /** Extrae "1.3.0" de v1.3.0, v1.3.0-Alfa o «FreeLLMAPI v1.3.4 Alfa.apk». */
     public static String extraerVersion(String texto) {
         if (texto == null) return "";
         Matcher m = PAT_VERSION.matcher(texto);
