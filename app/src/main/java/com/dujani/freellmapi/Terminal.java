@@ -187,11 +187,9 @@ public final class Terminal {
         raiz.setPadding(Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 12), Ui.dp(e.ctx, 24));
 
         raiz.addView(cabecera(e));
-        raiz.addView(TermuxInterno.crearCabecera(e.ctx));
-
+        View cabeceraTermux = TermuxInterno.crearCabecera(e.ctx);
         TextView aviso = Ui.tv(e.ctx, "⚠ " + accesoResumen(e), 12, C_AVISO, false);
-        raiz.addView(Ui.tarjeta(e.ctx, aviso));
-        raiz.addView(Ui.espacio(e.ctx, 4));
+        View tarjetaAviso = Ui.tarjeta(e.ctx, aviso);
 
         // ---------- Una sola Terminal (fusión 32 + 32.5) ----------
         // Orden: 1 Distribución, 2 Complementos, 3 Modo, consola única con
@@ -208,6 +206,8 @@ public final class Terminal {
         e.zonaConsola = Ui.col(e.ctx);
         e.zonaConsola.addView(seccionTerminalCompartida(e));
         raiz.addView(e.zonaConsola);
+        raiz.addView(cabeceraTermux);
+        raiz.addView(tarjetaAviso);
         raiz.addView(seccionDistribucion(e));
         raiz.addView(TermuxInterno.crearComplementos(e.ctx,
                 () -> scrollA(e, e.zonaTermuxInterno)));

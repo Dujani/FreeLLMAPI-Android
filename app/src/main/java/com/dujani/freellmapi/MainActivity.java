@@ -478,7 +478,7 @@ public class MainActivity extends Activity {
 
         LinearLayout filaPanel = Ui.row(this);
         filaPanel.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), 0);
-        c.addView(estadosInicio());
+        View estadosInicioView = estadosInicio();
 
 
         // ---- Estadísticas (imagen Inicio futurista): datos reales ----
@@ -737,6 +737,7 @@ public class MainActivity extends Activity {
                 Ui.btn(this, "Probar /api/ping", false, v -> probarPing()),
                 Ui.btn(this, "Compartir endpoint", false, v -> compartirEndpoint())));
         c.addView(tarjetaCompacta(logs));
+        c.addView(estadosInicioView);
         // Conservado debajo del orden de la imagen: acceso, acceso rápido,
         // hero, tipo de servidor y familia/endpoints (sin perder funciones).
         c.addView(accesoInicio);
@@ -2756,12 +2757,19 @@ public class MainActivity extends Activity {
         previa.addView(imgPrevia);
         previa.addView(salida);
         final byte[][] imgBytes = imgBytesRef[0];
-        previa.addView(Ui.filaBotones(this,
-                Ui.btn(this, "⬇ Guardar", false, v -> guardarImagenPrevia(imgBytes[0], salida)),
-                Ui.btn(this, "Compartir", false, v -> compartirImagenPrevia(imgBytes[0], salida)),
-                Ui.btn(this, "Copiar prompt", false, v -> copiar(entrada.getText().toString())),
-                Ui.btn(this, "Regenerar", false, v -> ejecutarMultimedia(
-                        entrada.getText().toString(), salida, imgPrevia, imgBytes))));
+        LinearLayout filaPrevia1 = Ui.row(this);
+        Button bGuardar = Ui.btn(this, "⬇ Guardar", false, v -> guardarImagenPrevia(imgBytes[0], salida));
+        bGuardar.setLayoutParams(pesoTarjeta()); filaPrevia1.addView(bGuardar);
+        Button bCompartir = Ui.btn(this, "Compartir", false, v -> compartirImagenPrevia(imgBytes[0], salida));
+        bCompartir.setLayoutParams(pesoTarjeta()); filaPrevia1.addView(bCompartir);
+        previa.addView(filaPrevia1);
+        LinearLayout filaPrevia2 = Ui.row(this);
+        Button bCopiarPrompt = Ui.btn(this, "Copiar prompt", false, v -> copiar(entrada.getText().toString()));
+        bCopiarPrompt.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bCopiarPrompt);
+        Button bRegenerar = Ui.btn(this, "Regenerar", false, v -> ejecutarMultimedia(
+                entrada.getText().toString(), salida, imgPrevia, imgBytes));
+        bRegenerar.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bRegenerar);
+        previa.addView(filaPrevia2);
         c.addView(Ui.tarjeta(this, previa));
         c.addView(Omega.seccion(this, "Herramientas", herramientaMulti, null));
         c.addView(rejillaHerramientas);
