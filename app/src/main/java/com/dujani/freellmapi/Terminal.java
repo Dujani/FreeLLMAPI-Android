@@ -166,6 +166,10 @@ public final class Terminal {
         e.act = a;
         e.ctx = a.ctx();
         e.modo = normalizarModo(modoInicial);
+        // Diseño editable por modo de Terminal sobre el global/ruta.
+        Tema.cargar(e.ctx);
+        Diseno.aplicarApartado("terminal");
+        Diseno.aplicarApartado("terminal:" + e.modo);
         e.distroSel = Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux");
         e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
         e.supervisar = Prefs.getBool(Prefs.K_TERMINAL_SUPERVISAR, true);

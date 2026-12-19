@@ -45,7 +45,7 @@ public final class EditorDiseno {
         LinearLayout fila = null;
         int i = 0;
         for (String[] ap : MapeoForense.APARTADOS) {
-            if (!"ruta".equals(ap[2]) && !"global".equals(ap[0])) continue;
+            // Todos los apartados mapeados son ámbito editable.
             if (i % 3 == 0) {
                 fila = Ui.row(c);
                 tarjetaAmbito.addView(fila);
@@ -64,7 +64,34 @@ public final class EditorDiseno {
         }));
         tarjetaAmbito.addView(filaGlobal);
         tarjetaAmbito.addView(estado);
+        tarjetaAmbito.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Restablecer este ámbito", false, v -> {
+                    try {
+                        org.json.JSONObject raiz = Diseno.overrides();
+                        if ("global".equals(apartadoSel)) raiz.remove("global");
+                        else {
+                            org.json.JSONObject ap = raiz.optJSONObject("apartados");
+                            if (ap != null) ap.remove(apartadoSel);
+                        }
+                        Diseno.guardarOverrides(raiz);
+                        Ui.toast(c, "Ámbito " + apartadoSel + " restablecido");
+                        a.refrescar();
+                    } catch (Exception e) {
+                        Ui.toast(c, "No se pudo restablecer: " + e.getMessage());
+                    }
+                })));
         col.addView(Ui.tarjeta(c, tarjetaAmbito));
+
+        // Vista previa con los tokens vigentes del ámbito
+        LinearLayout previa = Ui.col(c);
+        previa.addView(Ui.tv(c, "Vista previa · " + apartadoSel, 16, Tema.texto, true));
+        previa.addView(Ui.tv(c, "Texto principal y texto secundario con la tipografía "
+                + "y densidad vigentes.", 13, Tema.tenue, false));
+        previa.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Botón primario", true, v -> Ui.toast(c, "Vista previa")),
+                Ui.btn(c, "Botón secundario", false, v -> Ui.toast(c, "Vista previa")),
+                Omega.chipEstado(c, "Estado", true)));
+        col.addView(Ui.tarjeta(c, previa));
 
         // Tokens editables
         for (String[] t : Diseno.TOKENS) {
@@ -117,6 +144,29 @@ public final class EditorDiseno {
                         a.refrescar();
                     } catch (Exception e) {
                         Ui.toast(c, "JSON no válido: " + e.getMessage());
+                    }
+                }),
+                Ui.btn(c, "Importar desde archivo", false, v -> a.pedirArchivo((uri, nombre) -> {
+                    try (java.io.InputStream in = c.getContentResolver().openInputStream(uri)) {
+                        String s = Red.leerTexto(in);
+                        int n = Diseno.importar(s);
+                        Ui.toast(c, "Diseño importado de " + nombre + ": " + n + " tokens");
+                        a.refrescar();
+                    } catch (Exception e) {
+                        Ui.toast(c, "No se pudo importar: " + e.getMessage());
+                    }
+                })),
+                Ui.btn(c, "Compartir diseño", false, v -> {
+                    try {
+                        android.content.Intent intent = new android.content.Intent(
+                                android.content.Intent.ACTION_SEND);
+                        intent.setType("application/json");
+                        intent.putExtra(android.content.Intent.EXTRA_TEXT,
+                                Diseno.exportar().toString(2));
+                        c.startActivity(android.content.Intent.createChooser(
+                                intent, "Compartir diseño FreeLLMAPI"));
+                    } catch (Exception e) {
+                        Ui.toast(c, "No se pudo compartir: " + e.getMessage());
                     }
                 }),
                 Ui.btn(c, "Restablecer todo", false, v -> {

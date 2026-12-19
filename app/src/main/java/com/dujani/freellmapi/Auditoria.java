@@ -314,6 +314,10 @@ public class Auditoria {
     }
 
     private static void abrirSeccion(MainActivity a, String seccion) {
+        // Diseño editable por módulo de Auditoría sobre el global/ruta.
+        Tema.cargar(a.ctx());
+        Diseno.aplicarApartado("auditoria");
+        Diseno.aplicarApartado("auditoria:" + seccion);
         if ("Android".equals(seccion)) {
             a.mostrar(envolver(a, seccion, vistaAndroid(a)), seccion);
         } else if ("Red".equals(seccion)) {

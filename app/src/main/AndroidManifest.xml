@@ -29,6 +29,8 @@
     <application
         android:allowBackup="false"
         android:label="FreeLLMAPI"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:extractNativeLibs="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
