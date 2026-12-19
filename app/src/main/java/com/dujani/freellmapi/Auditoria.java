@@ -491,7 +491,7 @@ public class Auditoria {
         } else if (!"Hallazgos".equals(titulo) && !"Plan".equals(titulo)
                 && !"Flujo".equals(titulo) && !"Terminal".equals(titulo)) {
             root.addView(Ui.tarjeta(c, Ui.tv(c,
-                    "GLOBAL CVE activo: OSV · NVD · CISA KEV · FIRST EPSS · GitHub Advisory · CIRCL · EUVD, con caché offline y semáforo por hallazgo en Hallazgos."));
+                    "GLOBAL CVE activo: OSV · NVD · CISA KEV · FIRST EPSS · GitHub Advisory · CIRCL · EUVD, con caché offline y semáforo por hallazgo en Hallazgos.", 13, Tema.tenue, false)));
         }
         root.addView(Ui.espacio(c, 8));
         if (conScroll) {
