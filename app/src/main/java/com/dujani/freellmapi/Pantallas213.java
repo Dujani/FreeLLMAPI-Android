@@ -178,6 +178,13 @@ public final class Pantallas213 {
         { "212", "Límites de agente", "agentes", "Estado|Permisos|Herramientas|Programar tarea|Límites|Logs|Revocar|Añadir agente|Documentación API" },
         { "213", "Plantillas de prompts", "chat", "Identificación|Alcance autorizado|Escanear|Puertos y servicios|Vulnerabilidades CVE|Hallazgos|Plan de auditoría|Informe|Exportar" },
     };
+    /** Imágenes sin pantalla propia previa (auditoría lista213): se agregan
+     *  como tarjeta en su menú; las demás ya existen en su menú y no se duplican. */
+    public static final int[] SIN_PANTALLA = {47,58,62,63,66,67,68,71,72,73,80,82,83,87,91,93,127,137,139,140,141,143,144,145,146,147,156,157,158,161,162,163,165,166,168,169,170,172,177,178,180,181,182,183,184,185,186,188,189,190,191,193,195,196,197,200,201,202,203,205,208,209,210,211,212,213};
+    public static boolean sinPantalla(int n) {
+        for (int x : SIN_PANTALLA) if (x == n) return true;
+        return false;
+    }
     private Pantallas213() {}
     public static String[] porNumero(int n) {
         for (String[] d : DATOS) if (Integer.parseInt(d[0]) == n) return d;

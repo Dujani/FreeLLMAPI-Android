@@ -194,7 +194,7 @@ public final class Actualizador {
     private static final Pattern PAT_VERSION =
             Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
 
-    /** Extrae "1.3.0" de v1.3.0, v1.3.0-Alfa o «FreeLLMAPI v1.3.2 Alfa.apk». */
+    /** Extrae "1.3.0" de v1.3.0, v1.3.0-Alfa o «FreeLLMAPI v1.3.3 Alfa.apk». */
     public static String extraerVersion(String texto) {
         if (texto == null) return "";
         Matcher m = PAT_VERSION.matcher(texto);
@@ -301,8 +301,8 @@ public final class Actualizador {
         try {
             versionActual = a.getPackageManager()
                     .getPackageInfo(a.getPackageName(), 0).versionName;
-        } catch (Exception e) { versionActual = "1.3.2-Alfa"; }
-        final String actual = versionActual == null ? "1.3.2-Alfa" : versionActual;
+        } catch (Exception e) { versionActual = "1.3.1-Alfa"; }
+        final String actual = versionActual == null ? "1.3.1-Alfa" : versionActual;
         guardarEstado("Comprobando actualizaciones en " + repo + "…", cb);
         new Thread(() -> {
             HttpURLConnection con = null;

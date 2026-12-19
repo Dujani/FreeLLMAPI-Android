@@ -101,8 +101,6 @@ public final class TermuxInterno {
     public static final String GUEST_HOME = "/data/data/com.termux/files/home";
 
     public static final String E_PROOT_NATIVO = "proot-nativo";
-    public static final String E_PROOT_NATIVO_MIN = "proot-nativo-min";
-    public static final String E_PROOT_NATIVO_NOSECCOMP = "proot-nativo-noseccomp";
     public static final String E_PROOT_PREFIJO_LINKER = "proot-prefijo-linker";
     public static final String E_PROOT_PREFIJO = "proot-prefijo";
     public static final String E_BASH_LINKER = "bash-linker";
@@ -182,6 +180,7 @@ public final class TermuxInterno {
         env.put("ANDROID_ROOT", "/system");
         env.put("EXTERNAL_STORAGE", "/sdcard");
         env.put("FREELLMAPI_TERMUX", "1");
+        env.put("SSL_CERT_FILE", prefijo + "/etc/tls/cert.pem");
         env.put("TERMUX_VERSION", "interno-freellmapi");
         env.remove("LD_PRELOAD");
     }
@@ -198,7 +197,7 @@ public final class TermuxInterno {
         String bash = prefijo + "/bin/bash";
         if (proot) {
             File binario;
-            if (estrategia.startsWith(E_PROOT_NATIVO)) {
+            if (E_PROOT_NATIVO.equals(estrategia)) {
                 binario = prootNativo(ctx);
                 a.add(binario.getAbsolutePath());
             } else if (E_PROOT_PREFIJO_LINKER.equals(estrategia)) {
@@ -208,15 +207,23 @@ public final class TermuxInterno {
                 a.add(new File(prefix(ctx), "bin/proot").getAbsolutePath());
             }
             a.add("--link2symlink");
+            // Raíz falsa: apt/dpkg no intentan bajar a usuario _apt (que no
+            // existe en el prefijo) ni chown fuera del sandbox de la app.
+            a.add("-0");
             a.add("-b"); a.add(prefix(ctx).getAbsolutePath() + ":" + GUEST_PREFIX);
             a.add("-b"); a.add(home(ctx).getAbsolutePath() + ":" + GUEST_HOME);
+            // El bootstrap trae rutas /data/data/com.termux/... y Android
+            // también resuelve /data/user/0/...: enlazar ambas al prefijo
+            // interno com.dujani.freellmapi para que el método https de apt
+            // (y shebangs/certificados) se ejecute dentro de la app.
+            a.add("-b"); a.add(prefix(ctx).getAbsolutePath()
+                    + ":/data/user/0/com.termux/files/usr");
+            a.add("-b"); a.add(home(ctx).getAbsolutePath()
+                    + ":/data/user/0/com.termux/files/home");
             a.add("-b"); a.add("/system:/system");
-            if (!E_PROOT_NATIVO_MIN.equals(estrategia)) {
-                a.add("-b"); a.add("/dev:/dev");
-                a.add("-b"); a.add("/proc:/proc");
-            }
-            // Sin bind /sdcard: sin permiso de almacenamiento proot abortaba
-            // la sonda en Android 16 y caia a bash-linker (apt Permission denied).
+            a.add("-b"); a.add("/dev:/dev");
+            a.add("-b"); a.add("/proc:/proc");
+            if (new File("/sdcard").canRead()) { a.add("-b"); a.add("/sdcard:/sdcard"); }
             a.add("-w"); a.add(cwdGuest == null ? GUEST_HOME : cwdGuest);
             // env -i dentro del invitado: el entorno del anfitrión (proot)
             // necesita TMPDIR/LD_LIBRARY_PATH reales y el invitado los suyos.
@@ -260,15 +267,10 @@ public final class TermuxInterno {
         env.put("TERM", "xterm-256color");
         env.put("LANG", "C.UTF-8");
         if (estrategia.startsWith("proot")) {
-            File loader = estrategia.startsWith(E_PROOT_NATIVO)
+            File loader = E_PROOT_NATIVO.equals(estrategia)
                     ? loaderNativo(ctx)
                     : new File(prefix(ctx), "libexec/proot/loader");
             if (loader != null) env.put("PROOT_LOADER", loader.getAbsolutePath());
-            env.put("PROOT_TMP_DIR", new File(prefix(ctx), "tmp").getAbsolutePath());
-            if (E_PROOT_NATIVO_NOSECCOMP.equals(estrategia)
-                    || E_PROOT_NATIVO_MIN.equals(estrategia)) {
-                env.put("PROOT_NO_SECCOMP", "1");
-            }
             String nativo = ctx.getApplicationInfo().nativeLibraryDir;
             env.put("LD_LIBRARY_PATH",
                     (nativo == null ? "" : nativo + ":")
@@ -314,8 +316,27 @@ public final class TermuxInterno {
      * Sonda real de estrategias (hilo de fondo): ejecuta un bash del
      * bootstrap y exige el marcador. Cachea el resultado por versión.
      */
+    /** Repara prefijos ya extraídos sin bit x en métodos apt/builtins. */
+    private static void repararPermisos(Context ctx) {
+        for (String d : new String[]{"bin", "sbin", "libexec", "lib/apt", "lib/bash"}) {
+            repararDir(new File(prefix(ctx), d));
+        }
+    }
+
+    private static void repararDir(File f) {
+        File[] hijos = f.listFiles();
+        if (hijos == null) return;
+        for (File h : hijos) {
+            if (h.isDirectory()) repararDir(h);
+            else try { Os.chmod(h.getAbsolutePath(), 0700); }
+            catch (Exception ignored) {}
+        }
+    }
+
     public static String detectarEstrategia(Context ctx) {
         if (!instalado(ctx)) return E_NINGUNA;
+        repararPermisos(ctx);
+        aplicarConfigApt(ctx);
         if (estrategiaCache != null) return estrategiaCache;
         String guardada = Prefs.get("termux_estrategia", "");
         String versionGuardada = Prefs.get("termux_estrategia_version", "");
@@ -323,18 +344,14 @@ public final class TermuxInterno {
         // se acepta a ciegas si hay proot nativo: apt/pkg morirían por el
         // shebang /data/data/com.termux/... (error visto en el RedMagic).
         if (guardada != null && !guardada.isEmpty()
-                && (BOOTSTRAP_VERSION + "-v132").equals(versionGuardada)
+                && BOOTSTRAP_VERSION.equals(versionGuardada)
                 && !E_NINGUNA.equals(guardada)
                 && (esProot(guardada) || !hayProotNativo(ctx))) {
             estrategiaCache = guardada;
             return guardada;
         }
         List<String> candidatas = new ArrayList<>();
-        if (hayProotNativo(ctx)) {
-            candidatas.add(E_PROOT_NATIVO);
-            candidatas.add(E_PROOT_NATIVO_MIN);
-            candidatas.add(E_PROOT_NATIVO_NOSECCOMP);
-        }
+        if (hayProotNativo(ctx)) candidatas.add(E_PROOT_NATIVO);
         if (new File(prefix(ctx), "bin/proot").isFile()) {
             candidatas.add(E_PROOT_PREFIJO_LINKER);
             candidatas.add(E_PROOT_PREFIJO);
@@ -349,7 +366,10 @@ public final class TermuxInterno {
                 Resultado r = ejecutarCon(ctx, estrategia,
                         "echo FLAPI_OK; echo \"bash=$BASH_VERSION\"; "
                                 + "apt --version 2>&1 | head -1; "
-                                + "command -v apt pkg dpkg | wc -l",
+                                + "command -v apt pkg dpkg | wc -l; "
+                                + "test -x $PREFIX/lib/apt/methods/https "
+                                + "&& test -x $PREFIX/lib/apt/methods/gpgv "
+                                + "&& echo METODOS_OK",
                         GUEST_HOME, 20000);
                 boolean aptOk = r.salida.contains("apt ") || r.salida.contains("apt\n");
                 sonda.append("[").append(estrategia).append(" exit ")
@@ -361,7 +381,7 @@ public final class TermuxInterno {
                     if (esProot(estrategia) && !aptOk) continue;
                     estrategiaCache = estrategia;
                     Prefs.put("termux_estrategia", estrategia);
-                    Prefs.put("termux_estrategia_version", BOOTSTRAP_VERSION + "-v132");
+                    Prefs.put("termux_estrategia_version", BOOTSTRAP_VERSION);
                     Prefs.put("termux_sonda_log", sonda.toString());
                     return estrategia;
                 }
@@ -636,6 +656,7 @@ public final class TermuxInterno {
                         padre.mkdirs();
                     }
                     boolean shebang = false;
+                    boolean elf = false;
                     try (InputStream in = zf.getInputStream(e);
                          FileOutputStream out = new FileOutputStream(salida)) {
                         byte[] buf = new byte[65536];
@@ -644,12 +665,17 @@ public final class TermuxInterno {
                         while ((n = in.read(buf)) != -1) {
                             if (primero && n >= 2) {
                                 shebang = buf[0] == '#' && buf[1] == '!';
+                                // ELF fuera de bin/ (lib/apt/methods/http,
+                                // apt-helper, builtins bash): sin bit x apt
+                                // moría «Failed to exec method https».
+                                elf = n >= 4 && buf[0] == 0x7F && buf[1] == 'E'
+                                        && buf[2] == 'L' && buf[3] == 'F';
                                 primero = false;
                             }
                             out.write(buf, 0, n);
                         }
                     }
-                    boolean ejecutable = shebang
+                    boolean ejecutable = shebang || elf
                             || nombre.startsWith("bin/")
                             || nombre.startsWith("sbin/")
                             || nombre.startsWith("libexec/")
@@ -757,7 +783,41 @@ public final class TermuxInterno {
      * comp. stable). Root solo tiene sentido con root real en el dispositivo;
      * se ofrece el catálogo, sin fingir privilegios.
      */
+
+    /** Configuración apt del prefijo interno: métodos, estado, caché,
+     *  certificados y sandbox apuntando al guest enlazado por proot, no al
+     *  Termux instalado. Sin esto el método https moría al ejecutarse. */
+    public static void aplicarConfigApt(Context ctx) {
+        try {
+            if (!instalado(ctx)) return;
+            File confDir = new File(prefix(ctx), "etc/apt/apt.conf.d");
+            confDir.mkdirs();
+            String conf = "// FreeLLMAPI v1.3.3: apt dentro de com.dujani.freellmapi\n"
+                    + "Dir::Bin::Methods \"" + GUEST_PREFIX + "/lib/apt/methods\";\n"
+                    + "Dir::Bin::dpkg \"" + GUEST_PREFIX + "/bin/dpkg\";\n"
+                    + "Dir::Etc \"" + GUEST_PREFIX + "/etc/apt\";\n"
+                    + "Dir::State \"" + GUEST_PREFIX + "/var/lib/apt\";\n"
+                    + "Dir::Cache \"" + GUEST_PREFIX + "/var/cache/apt\";\n"
+                    + "Dir::Log \"" + GUEST_PREFIX + "/var/log/apt\";\n"
+                    + "APT::Sandbox::User \"root\";\n"
+                    + "Acquire::https::CaInfo \"" + GUEST_PREFIX + "/etc/tls/cert.pem\";\n"
+                    + "Acquire::AllowInsecureRepositories \"false\";\n";
+            try (FileOutputStream out = new FileOutputStream(
+                    new File(confDir, "99-freellmapi"))) {
+                out.write(conf.getBytes(StandardCharsets.UTF_8));
+            }
+            new File(prefix(ctx), "var/lib/apt/lists/partial").mkdirs();
+            new File(prefix(ctx), "var/cache/apt/archives/partial").mkdirs();
+            new File(prefix(ctx), "var/log/apt").mkdirs();
+            new File(prefix(ctx), "etc/apt/trusted.gpg.d").mkdirs();
+            File metodos = new File(prefix(ctx), "lib/apt/methods");
+            File[] hijos = metodos.listFiles();
+            if (hijos != null) for (File h : hijos) h.setExecutable(true, false);
+        } catch (Exception ignored) {}
+    }
+
     public static void aplicarRepos(Context ctx) {
+        aplicarConfigApt(ctx);
         try {
             File dir = new File(prefix(ctx), "etc/apt/sources.list.d");
             //noinspection ResultOfMethodCallIgnored
@@ -1212,27 +1272,14 @@ public final class TermuxInterno {
             Ui.toast(ctx, "Instala primero el Termux interno");
             return;
         }
-        // Si escribe el comando completo («apt update», «pkg install git»)
-        // se interpreta como comando, no como nombre de paquete invalido.
-        String textoCmd = paquete.replaceAll("\\s+", " ");
-        if (textoCmd.equals("apt update") || textoCmd.equals("pkg update")
-                || textoCmd.equals("apt-get update")) {
-            accion = "update"; paquete = "";
-        } else if (textoCmd.equals("apt upgrade") || textoCmd.equals("pkg upgrade")
-                || textoCmd.equals("apt-get upgrade")) {
-            accion = "upgrade"; paquete = "";
-        } else if (textoCmd.matches("(apt|apt-get|pkg) (install|remove|search) .+")) {
-            String[] partes = textoCmd.split(" ", 3);
-            accion = partes[1]; paquete = partes[2].trim();
+        if (paquete.startsWith("apt ") || paquete.startsWith("apt-get ")
+                || paquete.startsWith("pkg ")) {
+            String[] partes = paquete.split("\\s+");
+            if (partes.length >= 2) { accion = partes[1]; paquete = partes.length >= 3 ? partes[2] : ""; }
         }
-        if (!paquete.isEmpty()) {
-            for (String uno : paquete.split(" ")) {
-                if (!uno.matches("[a-z0-9][a-z0-9.+-]*")) {
-                    Ui.toast(ctx, "Nombre de paquete no válido: " + uno
-                            + ". Para actualizar usa el botón «apt update».");
-                    return;
-                }
-            }
+        if (!paquete.isEmpty() && !paquete.matches("[a-z0-9][a-z0-9.+-]*")) {
+            Ui.toast(ctx, "Nombre de paquete no válido: solo el paquete (git) o comando completo (apt update)");
+            return;
         }
         String comando;
         switch (accion) {
@@ -1255,10 +1302,14 @@ public final class TermuxInterno {
                 comando = "DEBIAN_FRONTEND=noninteractive apt-get upgrade -y";
         }
         // APT::Status-Fd=3 → archivo de estado que sondeamos para el 0-100.
-        String envuelto = "mkdir -p $HOME/.freellmapi; : > $HOME/.freellmapi/apt-status; "
+        aplicarConfigApt(ctx);
+        // Capturar el código real de apt: antes el exit era el del echo y
+        // el progreso decía «100 % terminado» aunque apt hubiera fallado.
+        String envuelto = "set -o pipefail; mkdir -p $HOME/.freellmapi; "
+                + ": > $HOME/.freellmapi/apt-status; "
                 + "exec 3>>$HOME/.freellmapi/apt-status; "
                 + comando.replace("apt-get", "apt-get -o APT::Status-Fd=3")
-                + "; echo \"[apt exit $?]\"";
+                + "; rc=$?; echo \"[apt exit $rc]\"; exit $rc";
         barra.setProgress(0);
         progreso.setText("0 % · " + comando);
         registro.setText("$ " + comando + "\n");
@@ -1312,9 +1363,11 @@ public final class TermuxInterno {
                 Resultado r = ejecutarCapturando(ctx, envuelto, GUEST_HOME, 600000);
                 fin[0] = true;
                 MAIN.post(() -> {
-                    barra.setProgress(r.exit == 0 ? 100 : barra.getProgress());
-                    progreso.setText((r.exit == 0 ? "100 % · terminado" : "exit " + r.exit)
-                            + " · " + comando);
+                    // 100 solo si apt terminó bien; si falló, error real.
+                    barra.setProgress(r.exit == 0 ? 100
+                            : Math.min(99, barra.getProgress()));
+                    progreso.setText((r.exit == 0 ? "100 % · terminado"
+                            : "Error · apt exit " + r.exit) + " · " + comando);
                     registro.setText("$ " + comando + "\n" + r.salida);
                 });
             } catch (Exception e) {

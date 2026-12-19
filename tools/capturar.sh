@@ -44,6 +44,7 @@ cap "29-Depuracion-USB" "auditoria:Depuración USB"
 cap "30-Depuracion-inalambrica" "auditoria:Depuración inalámbrica"
 cap "31-Conexion-USB-universal" "auditoria:Conexión USB universal"
 cap 32-Terminal terminal
+cap 32-Terminal-futurista terminal
 cap "32.5 - Terminal unificar complementos" terminal
 cap "33-IA-Terminal" "terminal:ia"
 cap "34-IA-Manual" "terminal:ia_manual"
@@ -52,10 +53,8 @@ cap 36-Hallazgos "auditoria:Hallazgos"
 cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
 ls -lh capturas-adb
-cap 39-Opciones-futuristas opciones
-cap 40-Copias-cifradas "opcion:copias-cifradas"
-cap 41-Generar-imagen "opcion:generar-imagen"
 
+# 040-213 una por una, en orden: auditar, capturar, cerrar, siguiente.
 for n in $(seq 40 213); do
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "pantalla:$n" > /dev/null
