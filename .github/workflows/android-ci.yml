@@ -40,7 +40,7 @@ jobs:
           profile: pixel_6
           script: |
             adb devices
-            adb install -r app/build/outputs/apk/release/app-release.apk
+            ls -lh app/build/outputs/apk/release/; adb install -r app/build/outputs/apk/release/*.apk
             adb shell wm size 1008x2240
             adb shell am start -n com.dujani.freellmapi/.MainActivity
             sleep 8
