@@ -224,16 +224,6 @@ public class Auditoria {
         });
 
 
-        LinearLayout pie = Ui.row(c);
-        pie.addView(Omega.icono(c, "AI", Omega.CIAN, 58));
-        LinearLayout pieTextos = Ui.col(c);
-        pieTextos.setPadding(Ui.dp(c, 10), 0, 0, 0);
-        pieTextos.addView(Ui.tv(c, "FreeLLMAPI", 16, Tema.texto, true));
-        pieTextos.addView(Ui.tv(c, "Modelos gratuitos · motor local", 12, Tema.tenue, false));
-        pie.addView(pieTextos, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        pie.addView(Omega.chipEstado(c, "Activo", "ACTIVO".equals(MotorService.estado)));
-        root.addView(Ui.tarjeta(c, pie));
-        root.addView(Ui.espacio(c, 8));
         root.addView(tenue(c, resumenHallazgosCorto()));
         root.addView(tenue(c, "Alcance seguro: antes de escanear se exige autorización. GLOBAL CVE consulta OSV, NVD, CISA KEV, FIRST EPSS, GitHub, CIRCL y EUVD con caché offline; sin evidencia no se inventa CVE."));
         return Ui.scroll(c, root);

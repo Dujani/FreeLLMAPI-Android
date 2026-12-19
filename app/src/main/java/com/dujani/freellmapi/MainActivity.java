@@ -548,13 +548,13 @@ public class MainActivity extends Activity {
         boolean selOnline = hibrido.equals("online");
         boolean selAndroid = hibrido.equals("android");
         boolean selHibrido = hibrido.contains("+") || hibrido.equals("los-tres");
-        filaTipo.addView(tarjetaTipo("🖥", "Servidor local", "online", Omega.CIAN,
+        filaTipo.addView(tarjetaTipo("🖥", "Online", "proveedores", Omega.CIAN,
                 descOnline, selOnline, false, v -> {
                     Prefs.put(Prefs.K_HIBRIDO, "online");
                     Ui.toast(this, "Tipo de servidor: Servidor local online");
                     irA("inicio");
                 }));
-        filaTipo.addView(tarjetaTipo("🤖", "Servidor local", "Android", Tema.exito,
+        filaTipo.addView(tarjetaTipo("🤖", "Android", "IA local", Tema.exito,
                 descAndroid, selAndroid && servidorAndroidActivo, true, v -> {
                     if (modelosLocales().length() == 0) {
                         // Sin IA local: a descargar (progreso 0-100 real).
@@ -572,7 +572,7 @@ public class MainActivity extends Activity {
                             : "Servidor local Android desactivado");
                     irA("inicio");
                 }));
-        filaTipo.addView(tarjetaTipo("⬡", "Servidor híbrido", "Local + Nube", Omega.VIOLETA,
+        filaTipo.addView(tarjetaTipo("⬡", "Híbrido", "Local + Nube", Omega.VIOLETA,
                 descHibrido, selHibrido, false, v -> {
                     if (selHibrido) { irA("hibrido"); return; }
                     Prefs.put(Prefs.K_HIBRIDO, "freellmapi+online");
@@ -1347,18 +1347,26 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cerrar", null).show();
     }
 
-    // Acceso rápido imagen 01: rejilla 3 columnas. Sin personalizar:
-    // Nuevo chat / Modelos / Claves API. Estadísticas/Uso y límites salió
-    // de Inicio por orden de Dujani (v1.3.7); Analítica sigue en Más.
-    // Si el usuario lo personalizó (accesoRapido guardado), se muestran
-    // los suyos, sin reintroducir Estadísticas en Inicio.
+    // Acceso rápido: rejilla 3 columnas. Sin personalizar: Auditoría /
+    // Terminal / Multimedia (v1.4.7: sin repetir la barra inferior).
+    // Estadísticas/Uso y límites salió de Inicio por orden de Dujani
+    // (v1.3.7); Analítica sigue en Más y puede elegirse aquí.
+    // Catálogo de acceso rápido = los 15 apartados de Más, agrupados igual
+    // que en Más. Inicio/Modelos/Chat/Claves/Más ya están en la barra
+    // inferior: no se repiten aquí (v1.4.7).
     private static final String[][] ACCESOS = {
+            {"multimedia", "Multimedia"}, {"agentes", "Agentes"}, {"ia-local", "IA local"},
+            {"hibrido", "Servidor híbrido"}, {"analitica", "Analítica"}, {"registros", "Registros"},
             {"auditoria", "Auditoría / Pentesting"}, {"terminal", "Terminal"},
-            {"chat", "Chat"}, {"modelos", "Modelos"}, {"claves", "Claves"},
-            {"multimedia", "Multimedia"}, {"agentes", "Agentes"},
-            {"registros", "Registros"}, {"ajustes", "Ajustes"}, {"temas", "Temas"},
-            {"hibrido", "Servidor híbrido"}, {"acceso-sistema", "Acceso del sistema"},
-            {"ia-local", "IA local"}};
+            {"agente-pantalla", "Agente de pantalla"},
+            {"acceso-sistema", "Acceso del sistema"}, {"acceso-rapido", "Acceso rápido"},
+            {"temas", "Temas"},
+            {"editor-diseno", "Editor de diseño"}, {"ajustes", "Ajustes"}, {"acerca", "Acerca de"}};
+
+    private static boolean esAccesoValido(String id) {
+        for (String[] a : ACCESOS) if (a[0].equals(id)) return true;
+        return false;
+    }
 
     private View vistaAccesoRapido() {
         LinearLayout col = Ui.col(this);
@@ -1367,17 +1375,7 @@ public class MainActivity extends Activity {
         personalizable.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         personalizable.setOnClickListener(v -> irA("acceso-rapido"));
         col.addView(seccionInicio("⚡", Tema.aviso, "Acceso rápido", personalizable));
-        List<String> ids = new ArrayList<>();
-        JSONArray guardado = Prefs.getArr(Prefs.K_ACCESO_RAPIDO);
-        if (guardado.length() > 0) {
-            for (int i = 0; i < guardado.length() && ids.size() < 8; i++) {
-                String id = guardado.optString(i);
-                if (!"analitica".equals(id)) ids.add(id);
-            }
-        }
-        if (ids.isEmpty()) {
-            ids.add("chat"); ids.add("modelos"); ids.add("claves");
-        }
+        List<String> ids = seleccionAccesoRapido();
         LinearLayout filaActual = null;
         for (int i = 0; i < ids.size(); i++) {
             if (i % 3 == 0) {
@@ -1405,9 +1403,6 @@ public class MainActivity extends Activity {
 
     private String[] datosRapido(String id) {
         switch (id) {
-            case "chat": return new String[]{"💬", "Nuevo chat", "Iniciar conversación"};
-            case "modelos": return new String[]{"▦", "Modelos", "Explorar catálogo"};
-            case "claves": return new String[]{"🔑", "Claves API", "Gestionar tokens"};
             default: return new String[]{glifoAcceso(id), nombreAcceso(id), descAcceso(id)};
         }
     }
@@ -2461,105 +2456,67 @@ public class MainActivity extends Activity {
 
     // ---------------- MÁS ----------------
     private View vistaMas() {
-        // Referencia 005: título Más + módulos, Multimedia ancha, pares
-        // Agentes/Analítica, Registros/Auditoría, Terminal/Ajustes, Temas ancha.
+        // v1.4.7: índice único de los 15 apartados fuera de la barra
+        // inferior, agrupados por función en 5 grupos de 3, todos en
+        // rejilla de 3 columnas y cada apartado una sola vez. Sin tarjetas
+        // anchas, sin pares de 2 y sin pie de servidor repetido de Inicio.
         LinearLayout c = Ui.col(this);
         LinearLayout cab = Ui.row(this);
         cab.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 2));
         cab.addView(Omega.textoDegradado(this, "Más", 30));
-        cab.addView(Omega.chipEstado(this, "8 módulos", true));
+        cab.addView(Omega.chipEstado(this, "15 apartados", true));
         c.addView(cab);
-        c.addView(Ui.subtitulo(this, "Herramientas y utilidades avanzadas de tu instancia"));
-        c.addView(tarjetaMasAncha("multimedia", "🎬", "Multimedia",
-                "Generación de imágenes, vídeo y audio · Imagen · Vídeo · Audio"));
-        c.addView(filaMas(
-                new String[]{"agentes", "🤖", "Agentes", "Autónomos y flujos multi-paso"},
-                new String[]{"analitica", "📊", "Analítica", "Uso, latencia y costos en tiempo real"}));
-        c.addView(filaMas(
-                new String[]{"registros", "📄", "Registros", "Logs de solicitudes y errores"},
-                new String[]{"auditoria", "🛡", "Auditoría / Pentesting", "Escaneos y pruebas de seguridad"}));
-        c.addView(filaMas(
-                new String[]{"terminal", ">_", "Terminal", "Consola remota y comandos"},
-                new String[]{"ajustes", "⚙", "Ajustes", "Configuración de la app"}));
-        c.addView(tarjetaMasAncha("temas", "🎨", "Temas",
-                "Personaliza el modo futurista · " + Tema.nombreTema));
-        // Resto de apartados reales, sin perder funciones, en rejilla de 3.
-        c.addView(Omega.seccion(this, "Más apartados", null, null));
-        String[][] items = {
-                {"acceso-sistema", "🛡", "Acceso del sistema", "Root, Shizuku e identidad UID"},
-                {"hibrido", "∞", "Servidor híbrido", "FreeLLMAPI, online y Android"},
-                {"acceso-rapido", "⚡", "Acceso rápido", "Hasta 8 accesos de Inicio"},
-                {"ia-local", "⬇", "IA local", "Modelos GGUF de Hugging Face"},
-                {"agente-pantalla", "◉", "Agente de pantalla", "Mapeo forense de toda la app"},
-                {"editor-diseno", "✎", "Editor de diseño", "Tokens, JSON, aplicar en vivo"}};
-        LinearLayout filaActual = null;
-        for (int i = 0; i < items.length; i++) {
-            if (i % 3 == 0) {
-                filaActual = Ui.row(this);
-                filaActual.setGravity(android.view.Gravity.TOP);
-                filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-                c.addView(filaActual);
+        c.addView(Ui.subtitulo(this, "Todo lo demás, agrupado por función. Inicio, Modelos, Chat y Claves están en la barra inferior."));
+        String[][][] grupos = {
+                {{"IA y creación"},
+                        {"multimedia", "🎬", "Multimedia", "Imagen, vídeo y audio"},
+                        {"agentes", "🤖", "Agentes", "Flujos multi-paso"},
+                        {"ia-local", "⬇", "IA local", "Modelos GGUF"}},
+                {{"Servidor y datos"},
+                        {"hibrido", "∞", "Servidor híbrido", "Local, online y Android"},
+                        {"analitica", "📊", "Analítica", "Uso, latencia y costos"},
+                        {"registros", "📄", "Registros", "Logs y errores"}},
+                {{"Seguridad y terminal"},
+                        {"auditoria", "🛡", "Auditoría", "Pentesting y GLOBAL CVE"},
+                        {"terminal", ">_", "Terminal", "Consola y comandos"},
+                        {"agente-pantalla", "◉", "Agente de pantalla", "Mapeo forense"}},
+                {{"Acceso y apariencia"},
+                        {"acceso-sistema", "🔐", "Acceso del sistema", "Root y Shizuku"},
+                        {"acceso-rapido", "⚡", "Acceso rápido", "Atajos de Inicio"},
+                        {"temas", "🎨", "Temas", "Apariencia futurista"}},
+                {{"Sistema"},
+                        {"editor-diseno", "✎", "Editor de diseño", "Tokens en vivo"},
+                        {"ajustes", "⚙", "Ajustes", "Motor y permisos"},
+                        {"acerca", "ℹ", "Acerca de", "Versión y licencias"}}};
+        for (int g = 0; g < grupos.length; g++) {
+            c.addView(Omega.seccion(this, grupos[g][0][0], null, null));
+            LinearLayout fila = Ui.row(this);
+            fila.setGravity(Gravity.TOP);
+            fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+            for (int i = 1; i < grupos[g].length; i++) {
+                final String[] it = grupos[g][i];
+                LinearLayout col = Ui.col(this);
+                col.setGravity(Gravity.CENTER_HORIZONTAL);
+                col.addView(Omega.icono(this, it[1],
+                        (g + i) % 3 == 0 ? Omega.CIAN
+                                : ((g + i) % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 50));
+                TextView nombre = Ui.tv(this, it[2], 14, Tema.texto, true);
+                nombre.setGravity(Gravity.CENTER);
+                col.addView(nombre);
+                TextView desc = Ui.tv(this, it[3], 11, Tema.tenue, false);
+                desc.setGravity(Gravity.CENTER);
+                col.addView(desc);
+                View tarjeta = Ui.tarjeta(this, col);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
+                tarjeta.setLayoutParams(lp);
+                tarjeta.setOnClickListener(v -> irA(it[0]));
+                fila.addView(tarjeta);
             }
-            String[] it = items[i];
-            LinearLayout col = Ui.col(this);
-            col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(this, it[1], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
-            TextView nombre = Ui.tv(this, it[2], 14, Tema.texto, true);
-            nombre.setGravity(android.view.Gravity.CENTER);
-            col.addView(nombre);
-            TextView desc = Ui.tv(this, it[3], 11, Tema.tenue, false);
-            desc.setGravity(android.view.Gravity.CENTER);
-            col.addView(desc);
-            View tarjeta = Ui.tarjeta(this, col);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-            tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> irA(it[0]));
-            filaActual.addView(tarjeta);
+            c.addView(fila);
         }
-        LinearLayout pie = Ui.row(this);
-        pie.addView(Omega.icono(this, "AI", Omega.CIAN, 44));
-        LinearLayout pieTextos = Ui.col(this);
-        pieTextos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        pieTextos.addView(Ui.tv(this, "Servidor local", 14, Tema.texto, true));
-        pieTextos.addView(Ui.tv(this, Red.HOST_MOTOR + " · " + MotorService.estado, 12, Tema.tenue, false));
-        pie.addView(pieTextos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        pie.addView(Omega.chipEstado(this, MotorService.estado, motorActivo()));
-        c.addView(Ui.tarjeta(this, pie));
         return Ui.scroll(this, c);
-    }
-
-    private View tarjetaMasAncha(String destino, String glifo, String nombre, String desc) {
-        LinearLayout fila = Ui.row(this);
-        fila.addView(Omega.icono(this, glifo, Omega.CIAN, 54));
-        LinearLayout textos = Ui.col(this);
-        textos.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        textos.addView(Ui.tv(this, nombre, 18, Tema.texto, true));
-        textos.addView(Ui.tv(this, desc, 12, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(Ui.tv(this, "›", 22, Omega.CIAN, true));
-        View t = Ui.tarjeta(this, fila);
-        t.setOnClickListener(v -> irA(destino));
-        return t;
-    }
-
-    private View filaMas(String[] a, String[] b) {
-        LinearLayout fila = Ui.row(this);
-        fila.setGravity(android.view.Gravity.TOP);
-        fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-        for (String[] it : new String[][]{a, b}) {
-            LinearLayout col = Ui.col(this);
-            col.addView(Omega.icono(this, it[1], Omega.VIOLETA, 46));
-            col.addView(Ui.tv(this, it[2], 16, Tema.texto, true));
-            col.addView(Ui.tv(this, it[3], 12, Tema.tenue, false));
-            View t = Ui.tarjeta(this, col);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
-            t.setLayoutParams(lp);
-            t.setOnClickListener(v -> irA(it[0]));
-            fila.addView(t);
-        }
-        return fila;
     }
 
     // ---------------- MULTIMEDIA (06) ----------------
@@ -2658,6 +2615,8 @@ public class MainActivity extends Activity {
         }
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
+        c.addView(Omega.seccion(this, "Herramientas", herramientaMulti, null));
+        c.addView(rejillaHerramientas);
         c.addView(Ui.tarjeta(this, panel));
         // Vista previa universal (imagen/vídeo/voz/transcripción/visión):
         // nunca se vuelca base64; la imagen real se muestra y se guarda.
@@ -2681,8 +2640,6 @@ public class MainActivity extends Activity {
         bCopiarPrompt.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bCopiarPrompt);
         previa.addView(filaPrevia2);
         c.addView(Ui.tarjeta(this, previa));
-        c.addView(Omega.seccion(this, "Herramientas", herramientaMulti, null));
-        c.addView(rejillaHerramientas);
         if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; }
             public void err(String m) { }
@@ -3430,11 +3387,12 @@ public class MainActivity extends Activity {
         LinearLayout textosApp = Ui.col(this);
         textosApp.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosApp.addView(Ui.tv(this, "FreeLLMAPI", 17, Tema.texto, true));
-        textosApp.addView(Ui.tv(this, "v1.4.0 Alfa · Local · motor Node ARM64 dentro de la app",
+        textosApp.addView(Ui.tv(this, Ui.version(this) + " · Local · motor Node ARM64 dentro de la app",
                 13, Tema.tenue, false));
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
         c.addView(Ui.tarjeta(this, filaApp));
+        c.addView(Omega.seccion(this, "Servidor y seguridad", null, null));
         // Servidor
         LinearLayout servidor = Ui.col(this);
         LinearLayout filaServ = Ui.row(this);
@@ -3505,6 +3463,7 @@ public class MainActivity extends Activity {
                     });
                 })));
         c.addView(Ui.tarjeta(this, seguridad));
+        c.addView(Omega.seccion(this, "Sistema y datos", null, null));
         // Batería real
         int bateria = bateriaPorcentaje();
         LinearLayout colBateria = Ui.col(this);
@@ -3554,7 +3513,7 @@ public class MainActivity extends Activity {
         c.addView(Ui.tarjeta(this, copias));
         // Acceso del sistema resumen
         LinearLayout acceso = Ui.col(this);
-        acceso.addView(Ui.tv(this, "Acceso del sistema", 17, Tema.texto, true));
+        acceso.addView(Ui.tv(this, "Permisos", 17, Tema.texto, true));
         acceso.addView(filaPermiso("🔔 Notificaciones",
                 notificacionesPermitidas() ? "Permitido" : "No permitido", notificacionesPermitidas(),
                 v -> pedirNotificaciones()));
@@ -3562,51 +3521,10 @@ public class MainActivity extends Activity {
                 v -> Ui.toast(this, "La app usa su almacenamiento propio, sin permiso extra")));
         acceso.addView(filaPermiso("⚙ Segundo plano",
                 bateriaSinOptimizar() ? "Sin restricción" : "Restringido", bateriaSinOptimizar(),
-                v -> irA("acceso-sistema")));
-        acceso.addView(Ui.btn(this, "Abrir Acceso del sistema ›", true, v -> irA("acceso-sistema")));
+                v -> Ui.toast(this, bateriaSinOptimizar()
+                        ? "Sin restricción de batería: el motor puede seguir en segundo plano"
+                        : "Restringido por optimización de batería de Android")));
         c.addView(Ui.tarjeta(this, acceso));
-        // Temas resumen
-        LinearLayout temas = Ui.col(this);
-        LinearLayout filaTemas = Ui.row(this);
-        filaTemas.addView(Omega.icono(this, "🎨", Omega.MAGENTA, 52));
-        LinearLayout textosTemas = Ui.col(this);
-        textosTemas.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        textosTemas.addView(Ui.tv(this, "Temas", 17, Tema.texto, true));
-        textosTemas.addView(Ui.tv(this, Tema.nombreTema + " · toca un círculo o abre Temas",
-                13, Tema.tenue, false));
-        filaTemas.addView(textosTemas, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaTemas.addView(Ui.btn(this, "Más ›", false, v -> irA("temas")));
-        temas.addView(filaTemas);
-        LinearLayout circulos = Ui.row(this);
-        for (int i = 0; i < Math.min(4, Tema.TEMAS.length); i++) {
-            final int idx = i;
-            LinearLayout celda = Ui.col(this);
-            celda.setGravity(Gravity.CENTER_HORIZONTAL);
-            View circulo = new View(this);
-            GradientDrawable gdCir = new GradientDrawable();
-            gdCir.setShape(GradientDrawable.OVAL);
-            gdCir.setColor(colorTema(idx));
-            if (idx == Tema.indiceTema) gdCir.setStroke(Ui.dp(this, 3), Omega.CIAN);
-            circulo.setBackground(gdCir);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-            p.setMargins(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 2));
-            circulo.setLayoutParams(p);
-            circulo.setOnClickListener(v -> { Prefs.putInt(Prefs.K_TEMA, idx); refrescar(); });
-            celda.addView(circulo);
-            celda.addView(Ui.tv(this, (idx == Tema.indiceTema ? "✓ " : "") + Tema.TEMAS[idx],
-                    12, Tema.tenue, false));
-            circulos.addView(celda);
-        }
-        temas.addView(circulos);
-        c.addView(Ui.tarjeta(this, temas));
-        // Enlaces a pantallas 13/14/15
-        c.addView(filaEnlace("∞", "Servidor híbrido", nombreHibrido(Prefs.get(Prefs.K_HIBRIDO, "freellmapi")),
-                "hibrido"));
-        c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
-        c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
-        c.addView(filaEnlace("ℹ", "Acerca de la aplicación",
-                "FreeLLMAPI v1.4.0 Alfa · © 2026 Dujani · licencias y actualizaciones",
-                "acerca"));
         c.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, c);
     }
@@ -3620,20 +3538,6 @@ public class MainActivity extends Activity {
         fila.setOnClickListener(accion);
         fila.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
         return fila;
-    }
-
-    private View filaEnlace(String glifo, String nombre, String desc, String destino) {
-        LinearLayout fila = Ui.row(this);
-        fila.addView(Omega.icono(this, glifo, Omega.CIAN, 48));
-        LinearLayout textos = Ui.col(this);
-        textos.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        textos.addView(Ui.tv(this, nombre, 16, Tema.texto, true));
-        textos.addView(Ui.tv(this, desc, 13, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(Ui.tv(this, "›", 20, Tema.tenue, true));
-        View tarjeta = Ui.tarjeta(this, fila);
-        tarjeta.setOnClickListener(v -> irA(destino));
-        return tarjeta;
     }
 
     private int colorTema(int idx) {
@@ -4078,7 +3982,7 @@ public class MainActivity extends Activity {
         filaEstado.addView(Omega.chipEstado(this, "FreeLLMAPI " + nombreHibrido(hibrido), motorActivo()));
         colEstado.addView(filaEstado);
         colEstado.addView(Ui.tv(this, "Servidor híbrido " + (motorActivo() ? "activo" : "detenido")
-                + " · 🤖 Android · v1.4.0 Alfa", 13, Tema.tenue, false));
+                + " · 🤖 Android · " + Ui.version(this), 13, Tema.tenue, false));
         LinearLayout stats = Ui.row(this);
         TextView tLatencia = statMini("LATENCIA", "—");
         TextView tPeticiones = statMini("PETICIONES", "—");
@@ -4376,10 +4280,10 @@ public class MainActivity extends Activity {
         c.addView(Ui.filaBotones(this,
                 Ui.btn(this, "↻ Restablecer", false, v -> Ui.dialogo(this)
                         .setTitle("Restablecer acceso rápido")
-                        .setMessage("Volverá a Auditoría, Terminal, Chat y Claves. Los cambios se guardan al instante.")
+                        .setMessage("Volverá a Auditoría, Terminal y Multimedia. Los cambios se guardan al instante.")
                         .setPositiveButton("Restablecer", (d, w) -> {
                             guardarAccesoRapido(new ArrayList<>(
-                                    java.util.Arrays.asList("auditoria", "terminal", "chat", "claves")));
+                                    java.util.Arrays.asList("auditoria", "terminal", "multimedia")));
                             irA("acceso-rapido");
                         }).setNegativeButton("Cancelar", null).show()),
                 Ui.btn(this, "Ir a Inicio", true, v -> {
@@ -4393,9 +4297,14 @@ public class MainActivity extends Activity {
     private List<String> seleccionAccesoRapido() {
         JSONArray arr = Prefs.getArr(Prefs.K_ACCESO_RAPIDO);
         List<String> sel = new ArrayList<>();
-        for (int i = 0; i < arr.length() && sel.size() < 8; i++) sel.add(arr.optString(i));
+        for (int i = 0; i < arr.length() && sel.size() < 8; i++) {
+            String id = arr.optString(i);
+            // Guardados antiguos con Inicio/Modelos/Chat/Claves se retiran:
+            // ya viven en la barra inferior, no se duplican en Inicio.
+            if (esAccesoValido(id) && !sel.contains(id)) sel.add(id);
+        }
         if (sel.isEmpty()) {
-            sel.add("auditoria"); sel.add("terminal"); sel.add("chat"); sel.add("claves");
+            sel.add("auditoria"); sel.add("terminal"); sel.add("multimedia");
         }
         return sel;
     }
@@ -4442,9 +4351,6 @@ public class MainActivity extends Activity {
         switch (id) {
             case "auditoria": return "🛡";
             case "terminal": return ">_";
-            case "chat": return "💬";
-            case "modelos": return "▦";
-            case "claves": return "🔑";
             case "multimedia": return "🎬";
             case "agentes": return "🤖";
             case "analitica": return "📊";
@@ -4454,17 +4360,17 @@ public class MainActivity extends Activity {
             case "hibrido": return "∞";
             case "acceso-sistema": return "🛡";
             case "ia-local": return "⬇";
+            case "agente-pantalla": return "◉";
+            case "editor-diseno": return "✎";
+            case "acerca": return "ℹ";
             default: return "⚡";
         }
     }
 
     private String descAcceso(String id) {
         switch (id) {
-            case "auditoria": return "Registros y actividad";
+            case "auditoria": return "Escaneos y CVE";
             case "terminal": return "Consola y comandos";
-            case "chat": return "Conversación IA";
-            case "modelos": return "Catálogo de LLMs";
-            case "claves": return "API Keys";
             case "multimedia": return "Imágenes y audio";
             case "agentes": return "Automatización IA";
             case "analitica": return "Uso y latencia";
@@ -4474,6 +4380,9 @@ public class MainActivity extends Activity {
             case "hibrido": return "Orígenes combinados";
             case "acceso-sistema": return "Root y Shizuku";
             case "ia-local": return "GGUF sin nube";
+            case "agente-pantalla": return "Pantalla y mapeo";
+            case "editor-diseno": return "Tokens en vivo";
+            case "acerca": return "Versión y licencias";
             default: return "";
         }
     }
@@ -4504,7 +4413,7 @@ public class MainActivity extends Activity {
         List<Button> botones = new ArrayList<>();
         LinearLayout fila = null;
         for (int i = 0; i < etiquetas.length; i++) {
-            if (i % 4 == 0) { fila = Ui.row(this); col.addView(fila); }
+            if (i % 3 == 0) { fila = Ui.row(this); col.addView(fila); }
             final int idx = i;
             Button b = Ui.btn(this, etiquetas[i], idx == seleccionado, null);
             b.setTextSize(11.5f * Tema.escalaTexto);

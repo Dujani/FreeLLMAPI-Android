@@ -274,7 +274,7 @@ public final class Terminal {
         chips.addView(chipTermux);
         View esp = new View(e.ctx);
         chips.addView(esp, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "v1.4.0 Alfa", true));
+        chips.addView(Omega.chipEstado(e.ctx, Ui.version(e.ctx), true));
         colCab.addView(chips);
         return colCab;
     }
@@ -1023,7 +1023,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.4.0 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · " + Ui.version(e.ctx) + " · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1445,7 +1445,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.4.0 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: " + Ui.version(e.ctx) + "\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
@@ -1888,7 +1888,7 @@ public final class Terminal {
             return;
         }
         if (primero.equals("about")) {
-            imprimir(e, "FreeLLMAPI Android 1.2.1-omega300\n"
+            imprimir(e, "FreeLLMAPI Android " + Ui.version(e.ctx) + "\n"
                     + (TermuxInterno.instalado(e.ctx)
                             ? "Termux completo dentro de FreeLLMAPI (bootstrap oficial + proot), sin apps extras.\n"
                             : "Terminal real en el sandbox de la app (/system/bin/sh), sin root requerido.\n")
@@ -2648,10 +2648,10 @@ public final class Terminal {
     private static void refrescarDistros(Estado e) {
         if (e.zonaDistros == null) return;
         e.zonaDistros.removeAllViews();
-        for (int i = 0; i < DISTROS.length; i += 4) {
+        for (int i = 0; i < DISTROS.length; i += 3) {
             LinearLayout fila = Ui.row(e.ctx);
             fila.setGravity(Gravity.TOP);
-            for (int j = i; j < Math.min(i + 4, DISTROS.length); j++) {
+            for (int j = i; j < Math.min(i + 3, DISTROS.length); j++) {
                 fila.addView(celdaDistro(e, DISTROS[j]),
                         new LinearLayout.LayoutParams(0, -2, 1f));
             }

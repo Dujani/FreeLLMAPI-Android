@@ -22,6 +22,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class Ui {
+    /** Versión real instalada (versionName), nunca fosilizada en textos. */
+    public static String version(Context c) {
+        try {
+            String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            return v == null || v.isEmpty() ? "—" : "v" + v.replace("-Alfa", " Alfa");
+        } catch (Exception e) { return "—"; }
+    }
+
     public static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density * Tema.densidad);
     }
