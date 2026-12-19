@@ -357,6 +357,15 @@ public class MainActivity extends Activity {
         chipMotor.setBackground(Tema.chip(activo));
     }
 
+    /** Pide consentimiento de captura (MediaProjection) para el agente. */
+    public void pedirCaptura(CapturaService.Resultado cb) {
+        CapturaService.resultado = cb;
+        android.media.projection.MediaProjectionManager mpm =
+                (android.media.projection.MediaProjectionManager)
+                        getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        startActivityForResult(mpm.createScreenCaptureIntent(), 43);
+    }
+
     public void pedirArchivo(ArchivoCb cb) {
         archivoCb = cb;
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -373,6 +382,19 @@ public class MainActivity extends Activity {
             archivoCb.ok(uri, nombre == null ? "archivo" : nombre);
         }
         archivoCb = null;
+        if (req == 43) {
+            if (res == RESULT_OK && data != null) {
+                CapturaService.codigoResultado = res;
+                CapturaService.datosResultado = data;
+                Intent i = new Intent(this, CapturaService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+                else startService(i);
+            } else if (CapturaService.resultado != null) {
+                CapturaService.Resultado r = CapturaService.resultado;
+                CapturaService.resultado = null;
+                r.err("consentimiento de captura denegado");
+            }
+        }
     }
 
     private void iniciarMotor() {

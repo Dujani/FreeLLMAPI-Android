@@ -61,6 +61,10 @@ cap 40-Editor-diseno editor-diseno
 adb shell input keyevent HOME
 sleep 2
 adb exec-out screencap -p > "capturas-adb/41-Launcher.png"
+adb shell input swipe 500 1900 500 700 300
+sleep 2
+adb exec-out screencap -p > "capturas-adb/41-Cajon.png"
+echo "capturada 41-Cajon (icono en cajon)"
 echo "capturada 41-Launcher (icono principal)"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb

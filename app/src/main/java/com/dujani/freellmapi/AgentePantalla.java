@@ -93,6 +93,62 @@ public final class AgentePantalla {
                 Ui.btn(c, "Editor de diseño", false, v -> a.irA("editor-diseno"))));
         col.addView(Ui.tarjeta(c, tarjetaIa));
 
+        // Accesibilidad + captura (permisos que activa Dujani)
+        LinearLayout tarjetaAcceso = Ui.col(c);
+        tarjetaAcceso.addView(Ui.tv(c, "Accesibilidad y captura", 16, Tema.texto, true));
+        tarjetaAcceso.addView(Ui.tv(c, "Accesibilidad: "
+                + (AgenteAccesibilidad.activo() ? "ACTIVA" : "sin activar")
+                + " · Captura: consentimiento de Android en cada sesión."
+                + " Sin root, Android limita contraseñas, huella, pagos y datos"
+                + " privados; «sin limitaciones» absoluto no existe.", 12.5f, Tema.tenue, false));
+        tarjetaAcceso.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Activar accesibilidad", true, v -> {
+                    try {
+                        c.startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (Exception e) {
+                        Ui.toast(c, "No se pudo abrir Ajustes: " + e.getMessage());
+                    }
+                }),
+                Ui.btn(c, "Leer ventana activa", false, v -> {
+                    if (!AgenteAccesibilidad.activo()) {
+                        salida.setText("Accesibilidad sin activar: actívala en Ajustes "
+                                + "→ Accesibilidad → Agente de pantalla FreeLLMAPI.");
+                        return;
+                    }
+                    java.util.List<String> textos =
+                            AgenteAccesibilidad.instancia.textosVentana(false);
+                    salida.setText("Ventana activa (" + textos.size() + " textos):\n· "
+                            + String.join("\n· ", textos.subList(0, Math.min(60, textos.size()))));
+                }),
+                Ui.btn(c, "Capturar pantalla", false, v -> a.pedirCaptura(
+                        new CapturaService.Resultado() {
+                            public void ok(String ruta, long bytes) {
+                                salida.setText("Captura guardada: " + ruta
+                                        + " (" + bytes + " bytes)");
+                            }
+                            public void err(String mensaje) {
+                                salida.setText("Captura no realizada: " + mensaje);
+                            }
+                        }))));
+        tarjetaAcceso.addView(Ui.filaBotones(c,
+                Ui.btnProximamente(c, "OCR de la captura", false, v -> Ui.toast(c,
+                        "PRÓXIMAMENTE: falta motor OCR en la APK; la captura PNG sí es real")),
+                Ui.btnProximamente(c, "Visión IA de la captura", false, v -> Ui.toast(c,
+                        "PRÓXIMAMENTE: falta envío multimodal verificado al proveedor")),
+                Ui.btnProximamente(c, "Shizuku/ADB", false, v -> Ui.toast(c,
+                        "PRÓXIMAMENTE: integración Shizuku/ADB del agente sin SDK en la APK"))));
+        col.addView(Ui.tarjeta(c, tarjetaAcceso));
+
+        // Pruebas internas automáticas
+        LinearLayout tarjetaPruebas = Ui.col(c);
+        tarjetaPruebas.addView(Ui.tv(c, "Pruebas internas", 16, Tema.texto, true));
+        tarjetaPruebas.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Probar micrófono", true, v -> probarMicrofono(a, salida)),
+                Ui.btn(c, "Probar cámara/sensores", false, v -> probarSensores(a, salida)),
+                Ui.btn(c, "Estado de permisos", false, v -> estadoPermisos(a, salida))));
+        col.addView(Ui.tarjeta(c, tarjetaPruebas));
+
         LinearLayout tarjetaSalida = Ui.col(c);
         tarjetaSalida.addView(Ui.tv(c, "Resultado", 16, Tema.texto, true));
         tarjetaSalida.addView(salida);
@@ -250,6 +306,103 @@ public final class AgentePantalla {
                         + "\nInicia el servidor en Inicio y reintenta.");
             }
         });
+    }
+
+    private static void probarMicrofono(MainActivity a, TextView salida) {
+        if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 44);
+            salida.setText("Permiso de micrófono solicitado: acéptalo y pulsa de nuevo "
+                    + "«Probar micrófono».");
+            return;
+        }
+        salida.setText("Grabando 1 segundo para medir nivel…");
+        new Thread(() -> {
+            try {
+                int rate = 16000;
+                int min = android.media.AudioRecord.getMinBufferSize(rate,
+                        android.media.AudioFormat.CHANNEL_IN_MONO,
+                        android.media.AudioFormat.ENCODING_PCM_16BIT);
+                android.media.AudioRecord rec = new android.media.AudioRecord(
+                        android.media.MediaRecorder.AudioSource.MIC, rate,
+                        android.media.AudioFormat.CHANNEL_IN_MONO,
+                        android.media.AudioFormat.ENCODING_PCM_16BIT,
+                        Math.max(min, rate * 2));
+                short[] buf = new short[rate];
+                rec.startRecording();
+                int n = rec.read(buf, 0, buf.length);
+                rec.stop();
+                rec.release();
+                double suma = 0;
+                int pico = 0;
+                for (int i = 0; i < n; i++) {
+                    suma += (double) buf[i] * buf[i];
+                    pico = Math.max(pico, Math.abs(buf[i]));
+                }
+                double rms = n > 0 ? Math.sqrt(suma / n) : 0;
+                String msg = "Micrófono: " + n + " muestras · RMS "
+                        + String.format(java.util.Locale.US, "%.0f", rms)
+                        + " · pico " + pico + "/32767 · "
+                        + (rms > 50 ? "se detecta sonido" : "silencio o nivel muy bajo");
+                a.runOnUiThread(() -> salida.setText(msg));
+            } catch (Exception e) {
+                a.runOnUiThread(() -> salida.setText("Prueba de micrófono falló: "
+                        + e.getMessage()));
+            }
+        }, "prueba-microfono").start();
+    }
+
+    private static void probarSensores(MainActivity a, TextView salida) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager)
+                    a.getSystemService(Context.CAMERA_SERVICE);
+            sb.append("Cámaras: ").append(cm.getCameraIdList().length)
+                    .append(" ").append(java.util.Arrays.toString(cm.getCameraIdList()))
+                    .append(" · permiso cámara: ")
+                    .append(a.checkSelfPermission(android.Manifest.permission.CAMERA)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ? "concedido" : "sin conceder").append('\n');
+        } catch (Exception e) {
+            sb.append("Cámara no comprobable: ").append(e.getMessage()).append('\n');
+        }
+        android.hardware.SensorManager sm = (android.hardware.SensorManager)
+                a.getSystemService(Context.SENSOR_SERVICE);
+        java.util.List<android.hardware.Sensor> sensores =
+                sm.getSensorList(android.hardware.Sensor.TYPE_ALL);
+        sb.append("Sensores: ").append(sensores.size()).append('\n');
+        for (int i = 0; i < Math.min(20, sensores.size()); i++) {
+            sb.append("· ").append(sensores.get(i).getName()).append('\n');
+        }
+        salida.setText(sb.toString());
+    }
+
+    private static void estadoPermisos(MainActivity a, TextView salida) {
+        String[] permisos = {
+                android.Manifest.permission.RECORD_AUDIO,
+                android.Manifest.permission.CAMERA,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+                android.Manifest.permission.INTERNET};
+        StringBuilder sb = new StringBuilder("Permisos:\n");
+        for (String p : permisos) {
+            sb.append("· ").append(p.replace("android.permission.", "")).append(": ")
+                    .append(a.checkSelfPermission(p)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ? "concedido" : "sin conceder").append('\n');
+        }
+        sb.append("· Accesibilidad agente: ")
+                .append(AgenteAccesibilidad.activo() ? "ACTIVA" : "sin activar").append('\n');
+        sb.append("· Superposición: ")
+                .append(android.provider.Settings.canDrawOverlays(a) ? "sí" : "no").append('\n');
+        boolean shizuku = false;
+        try {
+            a.getPackageManager().getPackageInfo("moe.shizuku.privileged.api", 0);
+            shizuku = true;
+        } catch (Exception ignored) {
+        }
+        sb.append("· Shizuku instalado: ").append(shizuku ? "sí" : "no")
+                .append(" (integración del agente PRÓXIMAMENTE)");
+        salida.setText(sb.toString());
     }
 
     static void copiar(Context c, String texto) {
