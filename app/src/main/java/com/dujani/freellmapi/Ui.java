@@ -43,7 +43,7 @@ public class Ui {
         t.setText(texto);
         t.setTextSize(sp * Tema.escalaTexto);
         t.setTextColor(color);
-        if (negrita) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(Clon.fuente(negrita));
         t.setLineSpacing(0, 1.08f);
         return t;
     }
@@ -58,7 +58,7 @@ public class Ui {
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
         b.setTextSize(Diseno.tamanoBotonSp * Tema.escalaTexto);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTypeface(Clon.fuente(true));
         b.setTextColor(primario ? Tema.sobreAcento : Tema.texto);
         b.setBackground(Tema.boton(primario));
         b.setPadding(dp(c, Diseno.padBotonHDp), dp(c, Diseno.padBotonVDp),

@@ -107,6 +107,19 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
+        // 120 Hz si la pantalla lo ofrece + calibración de color amplia.
+        try {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            float maxHz = 60f;
+            for (android.view.Display.Mode m
+                    : getWindowManager().getDefaultDisplay().getSupportedModes())
+                maxHz = Math.max(maxHz, m.getRefreshRate());
+            if (maxHz > 60f) lp.preferredRefreshRate = maxHz;
+            if (Build.VERSION.SDK_INT >= 26)
+                getWindow().setColorMode(
+                        android.content.pm.ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT);
+            getWindow().setAttributes(lp);
+        } catch (Exception ignorado) { }
         construirShell();
         aplicarPantallaCompleta();
         String seccionIntent = getIntent() == null ? null
@@ -129,7 +142,7 @@ public class MainActivity extends Activity {
 
     private void construirShell() {
         FrameLayout marco = new FrameLayout(this);
-        marco.addView(new Omega.Fondo(this), new FrameLayout.LayoutParams(
+        marco.addView(new Clon.FondoClon(this), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         raiz = Ui.col(this);
         // Cabecera imagen 01: logo hexagonal + FreeLLMAPI degradado + sección
@@ -137,11 +150,32 @@ public class MainActivity extends Activity {
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
         android.widget.ImageView iconoPrincipal = new android.widget.ImageView(this);
-        iconoPrincipal.setImageResource(R.drawable.ic_principal);
+        iconoPrincipal.setImageResource(Clon.hayAsset(this, "asset_logo_f_hexagonal")
+                ? getResources().getIdentifier("asset_logo_f_hexagonal", "drawable", getPackageName())
+                : R.drawable.ic_principal);
         iconoPrincipal.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         iconoPrincipal.setContentDescription("FreeLLMAPI");
         iconoPrincipal.setLayoutParams(new LinearLayout.LayoutParams(
                 Ui.dp(this, 52), Ui.dp(this, 52)));
+        // Overlay de comparación 1:1: pulsación larga en el logo.
+        iconoPrincipal.setOnLongClickListener(v -> {
+            android.view.ViewGroup padre = (android.view.ViewGroup) contenido.getParent();
+            android.view.View existente = padre.findViewWithTag("overlay-clon");
+            if (existente != null) {
+                existente.setVisibility(existente.getVisibility() == View.VISIBLE
+                        ? View.GONE : View.VISIBLE);
+            } else {
+                android.widget.ImageView ov = Clon.overlayReferencia(this, "ref_inicio.webp");
+                if (ov != null) {
+                    ov.setTag("overlay-clon");
+                    ov.setVisibility(View.VISIBLE);
+                    padre.addView(ov, new android.widget.FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+            }
+            return true;
+        });
         cabecera.addView(iconoPrincipal);
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
@@ -159,12 +193,16 @@ public class MainActivity extends Activity {
         // Chip de motor: sigue existiendo para actualizarChip(), no se pinta
         // en la cabecera porque la imagen solo muestra campana y perfil.
         chipMotor = Ui.tv(this, "●", 12, Tema.tenue, true);
-        TextView campana = botonCabecera("🔔", v -> irA("registros"));
+        android.widget.ImageView campana = Clon.asset(this, "asset_campana", 42);
+        campana.setOnClickListener(v -> irA("registros"));
+        Clon.animarPresion(campana);
         cabecera.addView(campana);
-        TextView perfil = botonCabecera("👤", v -> irA("ajustes"));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        android.widget.ImageView perfil = Clon.asset(this, "asset_avatar", 46);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
         cp.setMargins(Ui.dp(this, 8), 0, 0, 0);
         perfil.setLayoutParams(cp);
+        perfil.setOnClickListener(v -> irA("ajustes"));
+        Clon.animarPresion(perfil);
         cabecera.addView(perfil);
         raiz.addView(cabecera);
         contenido = new FrameLayout(this);
@@ -201,14 +239,24 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.setMargins(Ui.dp(this, 10), Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 8));
         barra.setLayoutParams(bp);
-        String[][] items = {{"inicio", "⌂\nInicio"}, {"modelos", "⧉\nModelos"}, {"chat", "💬\nChat"},
-                {"claves", "🔑\nClaves"}, {"mas", "•••\nMás"}};
+        String[][] items = {{"inicio", "Inicio", "ic_vec_inicio"}, {"modelos", "Modelos", "ic_vec_modelos"},
+                {"chat", "Chat", "ic_vec_chat"}, {"claves", "Claves", "ic_vec_claves"},
+                {"mas", "Más", "ic_vec_mas"}};
         for (String[] it : items) {
             boolean activo = seccionActual.equals(it[0])
                     || ("mas".equals(it[0]) && !seccionActual.equals("inicio")
                     && !seccionActual.equals("modelos") && !seccionActual.equals("chat")
                     && !seccionActual.equals("claves"));
             Button b = Ui.btn(this, it[1], activo, v -> irA(it[0]));
+            int icId = getResources().getIdentifier(it[2], "drawable", getPackageName());
+            if (icId != 0) {
+                android.graphics.drawable.Drawable ic = getDrawable(icId);
+                if (ic != null) {
+                    ic.setBounds(0, 0, Ui.dp(this, 22), Ui.dp(this, 22));
+                    b.setCompoundDrawables(null, ic, null, null);
+                    b.setCompoundDrawablePadding(Ui.dp(this, 2));
+                }
+            }
             b.setTextSize(10.5f * Tema.escalaTexto);
             b.setLineSpacing(0, 1.05f);
             b.setMinHeight(Ui.dp(this, 48));
@@ -519,13 +567,19 @@ public class MainActivity extends Activity {
         boolean selOnline = hibrido.equals("online");
         boolean selAndroid = hibrido.equals("android");
         boolean selHibrido = hibrido.contains("+") || hibrido.equals("los-tres");
-        filaTipo.addView(tarjetaTipo("🖥", "Online", "proveedores", Omega.CIAN,
+        filaTipo.addView(tarjetaTipo("asset_icono_local", "Local", "Este dispositivo", Omega.CIAN,
+                null, hibrido.equals("freellmapi"), false, v -> {
+                    Prefs.put(Prefs.K_HIBRIDO, "freellmapi");
+                    Ui.toast(this, "Tipo de servidor: Local FreeLLMAPI");
+                    irA("inicio");
+                }));
+        filaTipo.addView(tarjetaTipo("asset_icono_remoto", "Remoto", "API · HTTPS", Omega.CIAN,
                 descOnline, selOnline, false, v -> {
                     Prefs.put(Prefs.K_HIBRIDO, "online");
                     Ui.toast(this, "Tipo de servidor: Servidor local online");
                     irA("inicio");
                 }));
-        filaTipo.addView(tarjetaTipo("🤖", "Android", "IA local", Tema.exito,
+        View tarjetaAndroidInicio = tarjetaTipo("asset_icono_motor_ai", "Android", "IA local", Tema.exito,
                 descAndroid, selAndroid && servidorAndroidActivo, true, v -> {
                     if (modelosLocales().length() == 0) {
                         // Sin IA local: a descargar (progreso 0-100 real).
@@ -542,8 +596,8 @@ public class MainActivity extends Activity {
                             ? "Servidor local Android activado"
                             : "Servidor local Android desactivado");
                     irA("inicio");
-                }));
-        filaTipo.addView(tarjetaTipo("⬡", "Híbrido", "Local + Nube", Omega.VIOLETA,
+                });
+        filaTipo.addView(tarjetaTipo("asset_icono_hibrido", "Híbrido", "Local + Online", Omega.VIOLETA,
                 descHibrido, selHibrido, false, v -> {
                     if (selHibrido) { irA("hibrido"); return; }
                     Prefs.put(Prefs.K_HIBRIDO, "freellmapi+online");
@@ -622,14 +676,22 @@ public class MainActivity extends Activity {
         // Lo que no sale en la imagen se conserva debajo, sin perder
         // funciones: Acceso y Familia Endpoints.
         c.addView(heroInicio);
-        c.addView(seccionInicio("🔓", Omega.VIOLETA, "All Uncensored AI", null));
         c.addView(tarjetaAllUncensoredInicio());
         c.addView(seccionTipoInicio);
         c.addView(filaTipo);
+        LinearLayout filaAndroid = Ui.row(this);
+        filaAndroid.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        filaAndroid.addView(tarjetaAndroidInicio);
+        filaAndroid.addView(Ui.hueco(this));
+        filaAndroid.addView(Ui.hueco(this));
+        c.addView(filaAndroid);
         c.addView(accesoRapidoInicio);
+        c.addView(filaMotorInicio());
+        // Conservado debajo (no sale en imagen 001, no se pierde nada):
         c.addView(accesoInicio);
         c.addView(seccionFamInicio);
         c.addView(filaFam);
+        c.addView(detalleServidorInicio());
         return Ui.scroll(this, c);
     }
 
@@ -712,18 +774,9 @@ public class MainActivity extends Activity {
         return l;
     }
 
-    /** Tarjeta cristal oscura; seleccionada = borde cian grueso como la imagen. */
-    private GradientDrawable fondoTarjetaSel(boolean seleccionada) {
-        boolean claro = Tema.luminancia(Tema.fondo) > 0.45f;
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                claro ? new int[]{Tema.superficie, Tema.superficie2}
-                        : new int[]{0xE60A1226, 0xE60D0A24, 0xE6050818});
-        g.setShape(GradientDrawable.RECTANGLE);
-        g.setCornerRadius(Ui.dp(this, 14));
-        g.setStroke(Ui.dp(this, seleccionada ? 2 : 1),
-                seleccionada ? Omega.CIAN
-                        : (claro ? Tema.borde : Color.argb(130, 0, 229, 255)));
-        return g;
+    /** Tarjeta cristal clonación 1:1: AGSL (API 33+) o degradado. */
+    private android.graphics.drawable.Drawable fondoTarjetaSel(boolean seleccionada) {
+        return Clon.cristal(this, Clon.acentoPantalla(seccionActual), 20f, seleccionada);
     }
 
 
@@ -737,18 +790,20 @@ public class MainActivity extends Activity {
         LinearLayout filaMarca = Ui.row(this);
         filaMarca.addView(new View(this),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView marca = Ui.tv(this, seleccionada ? "✓" : "○", 14,
-                seleccionada ? Tema.exito : Tema.tenue, true);
+        TextView marca = Ui.tv(this, seleccionada ? "●" : "", 12, Omega.CIAN, true);
         marca.setGravity(Gravity.CENTER);
-        marca.setBackground(Tema.chip(seleccionada));
-        marca.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
+        marca.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 18)));
         filaMarca.addView(marca);
         filaMarca.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(filaMarca);
-        TextView ic = Ui.tv(this, icono, 30, color2, true);
-        ic.setGravity(Gravity.CENTER);
-        col.addView(ic);
+        if (icono.startsWith("asset_")) {
+            col.addView(Clon.asset(this, icono, 62));
+        } else {
+            TextView ic = Ui.tv(this, icono, 30, color2, true);
+            ic.setGravity(Gravity.CENTER);
+            col.addView(ic);
+        }
         TextView n1 = Ui.tv(this, nombre1, 12.5f, Tema.texto, true);
         n1.setGravity(Gravity.CENTER);
         col.addView(n1);
@@ -758,7 +813,7 @@ public class MainActivity extends Activity {
         View proxTipo = Omega.proximamente(this);
         if (!proximamente) proxTipo.setVisibility(View.INVISIBLE);
         col.addView(proxTipo);
-        if (desc != null) col.addView(Ui.uniforme(desc, 3));
+        if (desc != null) col.addView(Ui.uniforme(desc, 2));
         col.setLayoutParams(pesoTarjeta());
         col.setOnClickListener(accion);
         return col;
@@ -795,22 +850,96 @@ public class MainActivity extends Activity {
     }
 
 
-    /** Hero imagen 01: servidor + ACTIVO + medidores CPU/RAM + online,
-     *  endpoint, tiempo activo, peticiones, tamaño de datos y red. */
+    /** Hero clonación imagen 001: tile servidor exacto, título, chip de
+     *  estado con contorno, Puerto real arriba a la derecha y botones
+     *  relleno/contorno lado a lado. Datos extra en detalleServidorInicio. */
     private View heroServidor() {
         boolean activo = motorActivo();
+        boolean iniciando = "INICIANDO".equals(MotorService.estado);
         LinearLayout col = Ui.col(this);
         LinearLayout fila = Ui.row(this);
-        fila.addView(Omega.icono(this, "▤", Omega.VIOLETA, 46));
+        fila.setGravity(Gravity.TOP);
+        fila.addView(Clon.asset(this, "asset_tile_servidor", 76));
         LinearLayout textos = Ui.col(this);
-        textos.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 4), 0);
-        textos.addView(Ui.tv(this, "Servidor local", 12, Tema.tenue, false));
-        textos.addView(Ui.tv(this, "FreeLLMAPI", 19, Tema.texto, true));
+        textos.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), 0, 0);
+        textos.addView(Ui.tv(this, "Servidor local", 21, Tema.texto, true));
+        textos.addView(Ui.tv(this, "FreeLLMAPI", 14, Tema.tenue, false));
         LinearLayout filaChip = Ui.row(this);
-        filaChip.addView(chipPequeno(activo ? "ACTIVO" : MotorService.estado, activo));
+        filaChip.setPadding(0, Ui.dp(this, 7), 0, 0);
+        TextView chip = Ui.tv(this, "● " + (activo ? "ACTIVO" : MotorService.estado),
+                11, activo ? Tema.exito : Tema.peligro, true);
+        chip.setBackground(Clon.chipContorno(this, activo ? Tema.exito : Tema.peligro));
+        chip.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 3));
+        filaChip.addView(chip);
         textos.addView(filaChip);
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView puerto = Ui.tv(this, "Puerto :" + Red.PUERTO_MOTOR, 11, Tema.tenue, false);
+        fila.addView(puerto);
+        col.addView(fila);
+        if (!activo && !MotorService.ultimoError.isEmpty()) {
+            col.addView(Ui.tv(this, MotorService.fase + " · " + MotorService.ultimoError,
+                    11, Tema.peligro, false));
+        }
+        LinearLayout botones = Ui.row(this);
+        botones.setPadding(0, Ui.dp(this, 14), 0, 0);
+        View iniciar = botonClon("▶  Iniciar servidor", true, Clon.CIAN, v -> iniciarMotor());
+        iniciar.setLayoutParams(new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1));
+        botones.addView(iniciar);
+        View detener = botonClon("■  Detener servidor", false, Tema.peligro,
+                v -> confirmarDetenerMotor());
+        LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1);
+        detLp.setMargins(Ui.dp(this, 10), 0, 0, 0);
+        detener.setLayoutParams(detLp);
+        botones.addView(detener);
+        col.addView(botones);
+        View tarjeta = tarjetaCompacta(col);
+        Clon.animarEntrada(tarjeta, 0);
+        return tarjeta;
+    }
 
+    /** Botón clonación: relleno degradado o contorno, texto blanco/rosa. */
+    private View botonClon(String texto, boolean relleno, int color,
+                           View.OnClickListener accion) {
+        TextView b = Ui.tv(this, texto, 15,
+                relleno ? 0xFFFFFFFF : Color.argb(255, 255, 150, 165), true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(relleno
+                ? Clon.botonRelleno(this, Clon.CIAN, Clon.VIOLETA, 16f)
+                : Clon.botonContorno(this, color, 16f));
+        b.setOnClickListener(accion);
+        Clon.animarPresion(b);
+        return b;
+    }
+
+    /** Fila Motor imagen 001: icono AI, estado real y flecha. */
+    private View filaMotorInicio() {
+        boolean activo = motorActivo();
+        LinearLayout fila = Ui.row(this);
+        fila.addView(Clon.asset(this, "asset_icono_motor_ai", 42));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textos.addView(Ui.tv(this, "Motor", 16, Tema.texto, true));
+        textos.addView(Ui.tv(this, activo
+                ? "Listo · " + modelosCache.length() + " modelos cargados"
+                : "Detenido · toca Iniciar servidor", 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView chip = Ui.tv(this, activo ? "● Operativo" : "● Detenido", 12,
+                activo ? Tema.exito : Tema.peligro, true);
+        chip.setBackground(Clon.chipContorno(this, activo ? Tema.exito : Tema.peligro));
+        chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 5), Ui.dp(this, 12), Ui.dp(this, 5));
+        fila.addView(chip);
+        fila.addView(Ui.tv(this, "  ›", 18, Tema.tenue, true));
+        fila.setOnClickListener(v -> irA("registros"));
+        Clon.animarPresion(fila);
+        return tarjetaCompacta(fila);
+    }
+
+    /** Detalle real conservado debajo: CPU/RAM, endpoint, tiempo, datos, red. */
+    private View detalleServidorInicio() {
+        boolean activo = motorActivo();
+        LinearLayout col = Ui.col(this);
+        col.addView(Ui.tv(this, "Detalle del servidor", 15, Tema.texto, true));
+        LinearLayout fila = Ui.row(this);
         final MedidorInicio medCpu = new MedidorInicio(this, -1, "CPU", "midiendo…");
         medCpu.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 80), Ui.dp(this, 80)));
         final TextView proxCpu = Ui.tv(this, "PRÓXIMAMENTE", 8, Omega.ROJO_PROXIMAMENTE, true);
@@ -821,77 +950,25 @@ public class MainActivity extends Activity {
         colCpu.addView(medCpu);
         colCpu.addView(proxCpu);
         fila.addView(colCpu);
-
-        int ramPct = ramPorcentaje();
-        MedidorInicio medRam = new MedidorInicio(this, ramPct, "RAM", ramDetalle());
+        MedidorInicio medRam = new MedidorInicio(this, ramPorcentaje(), "RAM", ramDetalle());
         medRam.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 80), Ui.dp(this, 80)));
-        TextView huecoRam = Ui.tv(this, "PRÓXIMAMENTE", 8, Tema.tenue, true);
-        huecoRam.setVisibility(View.INVISIBLE);
-        LinearLayout colRam = Ui.col(this);
-        colRam.setGravity(Gravity.CENTER_HORIZONTAL);
-        colRam.addView(medRam);
-        colRam.addView(huecoRam);
-        fila.addView(colRam);
-        col.addView(fila);
-        medirCpu(medCpu, proxCpu);
-
-        TextView online = Ui.tv(this, "🌐  Servidor local online", 12.5f, Tema.texto, false);
-        online.setPadding(0, Ui.dp(this, 4), 0, 0);
-        col.addView(online);
+        fila.addView(medRam);
+        LinearLayout datos = Ui.col(this);
+        datos.setPadding(Ui.dp(this, 12), 0, 0, 0);
         TextView endpoint = Ui.tv(this, Red.ENDPOINT_V1, 12.5f, Omega.CIAN, true);
-        endpoint.setPadding(Ui.dp(this, 22), 0, 0, 0);
         endpoint.setOnClickListener(v -> copiar(Red.ENDPOINT_V1));
-        col.addView(endpoint);
-        if (!activo || !MotorService.ultimoError.isEmpty()) {
-            col.addView(Ui.tv(this, MotorService.fase
-                    + (MotorService.ultimoError.isEmpty() ? "" : " · " + MotorService.ultimoError),
-                    11, Tema.tenue, false));
-        }
-
-        LinearLayout filaDatos = Ui.row(this);
-        filaDatos.setGravity(Gravity.TOP);
-        filaDatos.setPadding(0, Ui.dp(this, 6), 0, 0);
+        datos.addView(endpoint);
         final String tiempo = tiempoActivoTexto();
         final TextView tvDatos = Ui.tv(this,
-                "◷  Tiempo activo  " + tiempo + "\n⚡  — peticiones", 11.5f, Tema.tenue, false);
-        filaDatos.addView(tvDatos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                "◷ Tiempo activo " + tiempo + "\n⚡ — peticiones", 11.5f, Tema.tenue, false);
+        datos.addView(tvDatos);
         final TextView chipTamano = chipPequeno("▦ Datos —", false);
         final TextView chipRed = chipPequeno(activo ? "◎ Red —" : "◎ Red sin datos", false);
-        LinearLayout colChips = Ui.col(this);
-        colChips.setGravity(Gravity.END);
-        colChips.addView(chipTamano);
-        LinearLayout.LayoutParams redLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        redLp.setMargins(0, Ui.dp(this, 4), 0, 0);
-        chipRed.setLayoutParams(redLp);
-        colChips.addView(chipRed);
-        filaDatos.addView(colChips);
-        col.addView(filaDatos);
-
-        // Botones del servidor dentro de la tarjeta, debajo de «Red sin
-        // datos», mismo formato que los botones superiores de Acceso.
-        boolean iniciando = "INICIANDO".equals(MotorService.estado);
-        View btnIniciar = botonServidorInicio("▶", Omega.CIAN, "Iniciar servidor",
-                activo ? "Ya activo" : iniciando ? "Iniciando…" : "Detenido",
-                activo, v -> iniciarMotor());
-        LinearLayout filaBotonesServidor = Ui.row(this);
-        filaBotonesServidor.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams iniLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        iniLp.setMargins(0, Ui.dp(this, 8), Ui.dp(this, 4), 0);
-        btnIniciar.setLayoutParams(iniLp);
-        filaBotonesServidor.addView(btnIniciar);
-        View btnDetener = botonServidorInicio("■", Omega.ROJO_PROXIMAMENTE, "Detener servidor",
-                activo || iniciando ? "En marcha" : "Ya detenido",
-                false, v -> confirmarDetenerMotor());
-        LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        detLp.setMargins(Ui.dp(this, 4), Ui.dp(this, 8), 0, 0);
-        btnDetener.setLayoutParams(detLp);
-        filaBotonesServidor.addView(btnDetener);
-        col.addView(filaBotonesServidor);
-
-        // Tamaño real de los datos de la app, fuera del hilo principal.
+        datos.addView(chipTamano);
+        datos.addView(chipRed);
+        fila.addView(datos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        col.addView(fila);
+        medirCpu(medCpu, proxCpu);
         new Thread(() -> {
             String tam = tamanoAppTexto();
             handler.post(() -> chipTamano.setText("▦ Datos " + tam));
@@ -899,7 +976,7 @@ public class MainActivity extends Activity {
         if (activo) {
             Api.analitica(new Api.JCb() {
                 public void ok(JSONObject o) {
-                    tvDatos.setText("◷  Tiempo activo  " + tiempo + "\n⚡  "
+                    tvDatos.setText("◷ Tiempo activo " + tiempo + "\n⚡ "
                             + (o.has("totalRequests") ? fmtNum(o.optLong("totalRequests")) : "—")
                             + " peticiones");
                 }
@@ -914,6 +991,7 @@ public class MainActivity extends Activity {
         }
         return tarjetaCompacta(col);
     }
+
 
     /** Botón de servidor en Inicio: mismo formato tarjeta que Acceso
      *  (fondo, icono, nombre y estado), en fila compacta. */
@@ -1316,11 +1394,11 @@ public class MainActivity extends Activity {
 
     private View vistaAccesoRapido() {
         LinearLayout col = Ui.col(this);
-        TextView personalizable = Ui.tv(this, "✎  Personalizable", 12, Omega.CIAN, true);
+        TextView personalizable = Ui.tv(this, "Ver todo  ›", 13, Omega.CIAN, true);
         personalizable.setBackground(fondoTarjetaSel(false));
         personalizable.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         personalizable.setOnClickListener(v -> irA("acceso-rapido"));
-        col.addView(seccionInicio("⚡", Tema.aviso, "Acceso rápido", personalizable));
+        col.addView(seccionInicio("✦", Clon.VIOLETA, "Acceso rápido", personalizable));
         List<String> ids = seleccionAccesoRapido();
         LinearLayout filaActual = null;
         for (int i = 0; i < ids.size(); i++) {
@@ -1361,7 +1439,14 @@ public class MainActivity extends Activity {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setBackground(fondoTarjetaSel(false));
         col.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
-        col.addView(Omega.icono(this, icono, Omega.CIAN, 50));
+        String assetRapido = nombre.equals("Auditoría") ? "asset_tile_auditoria"
+                : nombre.equals("Terminal") ? "asset_tile_terminal"
+                : nombre.equals("Multimedia") ? "asset_tile_multimedia" : null;
+        if (assetRapido != null && Clon.hayAsset(this, assetRapido)) {
+            col.addView(Clon.asset(this, assetRapido, 72));
+        } else {
+            col.addView(Omega.icono(this, icono, Omega.CIAN, 50));
+        }
         TextView n = Ui.uniforme(Ui.tv(this, nombre, 14, Tema.texto, true), 2);
         n.setGravity(Gravity.CENTER);
         col.addView(n);
@@ -2302,21 +2387,45 @@ public class MainActivity extends Activity {
         irA(seccionActual);
     }
 
+    /** Tarjeta All Uncensored clonación imagen 001: tile cerebro exacto,
+     *  chip contorno violeta y botones Activar/Catálogo. El detalle
+     *  (recomendado, PRÓXIMAMENTE inferencia) se conserva debajo. */
     private View tarjetaAllUncensoredInicio() {
         boolean activo = Prefs.getBool(Prefs.K_ALL_UNCENSORED_ACTIVO, false)
                 && allUncensoredDescargado();
         List<String[]> aptos = aptosAllUncensored();
+        LinearLayout col = Ui.col(this);
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
-        fila.addView(Omega.icono(this, "🔓", Omega.VIOLETA, 52));
-        LinearLayout col = Ui.col(this);
-        col.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        LinearLayout filaNombre = Ui.row(this);
-        filaNombre.addView(Ui.tv(this, "All Uncensored AI", 15, Tema.texto, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaNombre.addView(Omega.chipEstado(this,
-                activo ? "● ACTIVO" : "○ DESACTIVADO", activo));
-        col.addView(filaNombre);
+        fila.addView(Clon.asset(this, "asset_tile_cerebro_all_uncensored", 76));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), 0, 0);
+        textos.addView(Ui.tv(this, "All Uncensored AI", 20, Tema.texto, true));
+        textos.addView(Ui.tv(this, "Modelos sin filtros · IA local", 13, Tema.tenue, false));
+        LinearLayout filaChip = Ui.row(this);
+        filaChip.setPadding(0, Ui.dp(this, 7), 0, 0);
+        TextView chip = Ui.tv(this, activo ? "● ACTIVO" : "● DESACTIVADO", 11,
+                activo ? Tema.exito : 0xFFB79CFF, true);
+        chip.setBackground(Clon.chipContorno(this, activo ? Tema.exito : Clon.VIOLETA));
+        chip.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 3));
+        filaChip.addView(chip);
+        textos.addView(filaChip);
+        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fila.addView(Ui.tv(this, "✦", 16, 0xFFB79CFF, true));
+        col.addView(fila);
+        LinearLayout botones = Ui.row(this);
+        botones.setPadding(0, Ui.dp(this, 14), 0, 0);
+        View activar = botonClon(activo ? "■  Desactivar" : "⚡  Activar", true, Clon.VIOLETA,
+                v -> alternarAllUncensored());
+        activar.setLayoutParams(new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1));
+        botones.addView(activar);
+        View catalogo = botonClon("▦  Catálogo IA local", false, Clon.VIOLETA,
+                v -> irA("ia-local"));
+        LinearLayout.LayoutParams catLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1);
+        catLp.setMargins(Ui.dp(this, 10), 0, 0, 0);
+        catalogo.setLayoutParams(catLp);
+        botones.addView(catalogo);
+        col.addView(botones);
         String elegido = Prefs.get(Prefs.K_ALL_UNCENSORED_MODELO, "");
         col.addView(Ui.tv(this, allUncensoredDescargado()
                         ? (elegido.isEmpty() ? "Modelo descargado en el teléfono" : elegido)
@@ -2325,19 +2434,16 @@ public class MainActivity extends Activity {
                                 : "Recomendado: " + aptos.get(0)[0] + " " + aptos.get(0)[7]
                                         + " · " + aptos.get(0)[8] + " GB para tu RAM ("
                                         + ramTotalTexto() + ")",
-                12, Tema.tenue, false));
+                11.5f, Tema.tenue, false));
         col.addView(Omega.proximamente(this));
         col.addView(Ui.tv(this, "Inferencia PRÓXIMAMENTE: falta runtime llama.cpp ARM64; "
-                + "descargar, elegir y activar/desactivar sí funcionan.",
-                11, Tema.tenue, false));
-        col.addView(Ui.filaBotones(this,
-                Ui.btn(this, activo ? "■ Desactivar" : "▶ Activar", true,
-                        v -> alternarAllUncensored()),
-                Ui.btn(this, "⬇ Catálogo IA local", false, v -> irA("ia-local"))));
-        fila.addView(col, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        return tarjetaCompacta(fila);
+                + "descargar, elegir y activar/desactivar sí funcionan.", 11, Tema.tenue, false));
+        View tarjeta = tarjetaCompacta(col);
+        tarjeta.setBackground(Clon.cristal(this, Clon.VIOLETA, 20f, false));
+        Clon.animarEntrada(tarjeta, 1);
+        return tarjeta;
     }
+
 
     private View seccionAllUncensored() {
         LinearLayout col = Ui.col(this);

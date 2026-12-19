@@ -214,35 +214,26 @@ public final class Tema {
 
     // ---- Fondos y componentes ----
 
-    /** Fondo de tarjeta futurista: cristal oscuro con degradado, borde cian y resplandor. */
+    /** Fondo de tarjeta cristal clonación 1:1 (AGSL API 33+). */
     public static Drawable tarjeta() {
-        boolean claro = luminancia(fondo) > 0.45f;
-        GradientDrawable cuerpo = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                claro ? new int[]{superficie, superficie2}
-                      : new int[]{0xF2021B3B, 0xF2010E2E, 0xF2000B24});
-        cuerpo.setShape(GradientDrawable.RECTANGLE);
-        cuerpo.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
-        cuerpo.setStroke(Math.max(2, Math.round(1.8f * Diseno.grosorBordeDp * pxPorDp)),
-                claro ? borde : Color.argb(230, 60, 196, 235));
-        if (relieve <= 0 || claro) return cuerpo;
-        GradientDrawable resplandor = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(120, 60, 196, 235), Color.argb(110, 112, 64, 218),
-                        Color.argb(90, 216, 78, 150)});
-        resplandor.setShape(GradientDrawable.RECTANGLE);
-        resplandor.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
-        GradientDrawable brillo = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(64, 255, 255, 255), Color.TRANSPARENT});
-        brillo.setShape(GradientDrawable.RECTANGLE);
-        brillo.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
-        LayerDrawable capas = new LayerDrawable(new Drawable[]{resplandor, cuerpo, brillo});
-        int d = Math.round(3f * pxPorDp);
-        capas.setLayerInset(0, 0, d, 0, 0);
-        capas.setLayerInset(1, 0, 0, 0, d);
-        capas.setLayerInset(2, d, 0, d, Math.round(90f * pxPorDp));
-        return capas;
+        return tarjeta(Clon.CIAN);
+    }
+
+    public static Drawable tarjeta(int acento) {
+        // Contexto no disponible aquí: radio/borde en px aproximados por
+        // densidad guardada; Clon.cristal usa dp vía Ui cuando hay Context.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            try {
+                return new Clon.CristalPublico(acento, 20f * pxPorDp, 1.4f * pxPorDp);
+            } catch (Throwable ignorado) { }
+        }
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xF2021B3B, 0xF2010E2E, 0xF2000B24});
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setCornerRadius(20f * pxPorDp);
+        g.setStroke(Math.max(1, Math.round(1.4f * pxPorDp)),
+                Color.argb(215, Color.red(acento), Color.green(acento), Color.blue(acento)));
+        return g;
     }
 
     /**

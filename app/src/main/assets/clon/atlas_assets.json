@@ -1,0 +1,92 @@
+{
+ "asset_avatar.png": [
+  0,
+  0,
+  106,
+  107
+ ],
+ "asset_campana.png": [
+  280,
+  0,
+  92,
+  96
+ ],
+ "asset_icono_hibrido.png": [
+  560,
+  0,
+  146,
+  136
+ ],
+ "asset_icono_local.png": [
+  840,
+  0,
+  152,
+  134
+ ],
+ "asset_icono_motor_ai.png": [
+  0,
+  187,
+  88,
+  96
+ ],
+ "asset_icono_remoto.png": [
+  280,
+  187,
+  122,
+  123
+ ],
+ "asset_logo_f_hexagonal.png": [
+  560,
+  187,
+  122,
+  140
+ ],
+ "asset_textura_cristal_tarjeta.png": [
+  840,
+  187,
+  280,
+  160
+ ],
+ "asset_textura_cristal_violeta.png": [
+  0,
+  374,
+  240,
+  160
+ ],
+ "asset_textura_nebulosa_fondo.png": [
+  280,
+  374,
+  252,
+  164
+ ],
+ "asset_tile_auditoria.png": [
+  560,
+  374,
+  176,
+  172
+ ],
+ "asset_tile_cerebro_all_uncensored.png": [
+  840,
+  374,
+  183,
+  187
+ ],
+ "asset_tile_multimedia.png": [
+  0,
+  561,
+  194,
+  170
+ ],
+ "asset_tile_servidor.png": [
+  280,
+  561,
+  181,
+  186
+ ],
+ "asset_tile_terminal.png": [
+  560,
+  561,
+  175,
+  172
+ ]
+}
