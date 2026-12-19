@@ -318,22 +318,12 @@ public final class Motor3D {
 
         /** Rotación continua del nodo raíz: giro Y + inclinación X suave. */
         private void rotarModelo(double segundos) {
-            if (asset == null) return;
-            TransformManager tm = engine.getTransformManager();
-            int instancia = tm.getInstance(asset.getRoot());
-            if (instancia == 0) return;
-            double ay = segundos * 0.65;                       // giro principal
-            double ax = 0.38 + Math.sin(segundos * 0.45) * 0.14; // balanceo
-            float cy = (float) Math.cos(ay), sy = (float) Math.sin(ay);
-            float cx = (float) Math.cos(ax), sx = (float) Math.sin(ax);
-            // Matriz columna-mayor Ry * Rx (la que espera TransformManager).
-            float[] m = new float[]{
-                    cy, 0f, -sy, 0f,
-                    sy * sx, cx, cy * sx, 0f,
-                    sy * cx, -sx, cy * cx, 0f,
-                    0f, 0f, 0f, 1f
-            };
-            tm.setTransform(instancia, m);
+            // Orbita la camara sin tocar la transformada raiz del glTF
+            // (pisarla dejaba el modelo invisible en el emulador CI).
+            double ay = segundos * 0.65;
+            double altura = 0.75 + Math.sin(segundos * 0.45) * 0.35;
+            camera.lookAt(Math.sin(ay) * 3.6, altura, Math.cos(ay) * 3.6,
+                    0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
         }
 
         private void fallar(Throwable t) {
