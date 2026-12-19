@@ -48,12 +48,13 @@ public class Ui {
         Button b = new Button(c);
         b.setText(texto);
         b.setAllCaps(false);
-        b.setTextSize(14 * Tema.escalaTexto);
+        b.setTextSize(Diseno.tamanoBotonSp * Tema.escalaTexto);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(primario ? Tema.sobreAcento : Tema.texto);
         b.setBackground(Tema.boton(primario));
-        b.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
-        b.setMinHeight(dp(c, 44));
+        b.setPadding(dp(c, Diseno.padBotonHDp), dp(c, Diseno.padBotonVDp),
+                dp(c, Diseno.padBotonHDp), dp(c, Diseno.padBotonVDp));
+        b.setMinHeight(dp(c, Diseno.altoBotonDp));
         if (l != null) b.setOnClickListener(l);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
@@ -86,10 +87,10 @@ public class Ui {
     public static LinearLayout tarjeta(Context c, View... hijos) {
         LinearLayout l = col(c);
         l.setBackground(Tema.tarjeta());
-        int pad = dp(c, 11);
+        int pad = dp(c, Diseno.padTarjetaDp);
         l.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.setMargins(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
+        p.setMargins(dp(c, Diseno.margenTarjetaDp), dp(c, 4), dp(c, Diseno.margenTarjetaDp), dp(c, 4));
         l.setLayoutParams(p);
         for (View h : hijos) if (h != null) l.addView(h);
         return l;

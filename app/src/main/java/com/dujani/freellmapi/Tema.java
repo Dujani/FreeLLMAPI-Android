@@ -175,6 +175,8 @@ public final class Tema {
         modoFondoPantalla = clamp(Prefs.getInt(Prefs.K_FONDO_PANTALLA, 0), 0, 2);
 
         derivarColores();
+        // Diseño editable: sobrescrituras globales del Editor de diseño.
+        Diseno.aplicarGlobal();
     }
 
     /** Calcula superficies, texto, tenue, borde y semánticos desde fondo+acento. */
@@ -221,7 +223,7 @@ public final class Tema {
                       : new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
         cuerpo.setShape(GradientDrawable.RECTANGLE);
         cuerpo.setCornerRadius(Math.max(radio, 14f) * pxPorDp);
-        cuerpo.setStroke(Math.max(1, Math.round(1.2f * pxPorDp)),
+        cuerpo.setStroke(Math.max(1, Math.round(1.2f * Diseno.grosorBordeDp * pxPorDp)),
                 claro ? borde : Color.argb(185, 0, 229, 255));
         if (relieve <= 0 || claro) return cuerpo;
         GradientDrawable resplandor = new GradientDrawable(
@@ -260,7 +262,7 @@ public final class Tema {
                     new int[]{0xFF0284C7, acento, 0xFF8B5CF6});
             grad.setShape(GradientDrawable.RECTANGLE);
             grad.setCornerRadius(Math.max(radio, 12f) * pxPorDp);
-            grad.setStroke(Math.max(1, Math.round(pxPorDp)), Color.argb(190, 0, 229, 255));
+            grad.setStroke(Math.max(1, Math.round(Diseno.grosorBordeDp * pxPorDp)), Color.argb(190, 0, 229, 255));
             estados.addState(new int[]{}, grad);
         } else {
             GradientDrawable oscuro = new GradientDrawable(
@@ -268,7 +270,7 @@ public final class Tema {
                     new int[]{0xF20A1A3A, 0xF2120E33});
             oscuro.setShape(GradientDrawable.RECTANGLE);
             oscuro.setCornerRadius(Math.max(radio, 12f) * pxPorDp);
-            oscuro.setStroke(Math.max(1, Math.round(pxPorDp)), trazo);
+            oscuro.setStroke(Math.max(1, Math.round(Diseno.grosorBordeDp * pxPorDp)), trazo);
             estados.addState(new int[]{}, oscuro);
         }
         return estados;
@@ -302,7 +304,7 @@ public final class Tema {
                 new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(26f * pxPorDp);
-        g.setStroke(Math.max(1, Math.round(1.2f * pxPorDp)), Color.argb(160, 0, 229, 255));
+        g.setStroke(Math.max(1, Math.round(1.2f * Diseno.grosorBordeDp * pxPorDp)), Color.argb(160, 0, 229, 255));
         return g;
     }
 
@@ -340,8 +342,6 @@ public final class Tema {
                 ? 0xFF000000 : 0xFFFFFFFF;
     }
 
-    /** Lista de colores para texto con estados, útil en botones/chips. */
-
     // ---- Internos ----
 
     private static GradientDrawable rect(int relleno, int trazo, float radioDp) {
@@ -354,7 +354,7 @@ public final class Tema {
         g.setColor(relleno);
         g.setCornerRadius(radioDp * pxPorDp);
         if (Color.alpha(trazo) > 0) {
-            int ancho = Math.max(1, Math.round(trazoDp * pxPorDp));
+            int ancho = Math.max(1, Math.round(trazoDp * Diseno.grosorBordeDp * pxPorDp));
             g.setStroke(ancho, trazo);
         }
         return g;

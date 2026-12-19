@@ -28,9 +28,9 @@ import android.widget.TextView;
  * barras de progreso sincronizadas. Sin imágenes de fondo.
  */
 public final class Omega {
-    public static final int CIAN = 0xFF00E5FF;
-    public static final int VIOLETA = 0xFF8B5CF6;
-    public static final int MAGENTA = 0xFFD946EF;
+    public static int CIAN = 0xFF00E5FF;
+    public static int VIOLETA = 0xFF8B5CF6;
+    public static int MAGENTA = 0xFFD946EF;
     public static final int FONDO = 0xFF02040A;
     public static final int ROJO_PROXIMAMENTE = 0xFFFF2D2D;
 

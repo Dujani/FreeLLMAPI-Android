@@ -81,6 +81,8 @@ public final class Prefs {
     public static final String K_PKGS_TOR = "pkgsTor";
     public static final String K_PKGS_TAILSCALE = "pkgsTailscale";
     public static final String K_PKGS_VPN = "pkgsVpn";
+    public static final String K_DISENO_OVERRIDES = "diseno_overrides";
+    public static final String K_IA_MAPEO = "ia_mapeo";
     /** Prefijo de la clave por distro: K_DISTRO_PREFIJO + id. */
     public static final String K_DISTRO_PREFIJO = "distro_";
 

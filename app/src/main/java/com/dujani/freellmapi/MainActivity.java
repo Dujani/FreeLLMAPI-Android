@@ -92,6 +92,12 @@ public class MainActivity extends Activity {
 
     public Context ctx() { return this; }
 
+    /** Sección vigente (agente de pantalla / mapeo forense). */
+    public String seccionActualPublica() { return seccionActual; }
+
+    /** Vista de contenido vigente (árbol real para el agente). */
+    public View vistaActualPublica() { return vistaActual; }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.init(this);
@@ -313,6 +319,9 @@ public class MainActivity extends Activity {
         if (seccion.startsWith("pantalla:")) seccion = "inicio";
         if (seccion.startsWith("auditoria:")) seccion = "auditoria";
         if (seccion.startsWith("terminal:")) seccion = "terminal";
+        // Diseño editable por apartado sobre el global.
+        Tema.cargar(this);
+        Diseno.aplicarApartado(seccion);
         // Reconstruir barra para marcar activo
         raiz.removeViewAt(raiz.getChildCount() - 1);
         raiz.addView(barraInferior());
@@ -334,6 +343,8 @@ public class MainActivity extends Activity {
             case "ia-local": mostrar(vistaIaLocalPantalla(), "IA local"); break;
             case "auditoria": mostrar(Auditoria.crear(this), "Auditoría / Pentesting"); break;
             case "terminal": mostrar(Terminal.crear(this, "ia"), "Terminal"); break;
+            case "agente-pantalla": mostrar(AgentePantalla.crear(this), "Agente de pantalla"); break;
+            case "editor-diseno": mostrar(EditorDiseno.crear(this), "Editor de diseño"); break;
             default: mostrar(vistaInicio(), "Inicio"); break;
         }
     }
@@ -2450,7 +2461,9 @@ public class MainActivity extends Activity {
                 {"acceso-sistema", "🛡", "Acceso del sistema", "Root, Shizuku e identidad UID"},
                 {"hibrido", "∞", "Servidor híbrido", "FreeLLMAPI, online y Android"},
                 {"acceso-rapido", "⚡", "Acceso rápido", "Hasta 8 accesos de Inicio"},
-                {"ia-local", "⬇", "IA local", "Modelos GGUF de Hugging Face"}};
+                {"ia-local", "⬇", "IA local", "Modelos GGUF de Hugging Face"},
+                {"agente-pantalla", "◉", "Agente de pantalla", "Mapeo forense de toda la app"},
+                {"editor-diseno", "✎", "Editor de diseño", "Tokens, JSON, aplicar en vivo"}};
         LinearLayout filaActual = null;
         for (int i = 0; i < items.length; i++) {
             if (i % 3 == 0) {
