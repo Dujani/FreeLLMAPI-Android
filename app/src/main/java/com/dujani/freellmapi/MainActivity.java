@@ -866,6 +866,26 @@ public class MainActivity extends Activity {
         filaDatos.addView(colChips);
         col.addView(filaDatos);
 
+        // Botones del servidor dentro de la tarjeta, debajo de «Red sin
+        // datos», mismo formato que los botones superiores de Acceso.
+        boolean iniciando = "INICIANDO".equals(MotorService.estado);
+        View btnIniciar = tarjetaAcceso("▶", Omega.CIAN, "Iniciar servidor",
+                activo ? "Ya activo" : iniciando ? "Iniciando…" : "Detenido",
+                activo, v -> iniciarMotor());
+        LinearLayout.LayoutParams iniLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        iniLp.setMargins(0, Ui.dp(this, 8), 0, 0);
+        btnIniciar.setLayoutParams(iniLp);
+        col.addView(btnIniciar);
+        View btnDetener = tarjetaAcceso("■", Omega.ROJO_PROXIMAMENTE, "Detener servidor",
+                activo || iniciando ? "En marcha" : "Ya detenido",
+                false, v -> confirmarDetenerMotor());
+        LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        detLp.setMargins(0, Ui.dp(this, 6), 0, 0);
+        btnDetener.setLayoutParams(detLp);
+        col.addView(btnDetener);
+
         // Tamaño real de los datos de la app, fuera del hilo principal.
         new Thread(() -> {
             String tam = tamanoAppTexto();
