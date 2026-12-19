@@ -78,7 +78,7 @@ public final class UsbRed {
         lp.weight = 1f;
         btnRefrescar.setLayoutParams(lp);
         fila.addView(btnRefrescar);
-        View btnAuditar = Ui.btnProximamente(ctx, "Auditar dispositivo USB", true, v -> auditarUsb(a, zona));
+        View btnAuditar = Ui.btn(ctx, "Auditar dispositivo USB", true, v -> auditarUsb(a, zona));
         LinearLayout.LayoutParams lp2 = Ui.lp(0, -2);
         lp2.weight = 1f;
         btnAuditar.setLayoutParams(lp2);

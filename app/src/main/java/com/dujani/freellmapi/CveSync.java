@@ -54,7 +54,7 @@ public final class CveSync {
                 con.setConnectTimeout(12000);
                 con.setReadTimeout(20000);
                 con.setRequestMethod(metodo);
-                con.setRequestProperty("User-Agent", "FreeLLMAPI-GlobalCVE/1.3.9");
+                con.setRequestProperty("User-Agent", "FreeLLMAPI-GlobalCVE/1.4.0");
                 con.setRequestProperty("Accept", "application/json");
                 if (cuerpoJson != null) {
                     con.setDoOutput(true);

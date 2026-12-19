@@ -490,7 +490,7 @@ public class Auditoria {
                     "USB universal completo aún no: falta lectura USB host completa y permisos OTG. Descriptores y auditoría de este dispositivo sí funcionan."));
         } else if (!"Hallazgos".equals(titulo) && !"Plan".equals(titulo)
                 && !"Flujo".equals(titulo) && !"Terminal".equals(titulo)) {
-            root.addView(Omega.avisoProximamente(c,
+            root.addView(Ui.tarjeta(c, Ui.tv(c,
                     "GLOBAL CVE activo: OSV · NVD · CISA KEV · FIRST EPSS · GitHub Advisory · CIRCL · EUVD, con caché offline y semáforo por hallazgo en Hallazgos."));
         }
         root.addView(Ui.espacio(c, 8));
@@ -4356,7 +4356,7 @@ public class Auditoria {
                         "Oculta o generaliza Server/X-Powered-By y mantén el software actualizado.",
                         origen);
                 sb.append("Identificación: ").append(evidencia.trim())
-                        .append("; confianza alta por cabecera; CVE: sin fuente CVE local, no comprobable.\n");
+                        .append("; confianza alta por cabecera; CVE: GLOBAL CVE (OSV/NVD/KEV/EPSS) en Hallazgos.\n");
             }
             if (minusculas.containsKey("access-control-allow-origin")) {
                 String acao = unir(minusculas.get("access-control-allow-origin"), ", ");
@@ -4572,9 +4572,9 @@ public class Auditoria {
                     {"⬢", "Identificación ELF", "Clase, máquina, tipo e intérprete", "al analizar", ""},
                     {"👆", "Hash SHA-256", "Evidencia del archivo", "al analizar", ""},
                     {"⚙", "Servicios", "ssh, nginx, docker, fail2ban, cron", "sin sistema", "prox"},
-                    {"🌐", "Puertos abiertos", "Servicios en escucha del sistema", "sin sistema", "prox"},
+                    {"🌐", "Puertos abiertos", "Servicios en escucha del sistema", "abre Red", ""},
                     {"⬢", "Paquetes", "Actualizables y gestor (apt/dpkg…)", "sin sistema", "prox"},
-                    {"🔑", "Permisos", "SUID, world-writable, root sin clave", "parcial en texto", "prox"},
+                    {"🔑", "Permisos", "SUID, world-writable, root sin clave", "parcial en texto", ""},
                     {"🔒", "Configuración SSH", "PermitRootLogin, PasswordAuthentication…", "si eliges sshd_config", ""},
                     {"📄", "Evidencia", "Informe copiable con SHA-256", "abajo", ""}
             }, new View.OnClickListener[]{null, null,
@@ -5434,7 +5434,7 @@ public class Auditoria {
                 "El dispositivo conectado y este equipo son míos o tengo autorización expresa.");
         cabeceraCol.addView(auth);
         final TextView salida = resultado(c, "");
-        cabeceraCol.addView(botonProximamente(c, "◎  Auditar este dispositivo", new View.OnClickListener() {
+        cabeceraCol.addView(boton(c, "◎  Auditar este dispositivo", new View.OnClickListener() {
             public void onClick(View v) {
                 if (!exigirAutorizacion(c, auth)) return;
                 salida.setText("Auditando este dispositivo…");

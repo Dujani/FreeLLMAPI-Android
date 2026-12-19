@@ -273,7 +273,7 @@ public final class Terminal {
         chips.addView(chipTermux);
         View esp = new View(e.ctx);
         chips.addView(esp, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "v1.3.9 Alfa", true));
+        chips.addView(Omega.chipEstado(e.ctx, "v1.4.0 Alfa", true));
         colCab.addView(chips);
         return colCab;
     }
@@ -1049,7 +1049,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.9 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.4.0 Alfa · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1471,7 +1471,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.3.9 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: v1.4.0 Alfa\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
@@ -2834,11 +2834,11 @@ public final class Terminal {
                 ? "PRÓXIMAMENTE\n\nSe detectó un binario proot, pero esta versión aún no integra "
                         + "el lanzador (extracción del rootfs, binds y fake-root). El rootfs "
                         + "queda registrado en:\n" + archivo.getAbsolutePath()
-                : "PRÓXIMAMENTE\n\nEsta versión no incluye proot, y sin proot (o root con "
+                : "PRÓXIMAMENTE\n\nproot va dentro de la APK (libproot.so) para Termux/apt, pero aún falta el lanzador de rootfs; sin ese lanzador (o root con "
                         + "chroot) un rootfs no se puede ejecutar en Android. No se finge la "
                         + "ejecución.\n\nEl rootfs de " + d.nombre + " está descargado y "
                         + "registrado en:\n" + archivo.getAbsolutePath()
-                        + "\n\nCuando se integre proot ARM64, podrá lanzarse desde aquí.";
+                        + "\n\nCuando se integre el lanzador de rootfs, podrá lanzarse desde aquí.";
         new AlertDialog.Builder(e.ctx, R.style.DialogoFuturista)
                 .setTitle("Ejecutar " + d.nombre)
                 .setMessage(msg)
