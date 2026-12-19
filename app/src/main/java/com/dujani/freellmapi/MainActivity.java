@@ -946,23 +946,33 @@ public class MainActivity extends Activity {
      *  del mismo tamaño en rejilla de 3. */
     private View tileClon(String asset, String nombre, String sub, int acento,
                           boolean seleccionada, View.OnClickListener accion) {
+        return tileClon(asset, nombre, sub, acento, seleccionada, accion,
+                sub == null ? 142 : 162, 72, false);
+    }
+
+    /** Tile con altura y asset medidos por pantalla: 002=142dp, 004=162dp
+     *  (con subtítulo), 005=118dp, 006/007=168dp, 008=132dp. */
+    private View tileClon(String asset, String nombre, String sub, int acento,
+                          boolean seleccionada, View.OnClickListener accion,
+                          int altoDp, int assetDp, boolean proximamente) {
         LinearLayout col = Ui.col(this);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setBackground(Clon.cristal(this, acento, 18f, seleccionada));
-        col.setPadding(Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 10));
-        if (Clon.hayAsset(this, asset)) col.addView(Clon.asset(this, asset, 84));
-        else col.addView(Omega.icono(this, nombre.substring(0, 1), acento, 84));
+        col.setPadding(Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 8));
+        if (Clon.hayAsset(this, asset)) col.addView(Clon.asset(this, asset, assetDp));
+        else col.addView(Omega.icono(this, nombre.substring(0, 1), acento, assetDp));
         TextView n = Ui.uniforme(Ui.tv(this, nombre, 15, Tema.texto, true), 2);
         n.setGravity(Gravity.CENTER);
         n.setPadding(0, Ui.dp(this, 8), 0, 0);
         col.addView(n);
+        if (proximamente) col.addView(Omega.proximamente(this));
         if (sub != null) {
-            TextView d = Ui.uniforme(Ui.tv(this, sub, 11.5f, Tema.tenue, false), 1);
+            TextView d = Ui.uniforme(Ui.tv(this, sub, 11.5f, Tema.tenue, false), 2);
             d.setGravity(Gravity.CENTER);
             col.addView(d);
         }
         LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(
-                0, Ui.dp(this, sub == null ? 158 : 178), 1);
+                0, Ui.dp(this, altoDp), 1);
         par.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
         col.setLayoutParams(par);
         col.setOnClickListener(accion);
@@ -3220,7 +3230,7 @@ public class MainActivity extends Activity {
             for (int colI = 0; colI < 3; colI++) {
                 String[] it = apartados[f * 3 + colI];
                 fila.addView(tileClon(it[1], it[2], null, acentos[colI], false,
-                        v -> irA(it[0])));
+                        v -> irA(it[0]), 118, 58, false));
             }
             c.addView(fila);
         }
@@ -3230,55 +3240,52 @@ public class MainActivity extends Activity {
     // ---------------- MULTIMEDIA (06) ----------------
     private View vistaMultimedia() {
         LinearLayout c = Ui.col(this);
+        // 006 clonada: cabecera de sección + rejilla 3x2 con assets exactos
+        LinearLayout cabMm = Ui.row(this);
+        cabMm.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 4));
+        LinearLayout textosMm = Ui.col(this);
+        textosMm.addView(Ui.tv(this, "Herramientas multimedia", 20, Tema.texto, true));
+        textosMm.addView(Ui.tv(this, "Genera, convierte y procesa contenido con IA", 12.5f, Tema.tenue, false));
+        cabMm.addView(textosMm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView chipMm = Ui.tv(this, "✦ 6 funciones", 12.5f, Omega.CIAN, true);
+        chipMm.setBackground(Clon.chipContorno(this, Omega.CIAN));
+        chipMm.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        cabMm.addView(chipMm);
+        c.addView(cabMm);
         LinearLayout rejillaHerramientas = Ui.col(this);
         String[][] herramientas = {
-                {"Imagen", "🖼", "Genera imágenes desde texto"},
-                {"Vídeo", "🎥", "Crea clips a partir de prompts"},
-                {"Texto a voz", "🔊", "Convierte texto a audio natural"},
-                {"Transcripción", "🎙", "Audio a texto con Whisper"},
-                {"Embeddings", "🧬", "Vectores de búsqueda"},
-                {"Búsqueda web", "🌐", "Resultados en tiempo real"}};
-        LinearLayout filaActual = null;
-        for (int i = 0; i < herramientas.length; i++) {
-            if (i % 3 == 0) {
-                filaActual = Ui.row(this);
-                filaActual.setGravity(Gravity.TOP);
-                filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-                rejillaHerramientas.addView(filaActual);
+                {"Imagen", "asset_mm_imagen", "Genera y edita imágenes"},
+                {"Vídeo", "asset_mm_video", "Genera y edita vídeo"},
+                {"Texto a voz", "asset_mm_voz", "Convierte texto en audio"},
+                {"Transcripción", "asset_mm_transcripcion", "Audio a texto preciso"},
+                {"Embeddings", "asset_mm_embeddings", "Vectores y semántica"},
+                {"Búsqueda web", "asset_mm_busqueda", "Información en tiempo real"}};
+        int[] acentosMm = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 2; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                String[] h = herramientas[f * 3 + colI];
+                boolean pendiente = h[0].equals("Vídeo") || h[0].equals("Transcripción");
+                fila.addView(tileClon(h[1], h[0], h[2], acentosMm[colI],
+                        h[0].equals(herramientaMulti),
+                        v -> { herramientaMulti = h[0]; irA("multimedia"); },
+                        178, 84, pendiente));
             }
-            String[] h = herramientas[i];
-            boolean pendiente = h[0].equals("Vídeo") || h[0].equals("Transcripción");
-            boolean seleccionada = h[0].equals(herramientaMulti);
-            LinearLayout col = Ui.col(this);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(this, h[1], i % 2 == 0 ? Omega.CIAN : Omega.MAGENTA, 50));
-            TextView nombreMulti = Ui.uniforme(Ui.tv(this, h[0], 14, Tema.texto, true), 1);
-            nombreMulti.setGravity(Gravity.CENTER);
-            col.addView(nombreMulti);
-            View prox = Omega.proximamente(this);
-            if (!pendiente) prox.setVisibility(View.INVISIBLE);
-            col.addView(prox);
-            TextView descMulti = Ui.uniforme(Ui.tv(this, h[2], 11, Tema.tenue, false), 2);
-            descMulti.setGravity(Gravity.CENTER);
-            col.addView(descMulti);
-            TextView chipMulti = Ui.uniforme(Omega.chipEstado(this,
-                    pendiente ? "Sin proveedor" : motorActivo() ? "Listo" : "Motor detenido",
-                    !pendiente && motorActivo()), 1);
-            chipMulti.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            col.addView(chipMulti);
-            TextView sel = Ui.tv(this, "● Seleccionada", 12, Omega.CIAN, true);
-            sel.setGravity(Gravity.CENTER);
-            if (!seleccionada) sel.setVisibility(View.INVISIBLE);
-            col.addView(sel);
-            View tarjeta = Ui.tarjeta(this, col);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-            tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> { herramientaMulti = h[0]; irA("multimedia"); });
-            filaActual.addView(tarjeta);
+            rejillaHerramientas.addView(fila);
         }
+        c.addView(rejillaHerramientas);
+        // Tarjeta ancha Audio en vivo (006): va a Texto a voz real
+        LinearLayout filaAudio = Ui.row(this);
+        filaAudio.addView(Clon.asset(this, "asset_mm_audio_vivo", 56));
+        LinearLayout textosAudio = Ui.col(this);
+        textosAudio.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textosAudio.addView(Ui.tv(this, "Audio en vivo", 17, Tema.texto, true));
+        textosAudio.addView(Ui.tv(this, "Voces neuronales · " + (motorActivo() ? "motor operativo" : "motor detenido"), 12.5f, Tema.tenue, false));
+        filaAudio.addView(textosAudio, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaAudio.addView(Ui.tv(this, "▶", 20, Omega.CIAN, true));
+        filaAudio.setOnClickListener(v -> { herramientaMulti = "Texto a voz"; irA("multimedia"); });
+        Clon.animarPresion(filaAudio);
+        c.addView(tarjetaCompacta(filaAudio));
         // Panel de la herramienta seleccionada
         TextView salida = Ui.tv(this, motorActivo()
                 ? "La respuesta real del motor aparecerá aquí."
@@ -3337,8 +3344,6 @@ public class MainActivity extends Activity {
         }
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
-        c.addView(Omega.seccion(this, "Herramientas", herramientaMulti, null));
-        c.addView(rejillaHerramientas);
         c.addView(Ui.tarjeta(this, panel));
         // Vista previa universal (imagen/vídeo/voz/transcripción/visión):
         // nunca se vuelca base64; la imagen real se muestra y se guarda.
@@ -3521,6 +3526,30 @@ public class MainActivity extends Activity {
 
     private View vistaAgentes() {
         LinearLayout c = Ui.col(this);
+        // 007 clonada: rejilla 3x3 con assets exactos; acciones reales o
+        // PRÓXIMAMENTE con motivo donde aún no hay capacidad.
+        String[][] tilesAg = {
+                {"asset_ag_pantalla", "Agente de pantalla", "Controla y automatiza UI", "agente-pantalla"},
+                {"asset_ag_codigo", "Agente de código", "Escribe · Corrige · Refactoriza", "chat"},
+                {"asset_ag_web", "Agente web", "Navega · Extrae · Verifica", "multimedia"},
+                {"asset_ag_terminal", "Agente terminal", "Comandos · Shell · Logs", "terminal"},
+                {"asset_ag_memoria", "Memoria", "Contexto · Recuerdos · RAG", ""},
+                {"asset_ag_herramientas", "Herramientas", "Conecta · Ejecuta · Expande", "auditoria"},
+                {"asset_ag_flujos", "Flujos", "Orquesta · Encadena · Escala", ""},
+                {"asset_ag_historial", "Historial", "Sesiones · Trazas · Reanuda", "registros"},
+                {"asset_ag_automatizacion", "Automatización", "Tareas · Rutinas · Programado", ""}};
+        int[] acentosAg = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                String[] t = tilesAg[f * 3 + colI];
+                fila.addView(tileClon(t[0], t[1], t[2], acentosAg[colI], false,
+                        v -> { if (t[3].isEmpty()) Ui.toast(this,
+                                "PRÓXIMAMENTE: " + t[1] + " aún sin capacidad real conectada");
+                            else irA(t[3]); }, 168, 80, t[3].isEmpty()));
+            }
+            c.addView(fila);
+        }
         String hibrido = Prefs.get(Prefs.K_HIBRIDO, "freellmapi");
         LinearLayout filaApiOnline = Ui.row(this);
         filaApiOnline.addView(Omega.icono(this, "●", motorActivo() ? Tema.exito : Tema.peligro, 44));
@@ -3721,6 +3750,30 @@ public class MainActivity extends Activity {
         c.addView(notaRango);
         c.addView(Ui.subtitulo(this,
                 "Rango por días aún sin conectar: las cifras son el resumen real total del motor."));
+        // 008 clonada: rejilla 3x3 con assets exactos y valores reales/—
+        String[][] tilesAn = {
+                {"asset_an_uso", "Uso", motorActivo() ? "Resumen real abajo" : "Motor detenido"},
+                {"asset_an_tokens", "Tokens", "Resumen real abajo"},
+                {"asset_an_latencia", "Latencia", "Resumen real abajo"},
+                {"asset_an_costes", "Costes", "Sin facturación local"},
+                {"asset_an_proveedores", "Proveedores", "Ver distribución abajo"},
+                {"asset_an_modelos", "Modelos", modelosCache.length() + " en catálogo"},
+                {"asset_an_errores", "Errores", "Resumen real abajo"},
+                {"asset_an_graficos", "Gráficos", "Ver tendencias"},
+                {"asset_an_exportar", "Exportar", "PDF · CSV · JSON"}};
+        int[] acentosAn = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                String[] t = tilesAn[f * 3 + colI];
+                boolean prox = t[1].equals("Exportar");
+                fila.addView(tileClon(t[0], t[1], t[2], acentosAn[colI], false,
+                        v -> Ui.toast(this, prox
+                                ? "PRÓXIMAMENTE: exportar analítica aún sin conectar"
+                                : t[1] + ": " + t[2]), 140, 66, prox));
+            }
+            c.addView(fila);
+        }
         // 4 tarjetas resumen
         TextView tPeticiones = statMini("PETICIONES", "—");
         TextView tTokens = statMini("TOKENS", "—");

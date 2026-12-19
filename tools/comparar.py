@@ -53,7 +53,8 @@ from PIL import Image
 import numpy as np
 
 MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
-        "04-Claves": "004", "05-Mas": "005"}
+        "04-Claves": "004", "05-Mas": "005", "06-Multimedia": "006",
+        "07-Agentes": "007", "08-Analitica": "008"}
 EXTS = (".webp", ".png")
 
 
