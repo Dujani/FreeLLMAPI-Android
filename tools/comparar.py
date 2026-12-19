@@ -1,31 +1,198 @@
 #!/usr/bin/env python3
-"""Comparación píxel por píxel captura ADB vs referencia (NON_STRICT: reescala)."""
-import glob, json, math, os, sys
+"""Comparación captura ADB vs referencia SIN reescalar (nunca resize/deformar).
+
+Uso: comparar.py <refdir> <capdir> <salida> [--strict] [--modo pad|crop]
+                 [--crop-ref N] [--crop-captura N] [--solo a,b,c]
+
+Resolución de referencia (v1.5.3): 976x2192 px. capturar.sh fija el emulador
+a 976x2192 @ 380 dpi (976*160/380 = 410,9 dp de ancho; 2192*160/380 =
+922,9 dp de alto), así captura y referencia 001-005 nacen al mismo tamaño.
+
+Barra de estado: medida en las referencias 001-005 (976x2192,
+imagenes-futuristas-reales-v1.5.0): los iconos de estado ocupan las filas
+~20-57 y la cabecera de la app empieza entre las filas 70 y 91 según la
+pantalla; el hueco común sin contenido es 58-69. Por eso el recorte por
+defecto es 64 px (= 26,9 dp a 380 dpi, barra de estado típica), NO ~90 px
+(= 37,9 dp, que cortaría la parte alta de la cabecera). La app oculta la
+barra de estado (MainActivity: hide(WindowInsets.Type.statusBars())), así
+que la captura NO trae esa franja: --crop-captura vale 0 por defecto; si
+algún día la captura la incluyera, pasar --crop-captura 64.
+
+Alineación: recortada la barra, la referencia se compara desde arriba
+(top-left) contra la captura. Como la referencia queda 64 px más baja que
+la captura, el lienzo común se completa SIN escalar:
+  --modo pad  (defecto): se rellena con negro a la derecha/abajo la imagen
+              más pequeña hasta el tamaño mayor; la franja rellenada cuenta
+              en las métricas (penaliza la diferencia de tamaño, no la
+              esconde) y se reporta en "pad_ref"/"pad_cap".
+  --modo crop: se compara solo la intersección top-left; "cobertura_pct"
+              dice qué % del lienzo mayor se comparó.
+Ningún modo reescala: un píxel de captura se compara con un píxel de
+referencia en la misma posición (tras el recorte de barra).
+
+strict: cada par lleva "strict": true solo si captura y referencia tienen
+EXACTAMENTE el mismo tamaño original (antes del recorte de barra). Con
+--strict, un par no estricto no genera métricas, se lista en
+sin-referencia.json como invalido y el proceso sale con código 2. Sin
+--strict se compara igualmente con crop/pad y strict:false en el JSON.
+Si no se compara ningún par, salida 3 (antes salía 0 con {} en silencio).
+
+Mapeo captura -> referencia: 01-Inicio->001-*, 02-Modelos->002-*,
+03-Chat->003-*, 04-Claves->004-*, 05-Mas->005-* (prioritario si existen en
+<refdir>); el resto, y esas cinco si aún no están las 001-005, caen al
+glob histórico "<nombre>*" (referencias 01-... del repo). Extensiones
+aceptadas: .webp y .png.
+
+Métricas: SSIM por bloques 8x8 (media de canales, recorte a múltiplo de 8
+solo dentro del cálculo SSIM), PSNR, DeltaE76 CIE Lab real (sRGB->XYZ
+D65->Lab), MAE, RMSE, % píxeles con diferencia máxima >16 y mapa de calor
+<nombre>-diferencia.png al tamaño del lienzo común.
+"""
+import argparse, glob, json, math, os, sys
 from PIL import Image
 import numpy as np
-refdir, capdir, out = sys.argv[1], sys.argv[2], sys.argv[3]
-os.makedirs(out, exist_ok=True); res={}
-def ssim(a,b):
-    def st(x):
-        h,w=x.shape; x=x[:h//8*8,:w//8*8].reshape(h//8,8,w//8,8); return x.mean((1,3)),x.var((1,3))
-    ma,va=st(a); mb,vb=st(b); h,w=a.shape
-    A=a[:h//8*8,:w//8*8].reshape(h//8,8,w//8,8); B=b[:h//8*8,:w//8*8].reshape(h//8,8,w//8,8)
-    cov=((A-ma[:,None,:,None])*(B-mb[:,None,:,None])).mean((1,3)); C1=(.01*255)**2; C2=(.03*255)**2
-    return float((((2*ma*mb+C1)*(2*cov+C2))/((ma**2+mb**2+C1)*(va+vb+C2))).mean())
-for cap in sorted(glob.glob(capdir+'/*.png')):
-    name=os.path.splitext(os.path.basename(cap))[0]
-    refs=glob.glob(refdir+'/'+name+'*.webp')
-    if not refs: continue
-    r=Image.open(refs[0]).convert('RGB'); c=Image.open(cap).convert('RGB').resize(r.size)
-    ra=np.asarray(r).astype(float); ca=np.asarray(c).astype(float); dif=np.abs(ra-ca)
-    mse=float((dif**2).mean())
-    lab=lambda a: np.stack([a.mean(2),a[:,:,0]-a[:,:,1],a[:,:,2]-a[:,:,1]],2)
-    de=float(np.sqrt(((lab(ra)-lab(ca))**2).sum(2)).mean())
-    res[name]={'deltae76':round(de,2),'ssim':round(float(np.mean([ssim(ra[:,:,i],ca[:,:,i]) for i in range(3)])),4),
-      'psnr':round(10*math.log10(255**2/mse),2) if mse else 99,'mae':round(float(dif.mean()),2),'rmse':round(math.sqrt(mse),2),
-      'pixeles_distintos_pct':round(float((dif.max(2)>16).mean()*100),2),'strict':False}
-    mag=np.clip(dif.max(2)/255,0,1); heat=np.zeros((*mag.shape,3),dtype=np.uint8)
-    heat[:,:,0]=(mag*255).astype(np.uint8); heat[:,:,1]=(np.clip(mag*2-.5,0,1)*255).astype(np.uint8)
-    Image.fromarray(heat).save(os.path.join(out,name+'-diferencia.png'))
-json.dump(res,open(os.path.join(out,'metricas-adb.json'),'w'),indent=1)
-print(json.dumps(res,indent=1))
+
+MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
+        "04-Claves": "004", "05-Mas": "005"}
+EXTS = (".webp", ".png")
+
+
+def buscar_ref(refdir, name):
+    """Referencia para una captura: mapeo 001-005 primero, glob histórico después."""
+    prefijos = []
+    if name in MAPA:
+        prefijos.append(MAPA[name] + "-")
+    prefijos.append(name)
+    for pref in prefijos:
+        cands = sorted(p for p in glob.glob(os.path.join(refdir, pref + "*"))
+                       if p.lower().endswith(EXTS))
+        if cands:
+            return cands[0], pref == MAPA.get(name, "") + "-"
+    return None, False
+
+
+def ssim_canal(a, b):
+    h, w = a.shape
+    h8, w8 = h // 8 * 8, w // 8 * 8
+    A = a[:h8, :w8].reshape(h8 // 8, 8, w8 // 8, 8)
+    B = b[:h8, :w8].reshape(h8 // 8, 8, w8 // 8, 8)
+    ma, mb = A.mean((1, 3)), B.mean((1, 3))
+    va, vb = A.var((1, 3)), B.var((1, 3))
+    cov = ((A - ma[:, None, :, None]) * (B - mb[:, None, :, None])).mean((1, 3))
+    C1, C2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
+    return float((((2 * ma * mb + C1) * (2 * cov + C2)) /
+                  ((ma ** 2 + mb ** 2 + C1) * (va + vb + C2))).mean())
+
+
+def a_lab(rgb):
+    """sRGB (0-255 float) -> CIE Lab D65, vectorizado."""
+    c = rgb / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    m = np.array([[0.4124564, 0.3575761, 0.1804375],
+                  [0.2126729, 0.7151522, 0.0721750],
+                  [0.0193339, 0.1191920, 0.9503041]])
+    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[:, :, 1] - 16,
+                     500 * (f[:, :, 0] - f[:, :, 1]),
+                     200 * (f[:, :, 1] - f[:, :, 2])], 2)
+
+
+def lienzo(img, w, h, modo):
+    """Sin escalar: pad negro derecha/abajo, o crop a la intersección."""
+    if modo == "crop":
+        return img[:h, :w]
+    out = np.zeros((h, w, 3), dtype=img.dtype)
+    out[:img.shape[0], :img.shape[1]] = img
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("refdir"); ap.add_argument("capdir"); ap.add_argument("out")
+    ap.add_argument("--strict", action="store_true",
+                    help="falla (salida 2) si algún par no tiene el mismo tamaño exacto")
+    ap.add_argument("--modo", choices=("pad", "crop"), default="pad")
+    ap.add_argument("--crop-ref", type=int, default=64,
+                    help="px de barra de estado a recortar de la referencia (medido: 64)")
+    ap.add_argument("--crop-captura", type=int, default=0,
+                    help="px a recortar de la captura (0: la app oculta la barra)")
+    ap.add_argument("--solo", default="",
+                    help="lista de capturas separadas por comas, sin extensión")
+    a = ap.parse_args()
+    solo = {s.strip() for s in a.solo.split(",") if s.strip()}
+    os.makedirs(a.out, exist_ok=True)
+    res, sin_ref, invalidos = {}, [], []
+
+    for cap in sorted(glob.glob(os.path.join(a.capdir, "*.png"))):
+        name = os.path.splitext(os.path.basename(cap))[0]
+        if solo and name not in solo:
+            continue
+        ref_path, mapeada = buscar_ref(a.refdir, name)
+        if not ref_path:
+            sin_ref.append(name); continue
+        r_img, c_img = Image.open(ref_path).convert("RGB"), Image.open(cap).convert("RGB")
+        tam_ref, tam_cap = r_img.size, c_img.size
+        strict = tam_ref == tam_cap
+        if a.strict and not strict:
+            invalidos.append({"captura": name, "referencia": os.path.basename(ref_path),
+                              "tam_ref": list(tam_ref), "tam_cap": list(tam_cap),
+                              "motivo": "tamaños distintos en modo --strict (sin reescalar)"})
+            continue
+        ra = np.asarray(r_img).astype(float)[a.crop_ref:]
+        ca = np.asarray(c_img).astype(float)[a.crop_captura:]
+        if a.modo == "pad":
+            w, h = max(ra.shape[1], ca.shape[1]), max(ra.shape[0], ca.shape[0])
+        else:
+            w, h = min(ra.shape[1], ca.shape[1]), min(ra.shape[0], ca.shape[0])
+        pad_ref = [w - ra.shape[1], h - ra.shape[0]] if a.modo == "pad" else [0, 0]
+        pad_cap = [w - ca.shape[1], h - ca.shape[0]] if a.modo == "pad" else [0, 0]
+        ra, ca = lienzo(ra, w, h, a.modo), lienzo(ca, w, h, a.modo)
+        dif = np.abs(ra - ca)
+        mse = float((dif ** 2).mean())
+        de = float(np.sqrt(((a_lab(ra) - a_lab(ca)) ** 2).sum(2)).mean())
+        res[name] = {
+            "referencia": os.path.basename(ref_path), "mapeada_001_005": mapeada,
+            "tam_ref": list(tam_ref), "tam_cap": list(tam_cap),
+            "crop_ref": a.crop_ref, "crop_cap": a.crop_captura,
+            "lienzo": [w, h], "modo": a.modo, "pad_ref": pad_ref, "pad_cap": pad_cap,
+            "cobertura_pct": round(100.0 * w * h /
+                                   (max(tam_ref[0], tam_cap[0]) *
+                                    max(tam_ref[1] - a.crop_ref,
+                                        tam_cap[1] - a.crop_captura)), 2),
+            "deltae76": round(de, 2),
+            "ssim": round(float(np.mean([ssim_canal(ra[:, :, i], ca[:, :, i])
+                                         for i in range(3)])), 4),
+            "psnr": round(10 * math.log10(255 ** 2 / mse), 2) if mse else 99,
+            "mae": round(float(dif.mean()), 2), "rmse": round(math.sqrt(mse), 2),
+            "pixeles_distintos_pct": round(float((dif.max(2) > 16).mean() * 100), 2),
+            "strict": strict}
+        mag = np.clip(dif.max(2) / 255, 0, 1)
+        heat = np.zeros((*mag.shape, 3), dtype=np.uint8)
+        heat[:, :, 0] = (mag * 255).astype(np.uint8)
+        heat[:, :, 1] = (np.clip(mag * 2 - .5, 0, 1) * 255).astype(np.uint8)
+        Image.fromarray(heat).save(os.path.join(a.out, name + "-diferencia.png"))
+
+    json.dump(res, open(os.path.join(a.out, "metricas-adb.json"), "w"), indent=1)
+    json.dump({"sin_referencia": sin_ref, "invalidos_strict": invalidos},
+              open(os.path.join(a.out, "sin-referencia.json"), "w"), indent=1)
+    print(json.dumps(res, indent=1))
+    if sin_ref:
+        print(f"AVISO sin referencia: {sin_ref}", file=sys.stderr)
+    if invalidos:
+        print(f"ERROR --strict, pares con tamaño distinto: "
+              f"{[i['captura'] for i in invalidos]}", file=sys.stderr)
+        return 2
+    if not res:
+        print("ERROR: ningún par comparado (¿faltan referencias o capturas?)",
+              file=sys.stderr)
+        return 3
+    print(f"comparadas {len(res)} pantallas, strict "
+          f"{sum(1 for v in res.values() if v['strict'])}/{len(res)}, "
+          f"mapeadas 001-005 {sum(1 for v in res.values() if v['mapeada_001_005'])}",
+          file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

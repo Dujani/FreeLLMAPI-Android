@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
     private FrameLayout contenido;
     private LinearLayout raiz;
     private TextView tituloVista;
+    private TextView tituloGrande;
+    private android.widget.ImageView iconoCabecera;
     private TextView chipMotor;
     private String seccionActual = "inicio";
     // Pila de navegación: Atrás/gesto retrocede paso a paso, nunca cierra la app.
@@ -176,10 +178,12 @@ public class MainActivity extends Activity {
             }
             return true;
         });
+        iconoCabecera = iconoPrincipal;
         cabecera.addView(iconoPrincipal);
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 23));
+        tituloGrande = Omega.textoDegradado(this, "FreeLLMAPI", 27);
+        textos.addView(tituloGrande);
         tituloVista = Ui.tv(this, "INICIO", 12, Omega.CIAN, true);
         tituloVista.setLetterSpacing(0.32f);
         textos.addView(tituloVista);
@@ -279,6 +283,31 @@ public class MainActivity extends Activity {
         tituloActual = titulo;
         seccionVistaActual = seccionActual;
         tituloVista.setText(titulo.toUpperCase(Locale.US));
+        // Cabecera clonación: título grande de la imagen de cada sección
+        // (002 «Modelos», 004 «Claves y proveedores», 005 «Más»…);
+        // Inicio conserva FreeLLMAPI. Logo llave solo en Claves (004).
+        if (tituloGrande != null) {
+            String grande = "inicio".equals(seccionActual) ? "FreeLLMAPI" : titulo;
+            tituloGrande.setText(grande);
+            tituloGrande.setTextSize(grande.length() > 14 ? 21 : 27);
+            tituloGrande.post(() -> {
+                float ancho = Math.max(1f, tituloGrande.getPaint()
+                        .measureText(tituloGrande.getText().toString()));
+                tituloGrande.getPaint().setShader(new android.graphics.LinearGradient(
+                        0, 0, ancho, 0,
+                        new int[]{0xFFFFFFFF, Omega.CIAN, Omega.VIOLETA},
+                        new float[]{0f, 0.55f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                tituloGrande.invalidate();
+            });
+        }
+        if (iconoCabecera != null) {
+            String logo = "claves".equals(seccionActual)
+                    && Clon.hayAsset(this, "asset_clv_llave_cabecera")
+                    ? "asset_clv_llave_cabecera" : "asset_logo_f_hexagonal";
+            int lid = getResources().getIdentifier(logo, "drawable", getPackageName());
+            if (lid != 0) iconoCabecera.setImageResource(lid);
+        }
         contenido.removeAllViews();
         contenido.addView(v, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -911,6 +940,44 @@ public class MainActivity extends Activity {
         return b;
     }
 
+
+    /** Tile clonación 1:1 (imágenes 002/004/005): asset recortado exacto
+     *  grande, nombre debajo y subtítulo tenue opcional, tarjeta cristal
+     *  del mismo tamaño en rejilla de 3. */
+    private View tileClon(String asset, String nombre, String sub, int acento,
+                          boolean seleccionada, View.OnClickListener accion) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setBackground(Clon.cristal(this, acento, 18f, seleccionada));
+        col.setPadding(Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 10));
+        if (Clon.hayAsset(this, asset)) col.addView(Clon.asset(this, asset, 84));
+        else col.addView(Omega.icono(this, nombre.substring(0, 1), acento, 84));
+        TextView n = Ui.uniforme(Ui.tv(this, nombre, 15, Tema.texto, true), 2);
+        n.setGravity(Gravity.CENTER);
+        n.setPadding(0, Ui.dp(this, 8), 0, 0);
+        col.addView(n);
+        if (sub != null) {
+            TextView d = Ui.uniforme(Ui.tv(this, sub, 11.5f, Tema.tenue, false), 1);
+            d.setGravity(Gravity.CENTER);
+            col.addView(d);
+        }
+        LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, sub == null ? 158 : 178), 1);
+        par.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
+        col.setLayoutParams(par);
+        col.setOnClickListener(accion);
+        Clon.animarPresion(col);
+        return col;
+    }
+
+    /** Fila de 3 tiles clonación con márgenes de la referencia. */
+    private LinearLayout filaTiles() {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.TOP);
+        fila.setPadding(Ui.dp(this, 7), 0, Ui.dp(this, 7), 0);
+        return fila;
+    }
+
     /** Fila Motor imagen 001: icono AI, estado real y flecha. */
     private View filaMotorInicio() {
         boolean activo = motorActivo();
@@ -1468,44 +1535,93 @@ public class MainActivity extends Activity {
     // v1.4.9: sin Familias, sin Proveedores, sin buscador/ordenar/micrófono
     // (orden de Dujani). Quedan gestión, enrutamiento y la lista completa
     // en rejilla uniforme de 3 columnas, tarjetas del mismo tamaño.
+    // ---------------- MODELOS (002, clonación 1:1 v1.5.3) ----------------
+    // Reconstruida desde cero según imagen 002: buscador con botón de
+    // ajustes, rejilla 3x3 de tiles con assets recortados exactos
+    // (Todos/Gratuitos/Locales/Online/Favoritos/Sincronizar/Descargar/
+    // Compatibilidad/Ordenar catálogo) y tarjeta ancha IA local con
+    // Activar/Desactivar. Debajo, sin perder nada: Gestiona activa,
+    // enrutamiento y la lista real de modelos con filtro/búsqueda/orden.
+    private String filtroModelos = "Todos";
+    private String ordenModelos = "Nombre";
+    private String buscaModelos = "";
+
     private View vistaModelos() {
         LinearLayout c = Ui.col(this);
-        TextView chipDisp = Omega.chipEstado(this,
-                motorActivo() ? modelosCache.length() + " disponibles" : MotorService.estado, motorActivo());
-        LinearLayout filaGestiona = Ui.row(this);
-        filaGestiona.addView(Omega.icono(this, "▦", Omega.CIAN, 56));
-        LinearLayout textosGestiona = Ui.col(this);
-        textosGestiona.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        textosGestiona.addView(Ui.tv(this, "Gestiona activa", 24, Tema.texto, true));
-        textosGestiona.addView(Ui.tv(this, "enruta modelos IA", 14, Tema.tenue, false));
-        textosGestiona.addView(Ui.tv(this, "● API local    ● Enrutado inteligente", 12, Omega.CIAN, false));
-        filaGestiona.addView(textosGestiona,
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaGestiona.addView(chipDisp);
-        c.addView(Ui.tarjeta(this, filaGestiona));
-        c.addView(tarjetaEnrutamiento());
-        TextView tituloLista = Ui.tv(this, "MODELOS", 18, Tema.texto, true);
-        tituloLista.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 4));
-        c.addView(tituloLista);
+        // Buscador imagen 002
+        LinearLayout filaBuscar = Ui.row(this);
+        filaBuscar.setBackground(Clon.cristal(this, Clon.CIAN, 18f, false));
+        filaBuscar.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
+        TextView lupa = Ui.tv(this, "⌕", 24, Omega.CIAN, true);
+        filaBuscar.addView(lupa);
+        android.widget.EditText buscar = new android.widget.EditText(this);
+        buscar.setHint("Buscar modelo");
+        buscar.setHintTextColor(Tema.tenue);
+        buscar.setText(buscaModelos);
+        buscar.setTextColor(Tema.texto);
+        buscar.setTextSize(16);
+        buscar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        buscar.setSingleLine(true);
+        filaBuscar.addView(buscar, new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 52), 1));
+        TextView ajustesBuscar = Ui.tv(this, "≣", 22, 0xFFFFFFFF, true);
+        ajustesBuscar.setGravity(Gravity.CENTER);
+        ajustesBuscar.setBackground(Clon.botonRelleno(this, Clon.CIAN, Clon.VIOLETA, 14f));
+        ajustesBuscar.setLayoutParams(new LinearLayout.LayoutParams(
+                Ui.dp(this, 64), Ui.dp(this, 48)));
+        Clon.animarPresion(ajustesBuscar);
+        filaBuscar.addView(ajustesBuscar);
+        LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fbLp.setMargins(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        filaBuscar.setLayoutParams(fbLp);
+        c.addView(filaBuscar);
+
         LinearLayout lista = Ui.col(this);
         lista.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        c.addView(lista);
+        TextView tituloLista = Ui.tv(this, "MODELOS", 18, Tema.texto, true);
+        tituloLista.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 4));
         final Runnable[] pintarRef = new Runnable[1];
         Runnable pintar = () -> {
             lista.removeAllViews();
             List<JSONObject> todos = new ArrayList<>();
             for (int i = 0; i < modelosCache.length(); i++) {
                 JSONObject m = modelosCache.optJSONObject(i);
-                if (m != null) todos.add(m);
+                if (m == null) continue;
+                String id = (m.optString("modelId") + " " + m.optString("displayName")
+                        + " " + m.optString("platform")).toLowerCase(Locale.US);
+                if (!buscaModelos.isEmpty()
+                        && !id.contains(buscaModelos.toLowerCase(Locale.US))) continue;
+                switch (filtroModelos) {
+                    case "Gratuitos":
+                        if (!m.optBoolean("keyless") && m.optInt("keyCount") > 0) continue;
+                        break;
+                    case "Locales":
+                        if (!id.contains("local") && !id.contains("gguf")) continue;
+                        break;
+                    case "Online":
+                        if (id.contains("local")) continue;
+                        break;
+                    case "Favoritos":
+                        if (!Prefs.getBool("fav_modelo_" + m.optString("modelId"), false))
+                            continue;
+                        break;
+                    default: break;
+                }
+                todos.add(m);
             }
-            Collections.sort(todos, (a, b) -> a.optString("displayName", a.optString("modelId"))
-                    .compareToIgnoreCase(b.optString("displayName", b.optString("modelId"))));
-            tituloLista.setText("MODELOS  ·  " + todos.size()
+            if ("Proveedor".equals(ordenModelos)) {
+                Collections.sort(todos, (a, b) -> nombreProveedor(a.optString("platform"))
+                        .compareToIgnoreCase(nombreProveedor(b.optString("platform"))));
+            } else if ("Contexto".equals(ordenModelos)) {
+                Collections.sort(todos, (a, b) ->
+                        Integer.compare(b.optInt("contextWindow"), a.optInt("contextWindow")));
+            } else {
+                Collections.sort(todos, (a, b) -> a.optString("displayName", a.optString("modelId"))
+                        .compareToIgnoreCase(b.optString("displayName", b.optString("modelId"))));
+            }
+            tituloLista.setText("MODELOS  ·  " + filtroModelos + "  ·  " + todos.size()
                     + (motorActivo() ? " de " + modelosCache.length() : ""));
-            chipDisp.setText(motorActivo() ? "● " + modelosCache.length() + " disponibles"
-                    : "● " + MotorService.estado);
-            // Rejilla de 3 columnas: filas completas y huecos en la última
-            // para que ninguna tarjeta salga más ancha que otra.
             int mostrados = 0;
             LinearLayout fila = null;
             for (JSONObject m : todos) {
@@ -1520,17 +1636,147 @@ public class MainActivity extends Activity {
             }
             if (fila != null) while (mostrados % 3 != 0) { fila.addView(Ui.hueco(this)); mostrados++; }
             if (todos.isEmpty()) lista.addView(Ui.tarjeta(this,
-                    Ui.tv(this, motorActivo() ? "Sin modelos en el catálogo"
-                            : "Motor detenido: inicia el motor en Ajustes para ver el catálogo real",
+                    Ui.tv(this, motorActivo()
+                            ? "Sin modelos para «" + filtroModelos + "»"
+                                    + (buscaModelos.isEmpty() ? "" : " con «" + buscaModelos + "»")
+                            : "Motor detenido: inicia el motor en Inicio para ver el catálogo real",
                             14, Tema.tenue, false)));
         };
         pintarRef[0] = pintar;
+        buscar.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int cc) { }
+            public void onTextChanged(CharSequence s, int a, int b, int cc) {
+                buscaModelos = s.toString().trim();
+                pintar.run();
+            }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
+        ajustesBuscar.setOnClickListener(v -> dialogoOrdenModelos(pintar));
+
+        // Rejilla 3x3 imagen 002, en su orden exacto
+        String[][] tiles = {
+                {"asset_mdl_todos", "Todos"}, {"asset_mdl_gratuitos", "Gratuitos"},
+                {"asset_mdl_locales", "Locales"}, {"asset_mdl_online", "Online"},
+                {"asset_mdl_favoritos", "Favoritos"}, {"asset_mdl_sincronizar", "Sincronizar"},
+                {"asset_mdl_descargar", "Descargar"}, {"asset_mdl_compatibilidad", "Compatibilidad"},
+                {"asset_mdl_ordenar", "Ordenar catálogo"}};
+        int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.CIAN, Clon.AZUL, Clon.MAGENTA,
+                Clon.VIOLETA, Clon.CIAN, Clon.AZUL, Clon.VIOLETA};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                String nombre = tiles[i][1];
+                fila.addView(tileClon(tiles[i][0], nombre, null, acentos[i],
+                        nombre.equals(filtroModelos), v -> {
+                            switch (nombre) {
+                                case "Sincronizar":
+                                    if (!motorActivo()) {
+                                        Ui.toast(this, "Motor detenido: inicia el motor en Inicio");
+                                    } else {
+                                        Ui.toast(this, "Sincronizando catálogo real…");
+                                        Api.modelos(new Api.ACb() {
+                                            public void ok(JSONArray a) {
+                                                modelosCache = a;
+                                                Ui.toast(MainActivity.this,
+                                                        "Catálogo sincronizado: " + a.length() + " modelos");
+                                                pintar.run();
+                                            }
+                                            public void err(String m) {
+                                                Ui.toast(MainActivity.this, m);
+                                            }
+                                        });
+                                    }
+                                    break;
+                                case "Descargar":
+                                case "Compatibilidad":
+                                    irA("ia-local");
+                                    break;
+                                case "Ordenar catálogo":
+                                    dialogoOrdenModelos(pintar);
+                                    break;
+                                default:
+                                    filtroModelos = nombre;
+                                    irA("modelos");
+                                    break;
+                            }
+                        }));
+            }
+            c.addView(fila);
+        }
+
+        // Tarjeta ancha IA local imagen 002
+        boolean iaActiva = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false)
+                && modelosLocales().length() > 0;
+        LinearLayout filaIa = Ui.row(this);
+        filaIa.setBackground(Clon.cristal(this, Clon.VIOLETA, 20f, iaActiva));
+        filaIa.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+        if (Clon.hayAsset(this, "asset_mdl_ia_local"))
+            filaIa.addView(Clon.asset(this, "asset_mdl_ia_local", 72));
+        else filaIa.addView(Clon.asset(this, "asset_icono_motor_ai", 72));
+        LinearLayout textosIa = Ui.col(this);
+        textosIa.setPadding(Ui.dp(this, 14), 0, 0, 0);
+        textosIa.addView(Ui.tv(this, "IA local", 20, Tema.texto, true));
+        textosIa.addView(Ui.tv(this, "Ejecución en el dispositivo", 12.5f, Tema.tenue, false));
+        filaIa.addView(textosIa, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView toggleIa = Ui.tv(this,
+                "Activar / Desactivar  " + (iaActiva ? "●" : "○"), 13,
+                iaActiva ? Tema.exito : Tema.texto, true);
+        toggleIa.setGravity(Gravity.CENTER);
+        toggleIa.setBackground(Clon.chipContorno(this, iaActiva ? Tema.exito : Clon.CIAN));
+        toggleIa.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        toggleIa.setOnClickListener(v -> {
+            if (modelosLocales().length() == 0) {
+                Ui.toast(this, "Descarga primero un modelo GGUF en IA local");
+                irA("ia-local");
+                return;
+            }
+            boolean activar = !Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
+            Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, activar);
+            Ui.toast(this, activar ? "IA local activada" : "IA local desactivada");
+            irA("modelos");
+        });
+        Clon.animarPresion(toggleIa);
+        filaIa.addView(toggleIa);
+        LinearLayout.LayoutParams iaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        iaLp.setMargins(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        filaIa.setLayoutParams(iaLp);
+        c.addView(filaIa);
+
+        // Conservado debajo de la imagen: gestión, enrutamiento y lista real
+        TextView chipDisp = Omega.chipEstado(this,
+                motorActivo() ? modelosCache.length() + " disponibles" : MotorService.estado, motorActivo());
+        LinearLayout filaGestiona = Ui.row(this);
+        filaGestiona.addView(Omega.icono(this, "▦", Omega.CIAN, 56));
+        LinearLayout textosGestiona = Ui.col(this);
+        textosGestiona.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textosGestiona.addView(Ui.tv(this, "Gestiona activa", 24, Tema.texto, true));
+        textosGestiona.addView(Ui.tv(this, "enruta modelos IA", 14, Tema.tenue, false));
+        textosGestiona.addView(Ui.tv(this, "● API local    ● Enrutado inteligente", 12, Omega.CIAN, false));
+        filaGestiona.addView(textosGestiona,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaGestiona.addView(chipDisp);
+        c.addView(Ui.tarjeta(this, filaGestiona));
+        c.addView(tarjetaEnrutamiento());
+        c.addView(tituloLista);
+        c.addView(lista);
         pintar.run();
         if (motorActivo()) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; pintar.run(); }
             public void err(String m) { Ui.toast(MainActivity.this, m); }
         });
         return Ui.scroll(this, c);
+    }
+
+    private void dialogoOrdenModelos(Runnable pintar) {
+        String[] opciones = {"Nombre", "Proveedor", "Contexto"};
+        Ui.dialogo(this).setTitle("Ordenar catálogo")
+                .setItems(opciones, (d, w) -> {
+                    ordenModelos = opciones[w];
+                    pintar.run();
+                }).show();
     }
 
     private boolean enFamilia(JSONObject m, String familia) {
@@ -1773,6 +2019,19 @@ public class MainActivity extends Activity {
         lpContorno.setMargins(Ui.dp(this, 10), Ui.dp(this, 6),
                 Ui.dp(this, 10), Ui.dp(this, 6));
         contornoChat.setLayoutParams(lpContorno);
+        LinearLayout cabConversacion = Ui.row(this);
+        cabConversacion.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 6));
+        cabConversacion.addView(Ui.tv(this, "Conversación", 18, Tema.texto, true));
+        TextView chipRouter = Ui.tv(this, "  router local  ", 12, Omega.CIAN, true);
+        chipRouter.setBackground(Clon.chipContorno(this, Clon.CIAN));
+        chipRouter.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipLp.setMargins(Ui.dp(this, 10), 0, 0, 0);
+        chipRouter.setLayoutParams(chipLp);
+        chipRouter.setOnClickListener(v -> dialogoModeloChat(deteccion));
+        cabConversacion.addView(chipRouter);
+        contornoChat.addView(cabConversacion);
         contornoChat.addView(scrollMensajes, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         View separador = new View(this);
@@ -1794,29 +2053,61 @@ public class MainActivity extends Activity {
         contornoChat.setOnClickListener(tocarConversacion);
         c.addView(contornoChat);
         scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
-        // Controles que quedan, abajo junto al campo de mensaje.
-        LinearLayout filaCtl1 = Ui.row(this);
-        filaCtl1.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), 0);
-        filaCtl1.addView(Ui.btn(this, "📎 Adjuntar", false, v -> pedirArchivo((uri, nombre) -> {
-            String texto = leerTexto(uri, 60000);
-            entrada.setText(entrada.getText() + "\n[Archivo " + nombre + "]\n" + texto);
-            entrada.requestFocus();
-            entrada.setSelection(entrada.getText().length());
-        })), peso());
-        filaCtl1.addView(Ui.btn(this, "Ajustes", false, v -> irA("ajustes")), peso());
-        filaCtl1.addView(Ui.btnProximamente(this, "🎙 Micrófono", false,
-                v -> Ui.toast(this, "PRÓXIMAMENTE: dictado por voz sin conectar")), peso());
-        c.addView(filaCtl1);
-        LinearLayout filaCtl2 = Ui.row(this);
-        filaCtl2.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        filaCtl2.addView(Ui.btn(this, "✨ Sugerir código", false, v -> {
-            entrada.setText("Crea una función que detecte la latencia de una API y cambie al modelo de respaldo si supera los 800 ms.");
-            entrada.setSelection(entrada.getText().length());
-        }), peso());
-        filaCtl2.addView(Ui.btn(this, "Limpiar", false,
-                v -> { mensajesChat.clear(); irA("chat"); }), peso());
-        filaCtl2.addView(Ui.hueco(this), peso());
-        c.addView(filaCtl2);
+        // Controles imagen 003: una fila de 5 tiles con assets exactos;
+        // Micrófono con PRÓXIMAMENTE rojo debajo del nombre.
+        LinearLayout filaCtl = Ui.row(this);
+        filaCtl.setPadding(Ui.dp(this, 7), Ui.dp(this, 4), Ui.dp(this, 7), Ui.dp(this, 4));
+        String[][] controlesChat = {
+                {"asset_chat_adjuntar", "Adjuntar"}, {"asset_chat_ajustes", "Ajustes"},
+                {"asset_chat_microfono", "Micrófono"}, {"asset_chat_sugerir", "Sugerir código"},
+                {"asset_chat_limpiar", "Limpiar"}};
+        int[] acentosChat = {Clon.CIAN, Clon.VIOLETA, Clon.VIOLETA, Clon.CIAN, Clon.MAGENTA};
+        for (int i = 0; i < controlesChat.length; i++) {
+            String nombreCtl = controlesChat[i][1];
+            LinearLayout colCtl = Ui.col(this);
+            colCtl.setGravity(Gravity.CENTER_HORIZONTAL);
+            colCtl.setBackground(Clon.cristal(this, acentosChat[i], 16f, false));
+            colCtl.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 8));
+            if (Clon.hayAsset(this, controlesChat[i][0]))
+                colCtl.addView(Clon.asset(this, controlesChat[i][0], 44));
+            TextView nCtl = Ui.uniforme(Ui.tv(this, nombreCtl, 12.5f, Tema.texto, true), 2);
+            nCtl.setGravity(Gravity.CENTER);
+            colCtl.addView(nCtl);
+            View proxCtl = Omega.proximamente(this);
+            if (!"Micrófono".equals(nombreCtl)) proxCtl.setVisibility(View.INVISIBLE);
+            colCtl.addView(proxCtl);
+            LinearLayout.LayoutParams ctlLp = new LinearLayout.LayoutParams(
+                    0, Ui.dp(this, 118), 1);
+            ctlLp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            colCtl.setLayoutParams(ctlLp);
+            colCtl.setOnClickListener(v -> {
+                switch (nombreCtl) {
+                    case "Adjuntar":
+                        pedirArchivo((uri, nombre) -> {
+                            String texto = leerTexto(uri, 60000);
+                            entrada.setText(entrada.getText() + "\n[Archivo " + nombre + "]\n" + texto);
+                            entrada.requestFocus();
+                            entrada.setSelection(entrada.getText().length());
+                        });
+                        break;
+                    case "Ajustes": irA("ajustes"); break;
+                    case "Micrófono":
+                        Ui.toast(this, "PRÓXIMAMENTE: dictado por voz sin conectar");
+                        break;
+                    case "Sugerir código":
+                        entrada.setText("Crea una función que detecte la latencia de una API y cambie al modelo de respaldo si supera los 800 ms.");
+                        entrada.setSelection(entrada.getText().length());
+                        break;
+                    default:
+                        mensajesChat.clear();
+                        irA("chat");
+                        break;
+                }
+            });
+            Clon.animarPresion(colCtl);
+            filaCtl.addView(colCtl);
+        }
+        c.addView(filaCtl);
         return c;
     }
 
@@ -1903,8 +2194,11 @@ public class MainActivity extends Activity {
     private View burbuja(String rol, String texto, String hora) {
         LinearLayout col = Ui.col(this);
         LinearLayout fila = Ui.row(this);
-        fila.addView(Omega.icono(this, rol.equals("user") ? "Tú" : "F",
-                rol.equals("user") ? Omega.VIOLETA : Omega.CIAN, 36));
+        if (!rol.equals("user") && Clon.hayAsset(this, "asset_chat_logo_burbuja"))
+            fila.addView(Clon.asset(this, "asset_chat_logo_burbuja", 44));
+        else
+            fila.addView(Omega.icono(this, rol.equals("user") ? "Tú" : "F",
+                    rol.equals("user") ? Omega.VIOLETA : Omega.CIAN, 36));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
         textos.addView(Ui.tv(this, rol.equals("user") ? "Tú" : "FreeLLMAPI", 13, Tema.acento, true));
@@ -2011,6 +2305,66 @@ public class MainActivity extends Activity {
     // ---------------- CLAVES (04) + IA LOCAL (15) ----------------
     private View vistaClaves() {
         LinearLayout c = Ui.col(this);
+
+
+        // Rejilla 3x3 imagen 004, en su orden exacto, subtítulos con
+        // datos reales de la bóveda (no los «Activo» de la imagen).
+        int activasReales = 0;
+        for (int i = 0; i < clavesCache.length(); i++) {
+            JSONObject k = clavesCache.optJSONObject(i);
+            if (k != null && k.optBoolean("enabled", true)) activasReales++;
+        }
+        final int activasFinal = activasReales;
+        String[][] tilesClaves = {
+                {"asset_clv_anadir", "Añadir clave", "Nueva conexión"},
+                {"asset_clv_proveedores", "Proveedores", activasReales + " activos"},
+                {"asset_clv_sinclave", "Sin clave", "Modo gratuito"},
+                {"asset_clv_kilo", "Kilo", estadoProveedorClaves("kilo")},
+                {"asset_clv_pollinations", "Pollinations", estadoProveedorClaves("pollinations")},
+                {"asset_clv_llm7", "LLM7", estadoProveedorClaves("llm7")},
+                {"asset_clv_ovh", "OVH", estadoProveedorClaves("ovh")},
+                {"asset_clv_aihorde", "AI Horde", estadoProveedorClaves("horde")},
+                {"asset_clv_probar", "Probar conexión", "Ping · :" + Red.PUERTO_MOTOR}};
+        int[] acentosClaves = {Clon.CIAN, Clon.VIOLETA, Clon.MAGENTA, Clon.AZUL,
+                Clon.CIAN, Clon.VIOLETA, Clon.AZUL, Clon.MAGENTA, Clon.CIAN};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                String nombreTile = tilesClaves[i][1];
+                fila.addView(tileClon(tilesClaves[i][0], nombreTile, tilesClaves[i][2],
+                        acentosClaves[i], false, v -> {
+                            switch (nombreTile) {
+                                case "Probar conexión":
+                                    new Thread(() -> {
+                                        int codigo = -1;
+                                        try { codigo = Red.pingMotor(2500); } catch (Exception ignorado) { }
+                                        final int codigoFinal = codigo;
+                                        runOnUiThread(() -> Ui.toast(this, codigoFinal > 0
+                                                ? "Ping real :" + Red.PUERTO_MOTOR + " · HTTP " + codigoFinal
+                                                : "Sin respuesta del motor en :" + Red.PUERTO_MOTOR));
+                                    }).start();
+                                    break;
+                                case "Añadir clave":
+                                    dialogoAnadirClave();
+                                    break;
+                                case "Proveedores":
+                                case "Sin clave":
+                                    Ui.toast(this, motorActivo()
+                                            ? clavesCache.length() + " claves · "
+                                                    + activasFinal + " activas en la bóveda"
+                                            : "Motor detenido: inicia el motor en Inicio");
+                                    break;
+                                default:
+                                    Ui.toast(this, nombreTile + ": "
+                                            + estadoProveedorClaves(nombreTile.toLowerCase(Locale.US)
+                                                    .replace(" ", "")));
+                                    break;
+                            }
+                        }));
+            }
+            c.addView(fila);
+        }
 
         // Resumen bóveda con cifras reales
         LinearLayout colResumen = Ui.col(this);
@@ -2143,6 +2497,45 @@ public class MainActivity extends Activity {
         alta.addView(Ui.tv(this, "Modelos locales y de Hugging Face sin clave", 12, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, alta));
         return Ui.scroll(this, c);
+    }
+
+
+    /** Estado real de un proveedor en la bóveda para la rejilla 004. */
+    private String estadoProveedorClaves(String clave) {
+        for (int i = 0; i < clavesCache.length(); i++) {
+            JSONObject k = clavesCache.optJSONObject(i);
+            if (k != null && k.optString("platform").toLowerCase(Locale.US).contains(clave))
+                return k.optBoolean("keyless") ? "Sin clave"
+                        : (k.optBoolean("enabled", true) ? "● API · Activo" : "API · Inactivo");
+        }
+        return motorActivo() ? "Sin configurar" : "Motor detenido";
+    }
+
+    /** Diálogo Añadir clave (tile 004) con detección automática real. */
+    private void dialogoAnadirClave() {
+        android.widget.EditText entrada = Ui.input(this, "Pega tu clave aquí...", true);
+        Ui.dialogo(this).setTitle("Añadir clave")
+                .setView(entrada)
+                .setPositiveButton("Guardar", (d, w) -> {
+                    String clave = entrada.getText().toString().trim();
+                    String proveedor = Api.detectarProveedor(clave);
+                    if (clave.isEmpty() || proveedor.isEmpty()) {
+                        Ui.toast(this, "Proveedor ambiguo: usa el formulario de abajo");
+                        return;
+                    }
+                    if (!motorActivo()) { Ui.toast(this, "Inicia el motor primero"); return; }
+                    Api.anadirClave(proveedor, clave, "", new Api.JCb() {
+                        public void ok(JSONObject o) {
+                            Ui.toast(MainActivity.this, "Clave guardada cifrada en el motor local");
+                            irA("claves");
+                        }
+                        public void err(String m) {
+                            Ui.toast(MainActivity.this, "No se guardó: " + m);
+                        }
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private View tarjetaClave(JSONObject k, LinearLayout lista, Runnable[] pintarRef) {
@@ -2801,63 +3194,33 @@ public class MainActivity extends Activity {
 
     // ---------------- MÁS ----------------
     private View vistaMas() {
-        // v1.4.7: índice único de los 15 apartados fuera de la barra
-        // inferior, agrupados por función en 5 grupos de 3, todos en
-        // rejilla de 3 columnas y cada apartado una sola vez. Sin tarjetas
-        // anchas, sin pares de 2 y sin pie de servidor repetido de Inicio.
+        // v1.5.3 clonación imagen 005: rejilla 3x5 de tiles con assets
+        // recortados exactos, en el orden exacto de la imagen, solo
+        // nombre debajo. Los 15 apartados, cada uno una sola vez.
         LinearLayout c = Ui.col(this);
-        LinearLayout cab = Ui.row(this);
-        cab.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 2));
-        cab.addView(Omega.textoDegradado(this, "Más", 30));
-        cab.addView(Omega.chipEstado(this, "15 apartados", true));
-        c.addView(cab);
-        c.addView(Ui.subtitulo(this, "Todo lo demás, agrupado por función. Inicio, Modelos, Chat y Claves están en la barra inferior."));
-        String[][][] grupos = {
-                {{"IA y creación"},
-                        {"multimedia", "🎬", "Multimedia", "Imagen, vídeo y audio"},
-                        {"agentes", "🤖", "Agentes", "Flujos multi-paso"},
-                        {"ia-local", "⬇", "IA local", "Modelos GGUF"}},
-                {{"Servidor y datos"},
-                        {"hibrido", "∞", "Servidor híbrido", "Local, online y Android"},
-                        {"analitica", "📊", "Analítica", "Uso, latencia y costos"},
-                        {"registros", "📄", "Registros", "Logs y errores"}},
-                {{"Seguridad y terminal"},
-                        {"auditoria", "🛡", "Auditoría", "Pentesting y GLOBAL CVE"},
-                        {"terminal", ">_", "Terminal", "Consola y comandos"},
-                        {"agente-pantalla", "◉", "Agente de pantalla", "Mapeo forense"}},
-                {{"Acceso y apariencia"},
-                        {"acceso-sistema", "🔐", "Acceso del sistema", "Root y Shizuku"},
-                        {"acceso-rapido", "⚡", "Acceso rápido", "Atajos de Inicio"},
-                        {"temas", "🎨", "Temas", "Apariencia futurista"}},
-                {{"Sistema"},
-                        {"editor-diseno", "✎", "Editor de diseño", "Tokens en vivo"},
-                        {"ajustes", "⚙", "Ajustes", "Motor y permisos"},
-                        {"acerca", "ℹ", "Acerca de", "Versión y licencias"}}};
-        for (int g = 0; g < grupos.length; g++) {
-            c.addView(Omega.seccion(this, grupos[g][0][0], null, null));
-            LinearLayout fila = Ui.row(this);
-            fila.setGravity(Gravity.TOP);
-            fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-            for (int i = 1; i < grupos[g].length; i++) {
-                final String[] it = grupos[g][i];
-                LinearLayout col = Ui.col(this);
-                col.setGravity(Gravity.CENTER_HORIZONTAL);
-                col.addView(Omega.icono(this, it[1],
-                        (g + i) % 3 == 0 ? Omega.CIAN
-                                : ((g + i) % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 50));
-                TextView nombre = Ui.uniforme(Ui.tv(this, it[2], 14, Tema.texto, true), 2);
-                nombre.setGravity(Gravity.CENTER);
-                col.addView(nombre);
-                TextView desc = Ui.uniforme(Ui.tv(this, it[3], 11, Tema.tenue, false), 2);
-                desc.setGravity(Gravity.CENTER);
-                col.addView(desc);
-                View tarjeta = Ui.tarjeta(this, col);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-                lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-                tarjeta.setLayoutParams(lp);
-                tarjeta.setOnClickListener(v -> irA(it[0]));
-                fila.addView(tarjeta);
+        String[][] apartados = {
+                {"multimedia", "asset_mas_multimedia", "Multimedia"},
+                {"agentes", "asset_mas_agentes", "Agentes"},
+                {"analitica", "asset_mas_analitica", "Analítica"},
+                {"registros", "asset_mas_registros", "Registros"},
+                {"ajustes", "asset_mas_ajustes", "Ajustes"},
+                {"acerca", "asset_mas_acerca", "Acerca de"},
+                {"temas", "asset_mas_temas", "Temas"},
+                {"acceso-sistema", "asset_mas_acceso", "Acceso del sistema"},
+                {"hibrido", "asset_mas_hibrido", "Servidor híbrido"},
+                {"acceso-rapido", "asset_mas_rapido", "Acceso rápido"},
+                {"ia-local", "asset_mas_ialocal", "IA local"},
+                {"auditoria", "asset_mas_auditoria", "Auditoría"},
+                {"terminal", "asset_mas_terminal", "Terminal"},
+                {"agente-pantalla", "asset_mas_agente", "Agente de pantalla"},
+                {"editor-diseno", "asset_mas_editor", "Editor de diseño"}};
+        int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 5; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                String[] it = apartados[f * 3 + colI];
+                fila.addView(tileClon(it[1], it[2], null, acentos[colI], false,
+                        v -> irA(it[0])));
             }
             c.addView(fila);
         }

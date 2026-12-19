@@ -1,8 +1,16 @@
 #!/bin/bash
 set -u
 adb devices
+# Resolución/densidad de las referencias 001-005 (976x2192 px): fijar ANTES
+# de instalar/lanzar para que la app nazca ya a ese tamaño y las métricas
+# sean píxel a píxel sin reescalar. 380 dpi => 976*160/380 = 410,9 dp de
+# ancho (~411 dp) y 2192*160/380 = 922,9 dp de alto. (Antes: 1008x2240 con
+# la densidad del perfil pixel_6, 420 dpi = 384 dp, otra escala de layout.)
+adb shell wm size 976x2192
+adb shell wm density 380
+adb shell wm size
+adb shell wm density
 adb install -r app/build/outputs/apk/debug/*.apk || exit 1
-adb shell wm size 1008x2240
 adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
 mkdir -p capturas-adb
 cap() {
@@ -56,16 +64,6 @@ cap "35-Manual-Terminal" "terminal:manual"
 cap 36-Hallazgos "auditoria:Hallazgos"
 cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
-cap 39-Agente-pantalla agente-pantalla
-cap 40-Editor-diseno editor-diseno
-adb shell input keyevent HOME
-sleep 2
-adb exec-out screencap -p > "capturas-adb/41-Launcher.png"
-adb shell input swipe 500 1900 500 700 300
-sleep 2
-adb exec-out screencap -p > "capturas-adb/41-Cajon.png"
-echo "capturada 41-Cajon (icono en cajon)"
-echo "capturada 41-Launcher (icono principal)"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

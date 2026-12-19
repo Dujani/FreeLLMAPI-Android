@@ -56,13 +56,27 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: bash tools/capturar.sh
-      - name: Comparar píxel por píxel contra referencias
+      # Sin reescalar nunca: crop de barra de estado (64 px medidos) + pad.
+      # 01-Inicio..05-Mas mapean a referencias/001-..005- (976x2192, mismo
+      # tamaño que la captura: strict). El resto cae a las referencias
+      # históricas 01-... (1008x2240/2128): crop/pad, strict:false.
+      - name: Comparar píxel por píxel contra referencias (sin reescalar)
         run: |
           pip install --quiet Pillow numpy
           python3 tools/comparar.py referencias capturas-adb comparacion-adb
+      # Puerta de validez v1.5.3: las 5 principales deben ser strict
+      # (976x2192 exactos contra 001-005); si faltan esas referencias o la
+      # captura sale a otro tamaño, este paso falla (salida 2).
+      - name: Métricas strict 01-05 contra referencias 001-005
+        run: |
+          python3 tools/comparar.py referencias capturas-adb comparacion-adb-estricta --strict --solo 01-Inicio,02-Modelos,03-Chat,04-Claves,05-Mas
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: capturas-adb-comparacion, path: 'capturas-adb/**' }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: metricas-adb, path: 'comparacion-adb/**' }
+        with:
+          name: metricas-adb
+          path: |
+            comparacion-adb/**
+            comparacion-adb-estricta/**
