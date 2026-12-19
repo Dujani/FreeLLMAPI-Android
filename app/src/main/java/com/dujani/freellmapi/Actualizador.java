@@ -367,7 +367,7 @@ public final class Actualizador {
                 + (c.assetBytes > 0 ? " · " + formatearBytes(c.assetBytes) : "")
                 + (notas.isEmpty() ? "" : "\n\nNotas de la versión:\n" + notas)
                 + "\n\nNo se descargará nada hasta que pulses Actualizar.";
-        new AlertDialog.Builder(a)
+        new AlertDialog.Builder(a, R.style.DialogoFuturista)
                 .setTitle("Actualización disponible")
                 .setMessage(mensaje)
                 .setPositiveButton("Actualizar", (d, w) -> descargar(a, c))
@@ -395,7 +395,7 @@ public final class Actualizador {
         col.addView(barra, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 18)));
         col.addView(detalle);
-        AlertDialog dialogo = new AlertDialog.Builder(a)
+        AlertDialog dialogo = new AlertDialog.Builder(a, R.style.DialogoFuturista)
                 .setView(col).setCancelable(false).create();
         dialogo.show();
         new Thread(() -> {
@@ -462,7 +462,7 @@ public final class Actualizador {
             } catch (Exception e) {
                 MAIN.post(() -> {
                     dialogo.dismiss();
-                    new AlertDialog.Builder(a)
+                    new AlertDialog.Builder(a, R.style.DialogoFuturista)
                             .setTitle("No se pudo descargar la actualización")
                             .setMessage(String.valueOf(e.getMessage())
                                     + "\n\nNo se instaló nada.")
@@ -478,7 +478,7 @@ public final class Actualizador {
     private static void pedirInstalar(Activity a) {
         if (!puedeInstalar(a)) {
             Prefs.putBool(PREF_INSTALAR_PENDIENTE, true);
-            new AlertDialog.Builder(a)
+            new AlertDialog.Builder(a, R.style.DialogoFuturista)
                     .setTitle("Permiso para instalar")
                     .setMessage("Android necesita que permitas a FreeLLMAPI instalar "
                             + "aplicaciones. Al volver, se abrirá el instalador y tú "

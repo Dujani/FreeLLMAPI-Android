@@ -55,3 +55,13 @@ ls -lh capturas-adb
 cap 39-Opciones-futuristas opciones
 cap 40-Copias-cifradas "opcion:copias-cifradas"
 cap 41-Generar-imagen "opcion:generar-imagen"
+
+for n in $(seq 40 213); do
+  adb shell am force-stop com.dujani.freellmapi
+  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "pantalla:$n" > /dev/null
+  sleep 2
+  printf -v nn "%03d" "$n"
+  adb exec-out screencap -p > "capturas-adb/$nn.png"
+  echo "capturada $nn (pantalla:$n)"
+done
+ls capturas-adb | wc -l

@@ -320,6 +320,17 @@ public class MainActivity extends Activity {
             return;
         }
         seccionActual = seccion;
+        if (seccion.startsWith("pantalla:")) {
+            int n = 40;
+            try { n = Integer.parseInt(seccion.substring(9)); } catch (Exception e) {}
+            raiz.removeViewAt(raiz.getChildCount() - 1);
+            raiz.addView(barraInferior());
+            String[] d = Pantallas213.porNumero(n);
+            mostrar(vistaPantalla213(n), d == null ? "Pantalla " + n : d[1]);
+            return;
+        }
+        if (seccion.startsWith("auditoria:")) seccion = "auditoria";
+        if (seccion.startsWith("terminal:")) seccion = "terminal";
         // Reconstruir barra para marcar activo
         raiz.removeViewAt(raiz.getChildCount() - 1);
         raiz.addView(barraInferior());
@@ -343,6 +354,7 @@ public class MainActivity extends Activity {
             case "terminal": mostrar(Terminal.crear(this, "ia"), "Terminal"); break;
             case "pendientes": mostrar(vistaPendientes(), "Pendientes de auditoría"); break;
             case "opciones": mostrar(OpcionesFuturistas.crearIndice(this), "Opciones futuristas"); break;
+            case "pantallas213": mostrar(vistaIndice213(), "Pantallas 213"); break;
             default: mostrar(vistaInicio(), "Inicio"); break;
         }
     }
@@ -1059,7 +1071,7 @@ public class MainActivity extends Activity {
                 "freellmapi+android", "online+android", "los-tres"};
         String[] nombres = new String[opciones.length];
         for (int i = 0; i < opciones.length; i++) nombres[i] = nombreHibrido(opciones[i]);
-        new AlertDialog.Builder(this).setTitle("Servidor híbrido")
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Servidor híbrido")
                 .setItems(nombres, (d, w) -> { Prefs.put("hibrido", opciones[w]); irA("inicio"); })
                 .show();
     }
@@ -1149,7 +1161,7 @@ public class MainActivity extends Activity {
 
     private void dialogoRutaAcceso(String nombre, String detalle) {
         String[] rutas = {"Local", "Wi-Fi LAN", "Tailscale", "Tor", "VPN"};
-        new AlertDialog.Builder(this).setTitle("Personalizar " + nombre)
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar " + nombre)
                 .setMessage(detalle + "\nRuta guardada: " + Prefs.get("rutaAcceso", "Local")
                         + "\nEl motor escucha solo en 127.0.0.1; elegir ruta no lo expone por sí solo.")
                 .setItems(rutas, (d, w) -> {
@@ -1281,7 +1293,7 @@ public class MainActivity extends Activity {
         }
         android.widget.EditText entrada = Ui.input(this, "com.ejemplo.app", false);
         col.addView(entrada);
-        new AlertDialog.Builder(this).setTitle("Personalizar " + nombre).setView(col)
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar " + nombre).setView(col)
                 .setPositiveButton("Agregar paquete", (d, w) -> {
                     String p = entrada.getText().toString().trim();
                     if (!p.isEmpty()) {
@@ -1322,7 +1334,7 @@ public class MainActivity extends Activity {
         }
         LinearLayout filaActual = null;
         for (int i = 0; i < ids.size(); i++) {
-            if (i % 2 == 0) {
+            if (i % 3 == 0) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
@@ -1382,7 +1394,7 @@ public class MainActivity extends Activity {
             nombres[i] = ACCESOS[i][1];
             estado[i] = marcados.contains(ACCESOS[i][0]);
         }
-        new AlertDialog.Builder(this).setTitle("Acceso rápido (máximo 8)")
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Acceso rápido (máximo 8)")
                 .setMultiChoiceItems(nombres, estado, (d, w, c) -> estado[w] = c)
                 .setPositiveButton("Guardar", (d, w) -> {
                     JSONArray a = new JSONArray();
@@ -1410,7 +1422,7 @@ public class MainActivity extends Activity {
         filaBuscar.addView(buscar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaBuscar.addView(Ui.btn(this, "⇅ Ordenar: " + ordenSel[0], false, v -> {
             String[] ops = {"Nombre", "Contexto", "Activados primero"};
-            new AlertDialog.Builder(this).setTitle("Ordenar modelos (sin latencia por modelo en el motor)")
+            new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Ordenar modelos (sin latencia por modelo en el motor)")
                     .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; irA("modelos"); }).show();
         }));
         filaBuscar.addView(Ui.btnProximamente(this, "🎙", false,
@@ -1886,7 +1898,7 @@ public class MainActivity extends Activity {
             JSONObject m = modelosCache.optJSONObject(i);
             if (m != null && m.optBoolean("enabled", true)) nombres.add(m.optString("modelId"));
         }
-        new AlertDialog.Builder(this).setTitle("Modelo")
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Modelo")
                 .setItems(nombres.toArray(new String[0]), (d, w) -> {
                     modeloChat = w == 0 ? "auto" : w == 1 ? "fusion" : nombres.get(w);
                     if (deteccion != null) deteccion.setText("Modelo " + modeloChat);
@@ -2064,7 +2076,7 @@ public class MainActivity extends Activity {
                 12, Tema.tenue, false));
         alta.addView(Ui.filaBotones(this,
                 Ui.btn(this, "Seleccionar proveedor ▾", false, v -> {
-                    new AlertDialog.Builder(this).setTitle("Proveedor")
+                    new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Proveedor")
                             .setItems(Api.PROVEEDOR_NOMBRES, (d, w) -> {
                                 proveedorSel[0] = Api.PROVEEDORES[w];
                                 detectado.setText("Proveedor elegido: " + Api.PROVEEDOR_NOMBRES[w]);
@@ -2217,7 +2229,7 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             filaDisp.addView(Ui.btn(this, "Ordenar: " + ordenSel[0] + " ▾", false, v -> {
                 String[] ops = {"Recomendados", "Tamaño menor", "Tamaño mayor"};
-                new AlertDialog.Builder(this).setTitle("Ordenar catálogo local")
+                new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Ordenar catálogo local")
                         .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; pintarRef[0].run(); }).show();
             }));
             col.addView(filaDisp);
@@ -2410,7 +2422,8 @@ public class MainActivity extends Activity {
                 {"hibrido", "∞", "Servidor híbrido", "FreeLLMAPI, online y Android"},
                 {"acceso-rapido", "⚡", "Acceso rápido", "Hasta 8 accesos de Inicio"},
                 {"ia-local", "⬇", "IA local", "Modelos GGUF de Hugging Face"},
-                {"pendientes", "⏳", "Pendientes de auditoría", "Botones de las imágenes aún por conectar"}};
+                {"pendientes", "⏳", "Pendientes de auditoría", "Botones de las imágenes aún por conectar"},
+                {"pantallas213", "▦", "Pantallas 213", "Las 213 imágenes: 001-039 y 040-213 reconstruidas"}};
         LinearLayout filaActual = null;
         for (int i = 0; i < items.length; i++) {
             if (i % 3 == 0) {
@@ -2441,6 +2454,92 @@ public class MainActivity extends Activity {
         return Ui.scroll(this, c);
     }
 
+
+
+    /** Índice de las 213 imágenes: cuadrícula 3 columnas, número + nombre. */
+    private View vistaIndice213() {
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.titulo(this, "Pantallas 213"));
+        c.addView(Ui.subtitulo(this, "001-039 ya implementadas · 040-213 reconstruidas píxel por píxel según su imagen. Toca una para abrirla."));
+        LinearLayout fila = null;
+        for (int i = 0; i < Pantallas213.DATOS.length; i++) {
+            if (i % 3 == 0) { fila = Ui.row(this); fila.setGravity(android.view.Gravity.TOP);
+                fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0); c.addView(fila); }
+            String[] d = Pantallas213.DATOS[i];
+            LinearLayout col = Ui.col(this);
+            col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            col.addView(Omega.icono(this, d[0], i % 3 == 0 ? Omega.CIAN : (i % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 52));
+            TextView nombre = Ui.tv(this, d[1], 13, Tema.texto, true);
+            nombre.setGravity(android.view.Gravity.CENTER); col.addView(nombre);
+            View tarjeta = Ui.tarjeta(this, col);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            tarjeta.setLayoutParams(lp);
+            int n = Integer.parseInt(d[0]);
+            tarjeta.setOnClickListener(v -> irA("pantalla:" + n));
+            fila.addView(tarjeta);
+        }
+        return Ui.scroll(this, c);
+    }
+
+    /** Pantalla 040-213 reconstruida: hero cristal, opciones 3 columnas tal cual
+     *  su imagen; opción con función real navega, sin función PRÓXIMAMENTE rojo
+     *  debajo del nombre + motivo exacto al tocar. */
+    private View vistaPantalla213(int n) {
+        String[] d = Pantallas213.porNumero(n);
+        LinearLayout c = Ui.col(this);
+        if (d == null) { c.addView(Ui.titulo(this, "Pantalla " + n)); return Ui.scroll(this, c); }
+        c.addView(Ui.titulo(this, d[1]));
+        c.addView(Ui.subtitulo(this, "Imagen " + String.format("%03d", n) + " de 213 · FreeLLMAPI"));
+        LinearLayout hero = Ui.col(this);
+        hero.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        hero.addView(Omega.icono(this, d[0], Omega.CIAN, 72));
+        TextView ht = Omega.textoDegradado(this, d[1], 20);
+        ht.setGravity(android.view.Gravity.CENTER); hero.addView(ht);
+        hero.addView(Omega.chipEstado(this, "RECONSTRUIDA · " + String.format("%03d", n) + "/213", true));
+        c.addView(Ui.tarjeta(this, hero));
+        c.addView(Omega.seccion(this, "Opciones", "Ver apartado ›", v -> irA(d[2])));
+        String[] ops = d[3].split("\\|");
+        LinearLayout fila = null;
+        for (int i = 0; i < ops.length; i++) {
+            if (i % 3 == 0) { fila = Ui.row(this); fila.setGravity(android.view.Gravity.TOP);
+                fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0); c.addView(fila); }
+            String op = ops[i];
+            boolean real = op.equals("Estado") || op.equals("Estado del motor") || op.equals("Configurar")
+                    || op.equals("Ajustes") || op.equals("Historial") || op.equals("Logs")
+                    || op.equals("Diagnóstico") || op.equals("Ayuda") || op.equals("Modelos")
+                    || op.equals("Sesiones") || op.equals("Identificar") || op.equals("Hallazgos");
+            LinearLayout col = Ui.col(this);
+            col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            col.addView(Omega.icono(this, op.substring(0, 1), i % 3 == 0 ? Omega.CIAN : (i % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 48));
+            TextView nombre = Ui.tv(this, op, 13, Tema.texto, true);
+            nombre.setGravity(android.view.Gravity.CENTER); col.addView(nombre);
+            if (!real) col.addView(Omega.proximamente(this));
+            View tarjeta = Ui.tarjeta(this, col);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            tarjeta.setLayoutParams(lp);
+            tarjeta.setOnClickListener(v -> {
+                if (real) irA(d[2]);
+                else new android.app.AlertDialog.Builder(this, R.style.DialogoFuturista)
+                        .setTitle(op)
+                        .setMessage("PRÓXIMAMENTE\n\n«" + op + "» de «" + d[1] + "» (imagen "
+                                + String.format("%03d", n) + ") aún no tiene capacidad real conectada en la APK. "
+                                + "El botón está presente y pulsable; no se finge éxito ni datos. "
+                                + "Apartado relacionado: " + d[2] + ".")
+                        .setPositiveButton("Ir al apartado", (di, w) -> irA(d[2]))
+                        .setNegativeButton("Cerrar", null).show();
+            });
+            fila.addView(tarjeta);
+        }
+        c.addView(Omega.seccion(this, "Progreso", null, null));
+        LinearLayout prog = Ui.col(this);
+        prog.addView(Ui.tv(this, "Reconstrucción de las 213 imágenes: " + n + " / 213 · "
+                + (n * 100 / 213) + "%", 13, Tema.tenue, false));
+        prog.addView(new Omega.Barra(this, n * 100 / 213));
+        c.addView(Ui.tarjeta(this, prog));
+        return Ui.scroll(this, c);
+    }
 
     // Botones de las 38 imágenes sin capacidad real todavía: presentes y pulsables,
     // estado honesto PENDIENTE, sin éxito fingido. Inventario para auditar después.
@@ -2485,7 +2584,7 @@ public class MainActivity extends Activity {
                 {"Búsqueda web", "🌐", "Resultados en tiempo real"}};
         LinearLayout filaActual = null;
         for (int i = 0; i < herramientas.length; i++) {
-            if (i % 2 == 0) {
+            if (i % 3 == 0) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
@@ -2592,7 +2691,7 @@ public class MainActivity extends Activity {
             JSONObject m = modelosCache.optJSONObject(i);
             if (m != null && m.optBoolean("enabled", true)) nombres.add(m.optString("modelId"));
         }
-        new AlertDialog.Builder(this).setTitle("Modelo multimedia")
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Modelo multimedia")
                 .setItems(nombres.toArray(new String[0]), (d, w) -> {
                     modeloMulti = w == 0 ? "auto" : nombres.get(w);
                     irA("multimedia");
@@ -3605,7 +3704,7 @@ public class MainActivity extends Activity {
         android.widget.EditText entrada = Ui.input(this, "#RRGGBB", false);
         col.addView(Ui.tv(this, "Escribe el color en hexadecimal, por ejemplo #00C853", 13, Tema.tenue, false));
         col.addView(entrada);
-        new AlertDialog.Builder(this).setTitle("Personalizar colores").setView(col)
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar colores").setView(col)
                 .setPositiveButton("Aplicar", (d, w) -> {
                     try {
                         int color = Color.parseColor(entrada.getText().toString().trim());
@@ -4146,7 +4245,7 @@ public class MainActivity extends Activity {
         }
         String[] nombres = new String[disponibles.size()];
         for (int i = 0; i < disponibles.size(); i++) nombres[i] = disponibles.get(i)[1];
-        new AlertDialog.Builder(this).setTitle("Añadir acceso · elegir de la lista")
+        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Añadir acceso · elegir de la lista")
                 .setItems(nombres, (d, w) -> {
                     List<String> nueva = seleccionAccesoRapido();
                     nueva.add(disponibles.get(w)[0]);

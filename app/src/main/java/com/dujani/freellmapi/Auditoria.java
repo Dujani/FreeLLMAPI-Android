@@ -898,7 +898,7 @@ public class Auditoria {
     }
 
     private static void confirmar(Context c, String titulo, String mensaje, final Runnable accion) {
-        new AlertDialog.Builder(c)
+        new AlertDialog.Builder(c, R.style.DialogoFuturista)
                 .setTitle(titulo)
                 .setMessage(mensaje)
                 .setNegativeButton("Cancelar", null)

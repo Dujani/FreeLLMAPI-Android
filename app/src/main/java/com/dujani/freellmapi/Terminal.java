@@ -774,7 +774,7 @@ public final class Terminal {
         } else if (descargada) {
             explicarEjecucionDistro(e, d, archivo);
         } else {
-            new AlertDialog.Builder(e.ctx)
+            new AlertDialog.Builder(e.ctx, R.style.DialogoFuturista)
                     .setTitle("INICIAR INSTALACIÓN — " + d.nombre)
                     .setMessage("PRÓXIMAMENTE\n\nNo hay una fuente rootfs ARM64 oficial y "
                             + "estable verificada para " + d.nombre + " en esta versión, y "
@@ -2955,7 +2955,7 @@ public final class Terminal {
                         + "ejecución.\n\nEl rootfs de " + d.nombre + " está descargado y "
                         + "registrado en:\n" + archivo.getAbsolutePath()
                         + "\n\nCuando se integre proot ARM64, podrá lanzarse desde aquí.";
-        new AlertDialog.Builder(e.ctx)
+        new AlertDialog.Builder(e.ctx, R.style.DialogoFuturista)
                 .setTitle("Ejecutar " + d.nombre)
                 .setMessage(msg)
                 .setPositiveButton("Entendido", null)

@@ -374,7 +374,7 @@ public final class TermuxEstilo {
         int pad = Ui.dp(ctx, 14);
         marco.setPadding(pad, pad, pad, pad);
         marco.addView(contenido);
-        AlertDialog d = new AlertDialog.Builder(ctx).setView(marco).create();
+        AlertDialog d = new AlertDialog.Builder(ctx, R.style.DialogoFuturista).setView(marco).create();
         Window w = d.getWindow();
         if (w != null) w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         return d;
