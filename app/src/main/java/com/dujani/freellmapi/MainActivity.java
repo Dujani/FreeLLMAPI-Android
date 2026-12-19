@@ -3014,7 +3014,8 @@ public class MainActivity extends Activity {
         conectados.addView(filasCliente);
         c.addView(Ui.tarjeta(this, conectados));
         LinearLayout info = Ui.col(this);
-        info.addView(Ui.tv(this, "Cómo conectar un agente", 16, Tema.texto, true));
+        info.addView(Ui.tv(this, "Cómo conectar un agente · 3 pasos", 16, Tema.texto, true));
+        info.addView(Ui.tv(this, "1 Copia tu endpoint · 2 Añade tu agente (CLI, IDE o API) · 3 Empieza a usar: tus peticiones aparecerán aquí", 13, Tema.texto, false));
         info.addView(Ui.tv(this, "Usa el endpoint http://127.0.0.1:3001/v1 con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
                 13, Tema.tenue, false));
         info.addView(Ui.filaBotones(this,
@@ -3041,10 +3042,16 @@ public class MainActivity extends Activity {
             Api.get("/api/analytics/by-client", new Api.Cb() {
                 public void ok(String cuerpo, int s) {
                     List<String[]> filas = filasAnalitica(cuerpo,
-                            new String[]{"client", "clientName", "name", "platform"},
-                            new String[]{"requests", "count", "total", "totalRequests"});
+                            new String[]{"client", "clientName", "client_name", "name",
+                                    "platform", "userAgent", "user_agent", "agent", "source"},
+                            new String[]{"requests", "count", "total", "totalRequests",
+                                    "requestCount", "peticiones"});
                     if (filas.isEmpty()) {
-                        detalle.setText(s < 300 ? recortar(cuerpo) : "HTTP " + s + " " + recortar(cuerpo));
+                        // Nunca JSON crudo en la UI: tarjeta legible en español.
+                        detalle.setText(s < 300
+                                ? "Sin actividad por cliente registrada todavía. "
+                                        + "Cuando un agente haga peticiones aparecerá aquí."
+                                : "No se pudo leer la actividad (HTTP " + s + ")");
                     } else {
                         detalle.setText(filas.size() + " cliente(s) con actividad registrada");
                         pintarBarras(filasCliente, filas, 6);
@@ -3215,7 +3222,7 @@ public class MainActivity extends Activity {
                             new String[]{"requests", "count", "total", "totalRequests"});
                     if (filas.isEmpty()) {
                         barrasActividad.removeAllViews();
-                        barrasActividad.addView(Ui.tv(MainActivity.this, recortar(cuerpo), 12, Tema.texto, false));
+                        barrasActividad.addView(Ui.tv(MainActivity.this, "Sin actividad por modelo registrada todavía", 13, Tema.tenue, false));
                         barrasTop.removeAllViews();
                         barrasTop.addView(Ui.tv(MainActivity.this, "Sin desglose por modelo", 13, Tema.tenue, false));
                     } else {
@@ -3235,7 +3242,7 @@ public class MainActivity extends Activity {
                             new String[]{"requests", "count", "total", "totalRequests"});
                     if (filas.isEmpty()) {
                         barrasProv.removeAllViews();
-                        barrasProv.addView(Ui.tv(MainActivity.this, recortar(cuerpo), 12, Tema.texto, false));
+                        barrasProv.addView(Ui.tv(MainActivity.this, "Sin actividad por proveedor registrada todavía", 13, Tema.tenue, false));
                     } else {
                         List<String[]> conNombre = new ArrayList<>();
                         for (String[] f : filas) conNombre.add(new String[]{nombreProveedor(f[0]), f[1]});
