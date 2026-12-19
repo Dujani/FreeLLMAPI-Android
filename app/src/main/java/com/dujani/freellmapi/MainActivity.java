@@ -624,6 +624,8 @@ public class MainActivity extends Activity {
         c.addView(heroInicio);
         c.addView(seccionTipoInicio);
         c.addView(filaTipo);
+        c.addView(seccionInicio("🔓", Omega.VIOLETA, "All Uncensored AI", null));
+        c.addView(tarjetaAllUncensoredInicio());
         c.addView(seccionFamInicio);
         c.addView(filaFam);
         return Ui.scroll(this, c);
@@ -2074,6 +2076,7 @@ public class MainActivity extends Activity {
                 12, Tema.tenue, false));
         col.addView(Ui.tv(this, "Catálogo Hugging Face GGUF para ARM64. Descarga reanudable con progreso 0–100 sincronizado (bytes y MB/s reales); si se cancela o falla, el parcial se conserva y «Reanudar» continúa donde iba. El 100 % solo aparece tras verificar e instalar el archivo.",
                 12, Tema.tenue, false));
+        if (pantallaPropia) col.addView(seccionAllUncensored());
         if (modelosLocales().length() > 0) {
             boolean activoLocal = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
             col.addView(Ui.tv(this, "Servidor local Android: "
@@ -2155,6 +2158,225 @@ public class MainActivity extends Activity {
         try { return Integer.parseInt(digitos); } catch (Exception e) { return 0; }
     }
 
+    // ---------------- ALL UNCENSORED AI (v1.5.0) ----------------
+    // Mismo diseño futurista de FreeLLMAPI: tarjeta en Inicio junto a
+    // Tipo de servidor y sección en IA local con las tarjetas/botones
+    // de siempre. Catálogo de 51bodila/all-uncensored-ai (MIT), sin
+    // ejecutar install.sh ni Ollama.
+
+    private double ramGb() {
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi =
+                    new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return mi.totalMem / 1073741824.0;
+        } catch (Exception e) { return 0; }
+    }
+
+    private List<String[]> catalogoAllUncensored() {
+        File cache = new File(getFilesDir(), "all-uncensored-models.json");
+        if (cache.isFile()) {
+            try {
+                String json = new String(java.nio.file.Files.readAllBytes(cache.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                List<String[]> lista = AllUncensored.desdeJson(json);
+                if (!lista.isEmpty()) return lista;
+            } catch (Exception ignored) { }
+        }
+        return new ArrayList<>(java.util.Arrays.asList(AllUncensored.EMBEBIDO));
+    }
+
+    private List<String[]> aptosAllUncensored() {
+        return AllUncensored.aptos(catalogoAllUncensored(), ramGb());
+    }
+
+    private boolean allUncensoredDescargado() {
+        String elegido = Prefs.get(Prefs.K_ALL_UNCENSORED_MODELO, "");
+        JSONArray locales = modelosLocales();
+        for (int i = 0; i < locales.length(); i++) {
+            JSONObject o = locales.optJSONObject(i);
+            if (o == null) continue;
+            if (!elegido.isEmpty() && elegido.equals(o.optString("nombre"))) return true;
+        }
+        if (!elegido.isEmpty()) return false;
+        for (String[] apto : aptosAllUncensored()) {
+            String nombre = AllUncensored.filaDescarga(apto)[0];
+            for (int i = 0; i < locales.length(); i++) {
+                JSONObject o = locales.optJSONObject(i);
+                if (o != null && nombre.equals(o.optString("nombre"))) return true;
+            }
+        }
+        return false;
+    }
+
+    private void alternarAllUncensored() {
+        boolean activo = Prefs.getBool(Prefs.K_ALL_UNCENSORED_ACTIVO, false);
+        if (!activo && !allUncensoredDescargado()) {
+            Ui.toast(this, "Descarga primero un modelo de All Uncensored AI");
+            irA("ia-local");
+            return;
+        }
+        Prefs.putBool(Prefs.K_ALL_UNCENSORED_ACTIVO, !activo);
+        if (!activo) {
+            Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, true);
+            Prefs.put(Prefs.K_HIBRIDO, "android");
+        }
+        Ui.toast(this, !activo
+                ? "All Uncensored AI activado"
+                : "All Uncensored AI desactivado");
+        irA(seccionActual);
+    }
+
+    private View tarjetaAllUncensoredInicio() {
+        boolean activo = Prefs.getBool(Prefs.K_ALL_UNCENSORED_ACTIVO, false)
+                && allUncensoredDescargado();
+        List<String[]> aptos = aptosAllUncensored();
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.TOP);
+        fila.addView(Omega.icono(this, "🔓", Omega.VIOLETA, 52));
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        LinearLayout filaNombre = Ui.row(this);
+        filaNombre.addView(Ui.tv(this, "All Uncensored AI", 15, Tema.texto, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaNombre.addView(Omega.chipEstado(this,
+                activo ? "● ACTIVO" : "○ DESACTIVADO", activo));
+        col.addView(filaNombre);
+        String elegido = Prefs.get(Prefs.K_ALL_UNCENSORED_MODELO, "");
+        col.addView(Ui.tv(this, allUncensoredDescargado()
+                        ? (elegido.isEmpty() ? "Modelo descargado en el teléfono" : elegido)
+                        : aptos.isEmpty()
+                                ? "Sin modelo apto para tu RAM"
+                                : "Recomendado: " + aptos.get(0)[0] + " " + aptos.get(0)[7]
+                                        + " · " + aptos.get(0)[8] + " GB para tu RAM ("
+                                        + ramTotalTexto() + ")",
+                12, Tema.tenue, false));
+        col.addView(Omega.proximamente(this));
+        col.addView(Ui.tv(this, "Inferencia PRÓXIMAMENTE: falta runtime llama.cpp ARM64; "
+                + "descargar, elegir y activar/desactivar sí funcionan.",
+                11, Tema.tenue, false));
+        col.addView(Ui.filaBotones(this,
+                Ui.btn(this, activo ? "■ Desactivar" : "▶ Activar", true,
+                        v -> alternarAllUncensored()),
+                Ui.btn(this, "⬇ Catálogo IA local", false, v -> irA("ia-local"))));
+        fila.addView(col, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return tarjetaCompacta(fila);
+    }
+
+    private View seccionAllUncensored() {
+        LinearLayout col = Ui.col(this);
+        boolean activo = Prefs.getBool(Prefs.K_ALL_UNCENSORED_ACTIVO, false)
+                && allUncensoredDescargado();
+        List<String[]> aptos = aptosAllUncensored();
+        LinearLayout filaNombre = Ui.row(this);
+        filaNombre.addView(Omega.icono(this, "🔓", Omega.VIOLETA, 52));
+        LinearLayout colNombre = Ui.col(this);
+        colNombre.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        colNombre.addView(Ui.tv(this, "All Uncensored AI", 16, Tema.texto, true));
+        colNombre.addView(Ui.tv(this,
+                "51bodila/all-uncensored-ai (MIT) · modelos sin censura para teléfono",
+                12, Tema.tenue, false));
+        filaNombre.addView(colNombre, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaNombre.addView(Omega.chipEstado(this,
+                activo ? "● ACTIVO" : "○ DESACTIVADO", activo));
+        col.addView(filaNombre);
+        col.addView(Omega.proximamente(this));
+        String sync = Prefs.get(Prefs.K_ALL_UNCENSORED_SYNC, "");
+        col.addView(Ui.tv(this, "Tu RAM: " + ramTotalTexto()
+                        + " · archivo máximo " + String.format(Locale.US, "%.1f", ramGb() * 0.5)
+                        + " GB (50 % en Android) · " + aptos.size()
+                        + " modelo(s) apto(s) · catálogo "
+                        + (sync.isEmpty() ? "embebido auditado" : "sincronizado " + sync)
+                        + ". Inferencia PRÓXIMAMENTE: falta runtime llama.cpp ARM64 "
+                        + "dentro de la APK; no se finge chat.",
+                12, Tema.tenue, false));
+        ProgressBar barra = new ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setVisibility(View.GONE);
+        TextView progreso = Ui.tv(this, "", 12, Tema.tenue, false);
+        String[] recomendado = aptos.isEmpty() ? null
+                : AllUncensored.filaDescarga(aptos.get(0));
+        if (recomendado != null) {
+            col.addView(Ui.tv(this, "★ Recomendado para tu RedMagic: "
+                            + recomendado[0] + " · " + recomendado[2]
+                            + " · score " + aptos.get(0)[3],
+                    13, Omega.CIAN, true));
+        }
+        col.addView(barra);
+        col.addView(progreso);
+        col.addView(Ui.filaBotones(this,
+                Ui.btn(this, "↻ Sincronizar", false,
+                        v -> sincronizarAllUncensored(progreso)),
+                Ui.btn(this, "⬇ Recomendado", true, v -> {
+                    if (recomendado == null) {
+                        Ui.toast(this, "Sin modelo apto para tu RAM");
+                        return;
+                    }
+                    Prefs.put(Prefs.K_ALL_UNCENSORED_MODELO, recomendado[0]);
+                    descargarLocal(recomendado, barra, progreso);
+                }),
+                Ui.btn(this, activo ? "■ Desactivar" : "▶ Activar", false,
+                        v -> alternarAllUncensored())));
+        int limite = Math.min(12, aptos.size());
+        for (int i = 0; i < limite; i++) {
+            String[] fila = AllUncensored.filaDescarga(aptos.get(i));
+            LinearLayout tarjeta = Ui.col(this);
+            tarjeta.addView(filaModeloLocal(fila));
+            boolean elegido = fila[0].equals(
+                    Prefs.get(Prefs.K_ALL_UNCENSORED_MODELO, ""));
+            tarjeta.addView(Ui.btn(this,
+                    elegido ? "★ Elegido" : "☆ Elegir este modelo", elegido, v -> {
+                        Prefs.put(Prefs.K_ALL_UNCENSORED_MODELO, fila[0]);
+                        Ui.toast(this, "Modelo elegido: " + fila[0]);
+                        irA(seccionActual);
+                    }));
+            col.addView(Ui.tarjeta(this, tarjeta));
+        }
+        if (aptos.isEmpty()) {
+            col.addView(Ui.tarjeta(this, Ui.tv(this,
+                    "Ningún modelo del catálogo cabe en el 50 % de tu RAM",
+                    14, Tema.tenue, false)));
+        }
+        return col;
+    }
+
+    private void sincronizarAllUncensored(TextView estado) {
+        estado.setText("Sincronizando catálogo All Uncensored AI…");
+        new Thread(() -> {
+            try {
+                Red.Opciones op = new Red.Opciones();
+                op.timeoutConexionMs = 20000;
+                op.timeoutLecturaMs = 60000;
+                byte[] bytes = Red.descargarBytes(AllUncensored.URL_CATALOGO, op);
+                String json = new String(bytes,
+                        java.nio.charset.StandardCharsets.UTF_8);
+                List<String[]> lista = AllUncensored.desdeJson(json);
+                if (lista.isEmpty()) throw new Exception("catálogo sin modelos de teléfono");
+                File cache = new File(getFilesDir(), "all-uncensored-models.json");
+                try (FileOutputStream out = new FileOutputStream(cache)) {
+                    out.write(bytes);
+                }
+                String fecha = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",
+                        Locale.US).format(new java.util.Date());
+                Prefs.put(Prefs.K_ALL_UNCENSORED_SYNC, fecha);
+                handler.post(() -> {
+                    Ui.toast(this, "Catálogo sincronizado: " + lista.size()
+                            + " modelos de teléfono");
+                    irA(seccionActual);
+                });
+            } catch (Exception e) {
+                handler.post(() -> estado.setText(
+                        "Sincronización fallida: " + mensajeErrorDescarga(e)
+                                + " · se conserva el catálogo anterior"));
+            }
+        }).start();
+    }
+
     private View filaModeloLocal(String[] m) {
         JSONArray instalados = modelosLocales();
         JSONObject instaladoObj = null;
@@ -2174,7 +2396,7 @@ public class MainActivity extends Activity {
         if (instalado) filaNombre.addView(Omega.chipEstado(this, "✓ Instalado", true));
         col.addView(filaNombre);
         col.addView(Ui.tv(this, "🤗 " + repoDeUrl(m[1]), 12, Tema.tenue, false));
-        String detalle = m[2] + " · GGUF Q4_K_M · ARM64 · " + m[3];
+        String detalle = m[2] + " · GGUF · ARM64 · " + m[3];
         if (instalado) detalle += " · " + (instaladoObj.optLong("bytes") / 1048576)
                 + " MB en disco · registrado";
         col.addView(Ui.tv(this, detalle, 12, Tema.tenue, false));

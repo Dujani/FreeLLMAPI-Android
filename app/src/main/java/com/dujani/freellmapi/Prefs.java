@@ -37,6 +37,9 @@ public final class Prefs {
     public static final String K_CVE_SERVIDOR_CONSENTIMIENTO = "cve_servidor_consentimiento";
     public static final String K_DENSIDAD = "densidad";
     public static final String K_DETECCION_ACCESO_AUTO = "deteccionAccesoAuto";
+    public static final String K_ALL_UNCENSORED_ACTIVO = "allUncensoredActivo";
+    public static final String K_ALL_UNCENSORED_MODELO = "allUncensoredModelo";
+    public static final String K_ALL_UNCENSORED_SYNC = "allUncensoredSync";
     public static final String K_DETECCION_AUTO = "deteccionAuto";
     public static final String K_ENRUTAMIENTO_AUTO = "enrutamientoAuto";
     public static final String K_ESQUINAS = "esquinas";

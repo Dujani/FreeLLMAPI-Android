@@ -107,6 +107,13 @@ public final class Licencias {
          + "en el núcleo 3D de Inicio y Auditoría, con modelo glTF propio "
          + "(assets/models/omega-core.glb). Apache License 2.0.",
          "Apache-2.0.txt", "https://github.com/google/filament"},
+        {"All Uncensored AI · MIT",
+         "Catálogo de modelos GGUF para teléfono (data/models.json y "
+         + "regla de RAM de PHONE.md) de 51bodila/all-uncensored-ai, "
+         + "integrado en Inicio e IA local. No se ejecuta su install.sh "
+         + "ni Ollama; los modelos se descargan de Hugging Face y "
+         + "conservan la licencia de cada autor. Licencia MIT.",
+         "MIT-AllUncensoredAI.txt", "https://github.com/51bodila/all-uncensored-ai"},
         {"Índice de avisos (NOTICES)",
          "Resumen de componentes y licencias incluido en la APK.",
          "NOTICES.txt", ""},
