@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         if ("INICIANDO".equals(MotorService.estado)) {
             Ui.toast(this, "Cargando servidor: " + MotorService.fase); return;
         }
-        Prefs.put("motorInicioMs", String.valueOf(System.currentTimeMillis()));
+        Prefs.put(Prefs.K_MOTOR_INICIO_MS, String.valueOf(System.currentTimeMillis()));
         Intent i = new Intent(this, MotorService.class).setAction(MotorService.ACTION_START);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
         Ui.toast(this, "Iniciando servidor…");
@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
                 handler.postDelayed(sondeo[0], 1200);
             } else if (seccionActual.equals("inicio")) {
                 irA("inicio");
-                if (motorActivo()) Ui.toast(this, "Servidor activo en 127.0.0.1:3001");
+                if (motorActivo()) Ui.toast(this, "Servidor activo en " + Red.HOST_MOTOR);
                 else if (!MotorService.ultimoError.isEmpty())
                     Ui.toast(this, "No se pudo iniciar: " + MotorService.ultimoError);
             }
@@ -396,7 +396,7 @@ public class MainActivity extends Activity {
         Ui.dialogo(this)
                 .setTitle("Detener servidor")
                 .setMessage("Se detendrá el motor local. Las apps que usen "
-                        + "http://127.0.0.1:3001/v1 dejarán de responder hasta iniciarlo de nuevo.")
+                        + Red.ENDPOINT_V1 + " dejarán de responder hasta iniciarlo de nuevo.")
                 .setPositiveButton("Detener", (d, w) -> detenerMotor())
                 .setNegativeButton("Cancelar", null).show();
     }
@@ -416,14 +416,14 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
         i.putExtra(Intent.EXTRA_SUBJECT, "Endpoint FreeLLMAPI");
-        i.putExtra(Intent.EXTRA_TEXT, "FreeLLMAPI local\nEndpoint: http://127.0.0.1:3001/v1"
+        i.putExtra(Intent.EXTRA_TEXT, "FreeLLMAPI local\nEndpoint: " + Red.ENDPOINT_V1
                 + "\nEstado: " + MotorService.estado
                 + "\nSolo responde dentro de este teléfono; la clave unificada no se comparte.");
         startActivity(Intent.createChooser(i, "Compartir endpoint"));
     }
 
     private void detenerMotor() {
-        Prefs.remove("motorInicioMs");
+        Prefs.remove(Prefs.K_MOTOR_INICIO_MS);
         Intent i = new Intent(this, MotorService.class).setAction(MotorService.ACTION_STOP)
                 .putExtra(MotorService.EXTRA_ORIGEN, "botón DETENER de Inicio");
         startService(i);
@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
         return n;
     }
 
-    private JSONArray modelosLocales() { return Prefs.getArr("modelosLocales"); }
+    private JSONArray modelosLocales() { return Prefs.getArr(Prefs.K_MODELOS_LOCALES); }
 
     // ---------------- INICIO (imagen 01 «Panel de control») ----------------
     // Orden exacto de la referencia: Panel de control + chip versión,
@@ -472,7 +472,7 @@ public class MainActivity extends Activity {
     private View vistaInicio() {
         LinearLayout c = Ui.col(this);
         boolean activo = motorActivo();
-        String hibrido = Prefs.get("hibrido", "freellmapi");
+        String hibrido = Prefs.get(Prefs.K_HIBRIDO, "freellmapi");
 
         LinearLayout filaPanel = Ui.row(this);
         filaPanel.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), 0);
@@ -495,7 +495,7 @@ public class MainActivity extends Activity {
                 10, Tema.tenue, false);
         descOnline.setGravity(Gravity.CENTER);
         JSONArray locales = modelosLocales();
-        boolean servidorAndroidActivo = Prefs.getBool("servidorLocalAndroidActivo", false)
+        boolean servidorAndroidActivo = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false)
                 && locales.length() > 0;
         TextView descAndroid = Ui.tv(this,
                 locales.length() > 0
@@ -511,7 +511,7 @@ public class MainActivity extends Activity {
         boolean selHibrido = hibrido.contains("+") || hibrido.equals("los-tres");
         filaTipo.addView(tarjetaTipo("🖥", "Servidor local", "online", Omega.CIAN,
                 descOnline, selOnline, false, v -> {
-                    Prefs.put("hibrido", "online");
+                    Prefs.put(Prefs.K_HIBRIDO, "online");
                     Ui.toast(this, "Tipo de servidor: Servidor local online");
                     irA("inicio");
                 }));
@@ -523,11 +523,11 @@ public class MainActivity extends Activity {
                         irA("ia-local");
                         return;
                     }
-                    boolean activar = !Prefs.getBool("servidorLocalAndroidActivo", false);
-                    Prefs.putBool("servidorLocalAndroidActivo", activar);
-                    if (activar) Prefs.put("hibrido", "android");
-                    else if ("android".equals(Prefs.get("hibrido", "freellmapi")))
-                        Prefs.put("hibrido", "freellmapi");
+                    boolean activar = !Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
+                    Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, activar);
+                    if (activar) Prefs.put(Prefs.K_HIBRIDO, "android");
+                    else if ("android".equals(Prefs.get(Prefs.K_HIBRIDO, "freellmapi")))
+                        Prefs.put(Prefs.K_HIBRIDO, "freellmapi");
                     Ui.toast(this, activar
                             ? "Servidor local Android activado"
                             : "Servidor local Android desactivado");
@@ -536,7 +536,7 @@ public class MainActivity extends Activity {
         filaTipo.addView(tarjetaTipo("⬡", "Servidor híbrido", "Local + Nube", Omega.VIOLETA,
                 descHibrido, selHibrido, false, v -> {
                     if (selHibrido) { irA("hibrido"); return; }
-                    Prefs.put("hibrido", "freellmapi+online");
+                    Prefs.put(Prefs.K_HIBRIDO, "freellmapi+online");
                     Ui.toast(this, "Tipo de servidor: Servidor híbrido Local + Nube");
                     irA("inicio");
                 }));
@@ -625,13 +625,13 @@ public class MainActivity extends Activity {
     private View estadosInicio() {
         LinearLayout col = Ui.col(this);
         boolean puertoOcupado = "ERROR".equals(MotorService.estado)
-                && (MotorService.ultimoError.contains("3001")
-                || MotorService.fase.contains("3001"));
+                && (MotorService.ultimoError.contains(String.valueOf(Red.PUERTO_MOTOR))
+                || MotorService.fase.contains(String.valueOf(Red.PUERTO_MOTOR)));
         if (!hayConexion()) {
             LinearLayout t = Ui.col(this);
             t.addView(Ui.tv(this, "⚠ Sin conexión", 15, Tema.peligro, true));
             t.addView(Ui.tv(this, "No hay red activa: los proveedores online no responderán. "
-                    + "El servidor local sigue disponible en 127.0.0.1:3001.", 12.5f, Tema.tenue, false));
+                    + "El servidor local sigue disponible en " + Red.HOST_MOTOR + ".", 12.5f, Tema.tenue, false));
             t.addView(Ui.btn(this, "Reintentar", false, v -> irA("inicio")));
             col.addView(tarjetaCompacta(t));
         }
@@ -647,10 +647,10 @@ public class MainActivity extends Activity {
         }
         if (puertoOcupado) {
             LinearLayout t = Ui.col(this);
-            t.addView(Ui.tv(this, "⚠ Puerto 3001 ocupado", 15, Tema.peligro, true));
+            t.addView(Ui.tv(this, "⚠ Puerto " + Red.PUERTO_MOTOR + " ocupado", 15, Tema.peligro, true));
             t.addView(Ui.tv(this, MotorService.ultimoError.isEmpty()
                     ? MotorService.fase : MotorService.ultimoError, 12.5f, Tema.tenue, false));
-            t.addView(Ui.tv(this, "Detén la otra app/servidor que usa 3001 o reinicia FreeLLMAPI.",
+            t.addView(Ui.tv(this, "Detén la otra app/servidor que usa " + Red.PUERTO_MOTOR + " o reinicia FreeLLMAPI.",
                     12.5f, Tema.tenue, false));
             t.addView(Ui.filaBotones(this,
                     Ui.btn(this, "Reintentar iniciar", true, v -> iniciarMotor()),
@@ -660,13 +660,6 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    private String versionApp() {
-        try {
-            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            if (v != null && !v.isEmpty()) return "v" + v.split("-")[0];
-        } catch (Exception ignored) { }
-        return "v—";
-    }
 
     /** Cabecera de sección imagen 01: icono + título + acción/estado a la derecha. */
     private View seccionInicio(String icono, int color, String titulo, View derecho) {
@@ -850,9 +843,9 @@ public class MainActivity extends Activity {
         TextView online = Ui.tv(this, "🌐  Servidor local online", 12.5f, Tema.texto, false);
         online.setPadding(0, Ui.dp(this, 4), 0, 0);
         col.addView(online);
-        TextView endpoint = Ui.tv(this, "http://127.0.0.1:3001/v1", 12.5f, Omega.CIAN, true);
+        TextView endpoint = Ui.tv(this, Red.ENDPOINT_V1, 12.5f, Omega.CIAN, true);
         endpoint.setPadding(Ui.dp(this, 22), 0, 0, 0);
-        endpoint.setOnClickListener(v -> copiar("http://127.0.0.1:3001/v1"));
+        endpoint.setOnClickListener(v -> copiar(Red.ENDPOINT_V1));
         col.addView(endpoint);
         if (!activo || !MotorService.ultimoError.isEmpty()) {
             col.addView(Ui.tv(this, MotorService.fase
@@ -956,7 +949,7 @@ public class MainActivity extends Activity {
     private String tiempoActivoTexto() {
         if (!motorActivo()) return "—";
         long inicio = 0;
-        try { inicio = Long.parseLong(Prefs.get("motorInicioMs", "0")); } catch (Exception ignored) { }
+        try { inicio = Long.parseLong(Prefs.get(Prefs.K_MOTOR_INICIO_MS, "0")); } catch (Exception ignored) { }
         if (inicio <= 0) return "—";
         long seg = Math.max(0, (System.currentTimeMillis() - inicio) / 1000);
         return String.format(Locale.US, "%02d:%02d:%02d", seg / 3600, (seg % 3600) / 60, seg % 60);
@@ -1136,8 +1129,8 @@ public class MainActivity extends Activity {
         }
         String ipLan = ipInterfaz("eth", "en", "usb", "rndis");
         String ipTailscale = ipTailscale();
-        boolean torInstalado = algunPaqueteInstalado("pkgsTor", "org.torproject.android");
-        boolean tailscaleInstalado = algunPaqueteInstalado("pkgsTailscale", "com.tailscale.ipn");
+        boolean torInstalado = algunPaqueteInstalado(Prefs.K_PKGS_TOR, "org.torproject.android");
+        boolean tailscaleInstalado = algunPaqueteInstalado(Prefs.K_PKGS_TAILSCALE, "com.tailscale.ipn");
         boolean vpn = vpnActiva();
         boolean hayRed = ipWifi != null || ipLan != null;
         col.addView(seccionInicio("📶", Omega.CIAN, "Acceso",
@@ -1158,15 +1151,15 @@ public class MainActivity extends Activity {
         fila.addView(tarjetaAcceso("T", Omega.VIOLETA, "Tailscale",
                 ipTailscale != null ? ipTailscale : (tailscaleInstalado ? "Instalada" : "No detectada"),
                 ipTailscale != null,
-                v -> dialogoPaquetes("Tailscale", "pkgsTailscale")));
+                v -> dialogoPaquetes("Tailscale", Prefs.K_PKGS_TAILSCALE)));
         fila.addView(tarjetaAcceso("🧅", Omega.VIOLETA, "Tor",
                 torInstalado ? "Instalado" : "No detectado", false,
-                v -> dialogoPaquetes("Tor", "pkgsTor")));
+                v -> dialogoPaquetes("Tor", Prefs.K_PKGS_TOR)));
         fila.addView(tarjetaAcceso("🛡", Omega.CIAN, "VPN",
                 vpn ? "Activa" : "Sin VPN", vpn,
-                v -> dialogoPaquetes("VPN", "pkgsVpn")));
+                v -> dialogoPaquetes("VPN", Prefs.K_PKGS_VPN)));
         col.addView(fila);
-        String ruta = Prefs.get("rutaAcceso", "Local");
+        String ruta = Prefs.get(Prefs.K_RUTA_ACCESO, "Local");
         TextView nota = Ui.tv(this, "Ruta actual: " + ruta
                 + " · El motor escucha solo en 127.0.0.1; LAN/Tailscale/Tor/VPN no lo exponen salvo que lo actives en Ajustes.",
                 11, Tema.tenue, false);
@@ -1198,27 +1191,16 @@ public class MainActivity extends Activity {
     private void dialogoRutaAcceso(String nombre, String detalle) {
         String[] rutas = {"Local", "Wi-Fi LAN", "Tailscale", "Tor", "VPN"};
         Ui.dialogo(this).setTitle("Personalizar " + nombre)
-                .setMessage(detalle + "\nRuta guardada: " + Prefs.get("rutaAcceso", "Local")
+                .setMessage(detalle + "\nRuta guardada: " + Prefs.get(Prefs.K_RUTA_ACCESO, "Local")
                         + "\nEl motor escucha solo en 127.0.0.1; elegir ruta no lo expone por sí solo.")
                 .setItems(rutas, (d, w) -> {
-                    Prefs.put("rutaAcceso", rutas[w]);
+                    Prefs.put(Prefs.K_RUTA_ACCESO, rutas[w]);
                     Ui.toast(this, "Ruta de acceso: " + rutas[w]);
                     irA("inicio");
                 })
                 .setNegativeButton("Cerrar", null).show();
     }
 
-    private View filaAcceso(String nombre, String estado, String clavePkgs) {
-        LinearLayout fila = Ui.row(this);
-        LinearLayout textos = Ui.col(this);
-        textos.addView(Ui.tv(this, nombre, 15, Tema.texto, true));
-        textos.addView(Ui.tv(this, estado, 12, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        if (clavePkgs != null) {
-            fila.addView(Ui.btn(this, "Personalizar", false, v -> dialogoPaquetes(nombre, clavePkgs)));
-        }
-        return fila;
-    }
 
     private String ipLocal() {
         try {
@@ -1289,19 +1271,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return null; }
     }
 
-    private String estadoPaquetes(String clave, String defecto) {
-        JSONArray arr = Prefs.getArr(clave);
-        List<String> pkgs = new ArrayList<>();
-        if (arr.length() == 0 && !defecto.isEmpty()) pkgs.add(defecto);
-        for (int i = 0; i < arr.length(); i++) pkgs.add(arr.optString(i));
-        StringBuilder sb = new StringBuilder();
-        for (String p : pkgs) {
-            if (sb.length() > 0) sb.append(" · ");
-            String n = nombreApp(p);
-            sb.append(n != null ? n + " instalada" : p + " no detectada");
-        }
-        return sb.length() == 0 ? "sin paquetes guardados" : sb.toString();
-    }
 
     private boolean vpnActiva() {
         try {
@@ -1312,10 +1281,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    private String estadoVpn() {
-        return (vpnActiva() ? "VPN activa detectada" : "Sin VPN activa detectada")
-                + " · " + estadoPaquetes("pkgsVpn", "");
-    }
 
     private void dialogoPaquetes(String nombre, String clave) {
         LinearLayout col = Ui.col(this);
@@ -1364,7 +1329,7 @@ public class MainActivity extends Activity {
         personalizable.setOnClickListener(v -> irA("acceso-rapido"));
         col.addView(seccionInicio("⚡", Tema.aviso, "Acceso rápido", personalizable));
         List<String> ids = new ArrayList<>();
-        JSONArray guardado = Prefs.getArr("accesoRapido");
+        JSONArray guardado = Prefs.getArr(Prefs.K_ACCESO_RAPIDO);
         if (guardado.length() > 0) {
             for (int i = 0; i < guardado.length() && ids.size() < 8; i++) {
                 String id = guardado.optString(i);
@@ -1430,27 +1395,6 @@ public class MainActivity extends Activity {
         return id;
     }
 
-    private void dialogoAccesoRapido() {
-        JSONArray sel = Prefs.getArr("accesoRapido");
-        java.util.Set<String> marcados = new java.util.HashSet<>();
-        for (int i = 0; i < sel.length(); i++) marcados.add(sel.optString(i));
-        String[] nombres = new String[ACCESOS.length];
-        boolean[] estado = new boolean[ACCESOS.length];
-        for (int i = 0; i < ACCESOS.length; i++) {
-            nombres[i] = ACCESOS[i][1];
-            estado[i] = marcados.contains(ACCESOS[i][0]);
-        }
-        Ui.dialogo(this).setTitle("Acceso rápido (máximo 8)")
-                .setMultiChoiceItems(nombres, estado, (d, w, c) -> estado[w] = c)
-                .setPositiveButton("Guardar", (d, w) -> {
-                    JSONArray a = new JSONArray();
-                    for (int i = 0; i < ACCESOS.length && a.length() < 8; i++)
-                        if (estado[i]) a.put(ACCESOS[i][0]);
-                    Prefs.putArr("accesoRapido", a);
-                    irA(seccionActual);
-                })
-                .setNegativeButton("Cancelar", null).show();
-    }
 
     // ---------------- MODELOS (02) ----------------
     private View vistaModelos() {
@@ -1633,7 +1577,7 @@ public class MainActivity extends Activity {
     }
 
     private View tarjetaEnrutamiento() {
-        boolean auto = Prefs.getBool("enrutamientoAuto", true);
+        boolean auto = Prefs.getBool(Prefs.K_ENRUTAMIENTO_AUTO, true);
         LinearLayout col = Ui.col(this);
         LinearLayout fila = Ui.row(this);
         fila.addView(Omega.icono(this, "IA", Omega.VIOLETA, 48));
@@ -1644,8 +1588,8 @@ public class MainActivity extends Activity {
                 13, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         fila.addView(Ui.btn(this, auto ? "● ACTIVO" : "○ INACTIVO", auto, v -> {
-            boolean nuevo = !Prefs.getBool("enrutamientoAuto", true);
-            Prefs.putBool("enrutamientoAuto", nuevo);
+            boolean nuevo = !Prefs.getBool(Prefs.K_ENRUTAMIENTO_AUTO, true);
+            Prefs.putBool(Prefs.K_ENRUTAMIENTO_AUTO, nuevo);
             if (nuevo) modeloChat = "auto";
             Ui.toast(this, nuevo ? "Enrutamiento automático: modelo auto en Chat"
                     : "Enrutamiento automático desactivado");
@@ -1673,12 +1617,12 @@ public class MainActivity extends Activity {
         LinearLayout filaEnd = Ui.row(this);
         LinearLayout textosEnd = Ui.col(this);
         textosEnd.addView(Ui.tv(this, "Endpoint", 12, Tema.tenue, false));
-        textosEnd.addView(Ui.tv(this, "http://127.0.0.1:3001/v1", 14, Omega.CIAN, true));
+        textosEnd.addView(Ui.tv(this, Red.ENDPOINT_V1, 14, Omega.CIAN, true));
         textosEnd.addView(Ui.tv(this, "Respaldo: automático del router si falla el principal",
                 12, Tema.tenue, false));
         filaEnd.addView(textosEnd, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaEnd.addView(Omega.chipEstado(this, motorActivo() ? "Activo" : MotorService.estado, motorActivo()));
-        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar("http://127.0.0.1:3001/v1")));
+        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar(Red.ENDPOINT_V1)));
         col.addView(filaEnd);
         return Ui.tarjeta(this, col);
     }
@@ -1933,11 +1877,11 @@ public class MainActivity extends Activity {
             col.addView(Ui.filaBotones(this,
                     Ui.btn(this, "Copiar", false, v -> copiar(texto)),
                     Ui.btn(this, "👍", false, v -> {
-                        Prefs.putInt("chatFeedbackPos", Prefs.getInt("chatFeedbackPos", 0) + 1);
+                        Prefs.putInt(Prefs.K_CHAT_FEEDBACK_POS, Prefs.getInt(Prefs.K_CHAT_FEEDBACK_POS, 0) + 1);
                         Ui.toast(this, "Guardado en este teléfono");
                     }),
                     Ui.btn(this, "👎", false, v -> {
-                        Prefs.putInt("chatFeedbackNeg", Prefs.getInt("chatFeedbackNeg", 0) + 1);
+                        Prefs.putInt(Prefs.K_CHAT_FEEDBACK_NEG, Prefs.getInt(Prefs.K_CHAT_FEEDBACK_NEG, 0) + 1);
                         Ui.toast(this, "Guardado en este teléfono");
                     })));
         }
@@ -2106,7 +2050,7 @@ public class MainActivity extends Activity {
         filaAlta.addView(Ui.tv(this, "Añadir clave", 19, Tema.texto, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaAlta.addView(Omega.chipEstado(this, "✦ Auto-detecta",
-                Prefs.getBool("deteccionAuto", true)));
+                Prefs.getBool(Prefs.K_DETECCION_AUTO, true)));
         alta.addView(filaAlta);
         alta.addView(Ui.tv(this, "Campo clave", 13, Tema.tenue, false));
         android.widget.EditText entradaClave = Ui.input(this, "Pega tu clave aquí...", true);
@@ -2115,7 +2059,7 @@ public class MainActivity extends Activity {
         entradaClave.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int cc) { }
             public void onTextChanged(CharSequence s, int a, int b, int cc) {
-                if (!Prefs.getBool("deteccionAuto", true)) return;
+                if (!Prefs.getBool(Prefs.K_DETECCION_AUTO, true)) return;
                 String d = Api.detectarProveedor(s.toString().trim());
                 proveedorSel[0] = d;
                 detectado.setText(d.isEmpty()
@@ -2131,9 +2075,9 @@ public class MainActivity extends Activity {
         textosDet.addView(Ui.tv(this, "Detectamos el proveedor por el formato de la clave",
                 12, Tema.tenue, false));
         filaDet.addView(textosDet, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        boolean detAuto = Prefs.getBool("deteccionAuto", true);
+        boolean detAuto = Prefs.getBool(Prefs.K_DETECCION_AUTO, true);
         filaDet.addView(Ui.btn(this, detAuto ? "● ACTIVA" : "○ INACTIVA", detAuto, v -> {
-            Prefs.putBool("deteccionAuto", !Prefs.getBool("deteccionAuto", true));
+            Prefs.putBool(Prefs.K_DETECCION_AUTO, !Prefs.getBool(Prefs.K_DETECCION_AUTO, true));
             irA("claves");
         }));
         alta.addView(filaDet);
@@ -2247,7 +2191,7 @@ public class MainActivity extends Activity {
         col.addView(Ui.tv(this, "Catálogo Hugging Face GGUF para ARM64. Descarga con progreso 0–100 sincronizado; al terminar queda instalado y registrado.",
                 12, Tema.tenue, false));
         if (modelosLocales().length() > 0) {
-            boolean activoLocal = Prefs.getBool("servidorLocalAndroidActivo", false);
+            boolean activoLocal = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
             col.addView(Ui.tv(this, "Servidor local Android: "
                     + (activoLocal ? "ACTIVO" : "DESACTIVADO") + " · "
                     + modelosLocales().length() + " modelo(s) descargado(s). "
@@ -2256,11 +2200,11 @@ public class MainActivity extends Activity {
             col.addView(Ui.btn(this,
                     activoLocal ? "■ Desactivar servidor local" : "▶ Activar servidor local",
                     true, v -> {
-                        boolean activar = !Prefs.getBool("servidorLocalAndroidActivo", false);
-                        Prefs.putBool("servidorLocalAndroidActivo", activar);
-                        if (activar) Prefs.put("hibrido", "android");
-                        else if ("android".equals(Prefs.get("hibrido", "freellmapi")))
-                            Prefs.put("hibrido", "freellmapi");
+                        boolean activar = !Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
+                        Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, activar);
+                        if (activar) Prefs.put(Prefs.K_HIBRIDO, "android");
+                        else if ("android".equals(Prefs.get(Prefs.K_HIBRIDO, "freellmapi")))
+                            Prefs.put(Prefs.K_HIBRIDO, "freellmapi");
                         Ui.toast(this, activar
                                 ? "Servidor local Android activado"
                                 : "Servidor local Android desactivado");
@@ -2440,7 +2384,7 @@ public class MainActivity extends Activity {
                 o.put("archivo", destino.getAbsolutePath());
                 o.put("bytes", destino.length());
                 arr.put(o);
-                Prefs.putArr("modelosLocales", arr);
+                Prefs.putArr(Prefs.K_MODELOS_LOCALES, arr);
                 handler.post(() -> {
                     pctDescargaLocal = 100;
                     detalleDescargaLocal = "Instalado y registrado · 100 %";
@@ -2471,7 +2415,7 @@ public class MainActivity extends Activity {
             if (nombre.equals(o.optString("nombre"))) new File(o.optString("archivo")).delete();
             else nuevo.put(o);
         }
-        Prefs.putArr("modelosLocales", nuevo);
+        Prefs.putArr(Prefs.K_MODELOS_LOCALES, nuevo);
         Ui.toast(this, "Modelo local eliminado");
         irA(seccionActual);
     }
@@ -2537,7 +2481,7 @@ public class MainActivity extends Activity {
         LinearLayout pieTextos = Ui.col(this);
         pieTextos.setPadding(Ui.dp(this, 10), 0, 0, 0);
         pieTextos.addView(Ui.tv(this, "Servidor local", 14, Tema.texto, true));
-        pieTextos.addView(Ui.tv(this, "127.0.0.1:3001 · " + MotorService.estado, 12, Tema.tenue, false));
+        pieTextos.addView(Ui.tv(this, Red.HOST_MOTOR + " · " + MotorService.estado, 12, Tema.tenue, false));
         pie.addView(pieTextos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         pie.addView(Omega.chipEstado(this, MotorService.estado, motorActivo()));
         c.addView(Ui.tarjeta(this, pie));
@@ -2671,7 +2615,7 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             panel.addView(generar);
         }
-        panel.addView(Ui.tv(this, "Se genera con tu clave de API local · 127.0.0.1:3001",
+        panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, panel));
         // Vista previa universal (imagen/vídeo/voz/transcripción/visión):
@@ -2857,7 +2801,7 @@ public class MainActivity extends Activity {
 
     private View vistaAgentes() {
         LinearLayout c = Ui.col(this);
-        String hibrido = Prefs.get("hibrido", "freellmapi");
+        String hibrido = Prefs.get(Prefs.K_HIBRIDO, "freellmapi");
         LinearLayout filaApiOnline = Ui.row(this);
         filaApiOnline.addView(Omega.icono(this, "●", motorActivo() ? Tema.exito : Tema.peligro, 44));
         LinearLayout textosApi = Ui.col(this);
@@ -2892,9 +2836,9 @@ public class MainActivity extends Activity {
         LinearLayout textosEnd = Ui.col(this);
         textosEnd.setPadding(Ui.dp(this, 10), 0, 0, 0);
         textosEnd.addView(Ui.tv(this, "Endpoint", 13, Tema.tenue, false));
-        textosEnd.addView(Ui.tv(this, "http://127.0.0.1:3001/v1", 15, Omega.CIAN, true));
+        textosEnd.addView(Ui.tv(this, Red.ENDPOINT_V1, 15, Omega.CIAN, true));
         filaEnd.addView(textosEnd, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar("http://127.0.0.1:3001/v1")));
+        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar(Red.ENDPOINT_V1)));
         c.addView(Ui.tarjeta(this, filaEnd));
         // Android local
         JSONArray locales = modelosLocales();
@@ -2964,7 +2908,7 @@ public class MainActivity extends Activity {
                 filaNombre.addView(Omega.chipEstado(this, activo ? "ACTIVO" : "INACTIVO", activo));
                 col.addView(filaNombre);
                 if ("android".equals(a[2])) col.addView(Omega.proximamente(this));
-                col.addView(Ui.tv(this, "Origen: " + a[1] + " · Endpoint http://127.0.0.1:3001/v1",
+                col.addView(Ui.tv(this, "Origen: " + a[1] + " · Endpoint " + Red.ENDPOINT_V1,
                         13, Tema.tenue, false));
                 col.addView(Ui.tv(this, activo
                         ? "Participa en el modo híbrido actual"
@@ -2988,7 +2932,7 @@ public class MainActivity extends Activity {
         LinearLayout info = Ui.col(this);
         info.addView(Ui.tv(this, "Cómo conectar un agente · 3 pasos", 16, Tema.texto, true));
         info.addView(Ui.tv(this, "1 Copia tu endpoint · 2 Añade tu agente (CLI, IDE o API) · 3 Empieza a usar: tus peticiones aparecerán aquí", 13, Tema.texto, false));
-        info.addView(Ui.tv(this, "Usa el endpoint http://127.0.0.1:3001/v1 con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
+        info.addView(Ui.tv(this, "Usa el endpoint " + Red.ENDPOINT_V1 + " con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
                 13, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, info));
         if (motorActivo()) {
@@ -3457,17 +3401,17 @@ public class MainActivity extends Activity {
         LinearLayout textosServ = Ui.col(this);
         textosServ.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosServ.addView(Ui.tv(this, "Servidor", 17, Tema.texto, true));
-        textosServ.addView(Ui.tv(this, "http://127.0.0.1:3001/v1 · solo este teléfono",
+        textosServ.addView(Ui.tv(this, Red.ENDPOINT_V1 + " · solo este teléfono",
                 13, Omega.CIAN, true));
         filaServ.addView(textosServ, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaServ.addView(Omega.chipEstado(this, motorActivo() ? "En línea" : MotorService.estado, motorActivo()));
         servidor.addView(filaServ);
         LinearLayout statsServ = Ui.row(this);
-        statsServ.addView(statMini("Puerto", "3001"), peso());
+        statsServ.addView(statMini("Puerto", String.valueOf(Red.PUERTO_MOTOR)), peso());
         TextView tLatencia = statMini("Latencia", "—");
         statsServ.addView(tLatencia, peso());
         long iniMotor = 0;
-        try { iniMotor = Long.parseLong(Prefs.get("motorInicioMs", "0")); } catch (Exception e) { }
+        try { iniMotor = Long.parseLong(Prefs.get(Prefs.K_MOTOR_INICIO_MS, "0")); } catch (Exception e) { }
         statsServ.addView(statMini("Tiempo activo", motorActivo() && iniMotor > 0
                 ? ((System.currentTimeMillis() - iniMotor) / 60000) + " min" : "—"), peso());
         statsServ.addView(statMini("Modelos en catálogo",
@@ -3479,7 +3423,7 @@ public class MainActivity extends Activity {
         servidor.addView(Ui.filaBotones(this,
                 Ui.btn(this, motorActivo() ? "Detener motor" : "Iniciar motor", true,
                         v -> { if (motorActivo()) confirmarDetenerMotor(); else iniciarMotor(); }),
-                Ui.btn(this, "Copiar endpoint", false, v -> copiar("http://127.0.0.1:3001/v1")),
+                Ui.btn(this, "Copiar endpoint", false, v -> copiar(Red.ENDPOINT_V1)),
                 Ui.btn(this, "Probar /api/ping", false, v -> medirPing(tLatencia, "Latencia"))));
         c.addView(Ui.tarjeta(this, servidor));
         if (motorActivo()) medirPing(tLatencia, "Latencia");
@@ -3606,7 +3550,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
             p.setMargins(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 2));
             circulo.setLayoutParams(p);
-            circulo.setOnClickListener(v -> { Prefs.putInt("tema", idx); refrescar(); });
+            circulo.setOnClickListener(v -> { Prefs.putInt(Prefs.K_TEMA, idx); refrescar(); });
             celda.addView(circulo);
             celda.addView(Ui.tv(this, (idx == Tema.indiceTema ? "✓ " : "") + Tema.TEMAS[idx],
                     12, Tema.tenue, false));
@@ -3615,7 +3559,7 @@ public class MainActivity extends Activity {
         temas.addView(circulos);
         c.addView(Ui.tarjeta(this, temas));
         // Enlaces a pantallas 13/14/15
-        c.addView(filaEnlace("∞", "Servidor híbrido", nombreHibrido(Prefs.get("hibrido", "freellmapi")),
+        c.addView(filaEnlace("∞", "Servidor híbrido", nombreHibrido(Prefs.get(Prefs.K_HIBRIDO, "freellmapi")),
                 "hibrido"));
         c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
         c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
@@ -3667,12 +3611,12 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject();
-                String[] clavesTexto = {"temaNombre", "hibrido", "accesoSistema", "rutaAcceso"};
+                String[] clavesTexto = {"temaNombre", Prefs.K_HIBRIDO, Prefs.K_ACCESO_SISTEMA, Prefs.K_RUTA_ACCESO};
                 for (String k : clavesTexto) o.put(k, Prefs.get(k, ""));
-                String[] clavesEnteras = {"tema", "acento", "acentoCustom", "fondo", "fondoCustom",
-                        "relieve", "esquinas", "texto", "densidad", "barra", "fondoPantalla"};
+                String[] clavesEnteras = {Prefs.K_TEMA, Prefs.K_ACENTO, Prefs.K_ACENTO_CUSTOM, Prefs.K_FONDO, Prefs.K_FONDO_CUSTOM,
+                        Prefs.K_RELIEVE, Prefs.K_ESQUINAS, Prefs.K_TEXTO, Prefs.K_DENSIDAD, Prefs.K_BARRA, Prefs.K_FONDO_PANTALLA};
                 for (String k : clavesEnteras) o.put(k, Prefs.getInt(k, -1));
-                o.put("accesoRapido", Prefs.getArr("accesoRapido"));
+                o.put("accesoRapido", Prefs.getArr(Prefs.K_ACCESO_RAPIDO));
                 File destino = new File(getFilesDir(), "copia-ajustes.json");
                 try (FileOutputStream out = new FileOutputStream(destino)) {
                     out.write(o.toString().getBytes("UTF-8"));
@@ -3699,15 +3643,15 @@ public class MainActivity extends Activity {
                     if (total == 0) throw new Exception("copia vacía");
                 }
                 JSONObject o = new JSONObject(new String(datos, "UTF-8"));
-                String[] clavesTexto = {"hibrido", "accesoSistema", "rutaAcceso"};
+                String[] clavesTexto = {Prefs.K_HIBRIDO, Prefs.K_ACCESO_SISTEMA, Prefs.K_RUTA_ACCESO};
                 for (String k : clavesTexto)
                     if (!o.optString(k).isEmpty()) Prefs.put(k, o.optString(k));
-                String[] clavesEnteras = {"tema", "acento", "acentoCustom", "fondo", "fondoCustom",
-                        "relieve", "esquinas", "texto", "densidad", "barra", "fondoPantalla"};
+                String[] clavesEnteras = {Prefs.K_TEMA, Prefs.K_ACENTO, Prefs.K_ACENTO_CUSTOM, Prefs.K_FONDO, Prefs.K_FONDO_CUSTOM,
+                        Prefs.K_RELIEVE, Prefs.K_ESQUINAS, Prefs.K_TEXTO, Prefs.K_DENSIDAD, Prefs.K_BARRA, Prefs.K_FONDO_PANTALLA};
                 for (String k : clavesEnteras)
                     if (o.has(k) && o.optInt(k, -1) >= 0) Prefs.putInt(k, o.optInt(k));
                 JSONArray accesos = o.optJSONArray("accesoRapido");
-                if (accesos != null) Prefs.putArr("accesoRapido", accesos);
+                if (accesos != null) Prefs.putArr(Prefs.K_ACCESO_RAPIDO, accesos);
                 handler.post(() -> { Ui.toast(this, "Copia restaurada"); refrescar(); });
             } catch (Exception e) {
                 handler.post(() -> Ui.toast(this, "No se pudo restaurar: " + e.getMessage()));
@@ -3749,7 +3693,7 @@ public class MainActivity extends Activity {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
             tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> { Prefs.putInt("tema", idx); refrescar(); });
+            tarjeta.setOnClickListener(v -> { Prefs.putInt(Prefs.K_TEMA, idx); refrescar(); });
             filaActual.addView(tarjeta);
         }
         // Vista previa con colores actuales
@@ -3780,26 +3724,26 @@ public class MainActivity extends Activity {
     private View vistaTemasControles() {
         LinearLayout col = Ui.col(this);
         col.addView(Ui.tv(this, "Color de acento", 16, Tema.texto, true));
-        col.addView(filaColores(Tema.ACENTOS, Tema.ACENTO_NOMBRES, "acento", "acentoCustom"));
+        col.addView(filaColores(Tema.ACENTOS, Tema.ACENTO_NOMBRES, Prefs.K_ACENTO, Prefs.K_ACENTO_CUSTOM));
         col.addView(Ui.tv(this, "Color de fondo · " + Tema.FONDOS.length + " colores", 16, Tema.texto, true));
-        col.addView(filaColores(Tema.FONDOS, Tema.FONDO_NOMBRES, "fondo", "fondoCustom"));
+        col.addView(filaColores(Tema.FONDOS, Tema.FONDO_NOMBRES, Prefs.K_FONDO, Prefs.K_FONDO_CUSTOM));
         col.addView(Ui.tv(this, "Personalizar colores", 16, Tema.texto, true));
         col.addView(Ui.tv(this, "en acento y fondo", 12, Tema.tenue, false));
-        col.addView(filaColorPersonalizado("Acento personalizado", Tema.acento, "acentoCustom"));
-        col.addView(filaColorPersonalizado("Fondo personalizado", Tema.fondo, "fondoCustom"));
-        col.addView(segmentos("Relieve · efecto cristal 3D", "relieve",
+        col.addView(filaColorPersonalizado("Acento personalizado", Tema.acento, Prefs.K_ACENTO_CUSTOM));
+        col.addView(filaColorPersonalizado("Fondo personalizado", Tema.fondo, Prefs.K_FONDO_CUSTOM));
+        col.addView(segmentos("Relieve · efecto cristal 3D", Prefs.K_RELIEVE,
                 new String[]{"Plano", "Suave", "Medio", "Fuerte"}));
-        col.addView(segmentos("Esquinas · radio de borde", "esquinas",
+        col.addView(segmentos("Esquinas · radio de borde", Prefs.K_ESQUINAS,
                 new String[]{"Rectas", "Suaves", "Redondas", "Muy red."}));
-        col.addView(segmentos("Texto · tamaño", "texto",
+        col.addView(segmentos("Texto · tamaño", Prefs.K_TEXTO,
                 new String[]{"Pequeño", "Normal", "Grande", "Muy grande"}));
-        col.addView(segmentos("Densidad · espaciado", "densidad",
+        col.addView(segmentos("Densidad · espaciado", Prefs.K_DENSIDAD,
                 new String[]{"Compacta", "Normal", "Amplia"}));
-        col.addView(segmentos("Barra inferior · fondo", "barra",
+        col.addView(segmentos("Barra inferior · fondo", Prefs.K_BARRA,
                 new String[]{"Sólida", "Cristal", "Mínima"}));
         col.addView(Ui.tv(this, "Degradado", 14, Tema.texto, true));
         col.addView(Omega.proximamente(this));
-        col.addView(segmentos("Fondo de pantalla", "fondoPantalla",
+        col.addView(segmentos("Fondo de pantalla", Prefs.K_FONDO_PANTALLA,
                 new String[]{"Liso", "Degradado", "Textura"}));
         return col;
     }
@@ -3898,8 +3842,8 @@ public class MainActivity extends Activity {
         LinearLayout c = Ui.col(this);
         c.addView(cabeceraGrande("🛡", Omega.CIAN, "ACCESO DEL SISTEMA",
                 "Elige cómo FreeLLMAPI accede al sistema para funciones avanzadas.",
-                Omega.chipEstado(this, Prefs.get("accesoSistema", "ninguno").toUpperCase(Locale.US), true)));
-        String actual = Prefs.get("accesoSistema", "ninguno");
+                Omega.chipEstado(this, Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno").toUpperCase(Locale.US), true)));
+        String actual = Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno");
         c.addView(tarjetaAccesoSistema("👑", "Root",
                 "Acceso total al sistema mediante Magisk / KernelSU. Ideal para control completo.",
                 "root", actual, false));
@@ -3909,7 +3853,7 @@ public class MainActivity extends Activity {
         c.addView(tarjetaAccesoSistema("📱", "Sin root ni Shizuku",
                 "Modo básico. Solo funciones estándar de Android, sin privilegios especiales.",
                 "ninguno", actual, false));
-        boolean deteccionAuto = Prefs.getBool("deteccionAccesoAuto", true);
+        boolean deteccionAuto = Prefs.getBool(Prefs.K_DETECCION_ACCESO_AUTO, true);
         TextView notaDet = Ui.tv(this, deteccionAuto ? "● Detección automática activada"
                 : "○ Detección automática desactivada", 13, Omega.CIAN, true);
         notaDet.setGravity(Gravity.END);
@@ -3991,7 +3935,7 @@ public class MainActivity extends Activity {
         textosAuto.addView(Ui.tv(this, "Vuelve a escanear al cambiar de modo", 12, Tema.tenue, false));
         filaAuto.addView(textosAuto, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaAuto.addView(Ui.btn(this, deteccionAuto ? "● ACTIVA" : "○ INACTIVA", deteccionAuto, v -> {
-            Prefs.putBool("deteccionAccesoAuto", !Prefs.getBool("deteccionAccesoAuto", true));
+            Prefs.putBool(Prefs.K_DETECCION_ACCESO_AUTO, !Prefs.getBool(Prefs.K_DETECCION_ACCESO_AUTO, true));
             irA("acceso-sistema");
         }));
         colRiesgo.addView(filaAuto);
@@ -4030,8 +3974,8 @@ public class MainActivity extends Activity {
                 Ui.toast(this, "Shizuku no instalado: no se marca ACTIVO sin evidencia");
                 return;
             }
-            Prefs.put("accesoSistema", valor);
-            if (Prefs.getBool("deteccionAccesoAuto", true))
+            Prefs.put(Prefs.K_ACCESO_SISTEMA, valor);
+            if (Prefs.getBool(Prefs.K_DETECCION_ACCESO_AUTO, true))
                 Ui.toast(this, "Modo " + nombre + " · " + detectarAcceso());
             refrescar();
         });
@@ -4081,7 +4025,7 @@ public class MainActivity extends Activity {
     // ---------------- SERVIDOR HÍBRIDO (13) ----------------
     private View vistaHibrido() {
         LinearLayout c = Ui.col(this);
-        String hibrido = Prefs.get("hibrido", "freellmapi");
+        String hibrido = Prefs.get(Prefs.K_HIBRIDO, "freellmapi");
         c.addView(cabeceraGrande("∞", Omega.CIAN, "SERVIDOR HÍBRIDO",
                 "Combina FreeLLMAPI, API online e IA local Android",
                 Omega.chipEstado(this, motorActivo() ? "Online" : MotorService.estado, motorActivo())));
@@ -4102,9 +4046,9 @@ public class MainActivity extends Activity {
         stats.addView(statMini("CLAVES ACTIVAS", String.valueOf(clavesOnline())), peso());
         colEstado.addView(stats);
         LinearLayout filaEnd = Ui.row(this);
-        filaEnd.addView(Ui.tv(this, "🔗 http://127.0.0.1:3001/v1", 14, Omega.CIAN, true),
+        filaEnd.addView(Ui.tv(this, "🔗 " + Red.ENDPOINT_V1, 14, Omega.CIAN, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar("http://127.0.0.1:3001/v1")));
+        filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar(Red.ENDPOINT_V1)));
         colEstado.addView(filaEnd);
         c.addView(Ui.tarjeta(this, colEstado));
         // Combinaciones: interruptores por origen
@@ -4208,7 +4152,7 @@ public class MainActivity extends Activity {
     }
 
     private void alternarOrigen(String origen) {
-        String hibrido = Prefs.get("hibrido", "freellmapi");
+        String hibrido = Prefs.get(Prefs.K_HIBRIDO, "freellmapi");
         java.util.Set<String> activos = new java.util.HashSet<>();
         if (hibrido.equals("los-tres")) {
             activos.add("freellmapi"); activos.add("online"); activos.add("android");
@@ -4235,7 +4179,7 @@ public class MainActivity extends Activity {
             }
             nuevo = sb.toString();
         }
-        Prefs.put("hibrido", nuevo);
+        Prefs.put(Prefs.K_HIBRIDO, nuevo);
         Ui.toast(this, "Servidor híbrido: " + nombreHibrido(nuevo));
         irA("hibrido");
     }
@@ -4406,7 +4350,7 @@ public class MainActivity extends Activity {
     }
 
     private List<String> seleccionAccesoRapido() {
-        JSONArray arr = Prefs.getArr("accesoRapido");
+        JSONArray arr = Prefs.getArr(Prefs.K_ACCESO_RAPIDO);
         List<String> sel = new ArrayList<>();
         for (int i = 0; i < arr.length() && sel.size() < 8; i++) sel.add(arr.optString(i));
         if (sel.isEmpty()) {
@@ -4418,7 +4362,7 @@ public class MainActivity extends Activity {
     private void guardarAccesoRapido(List<String> sel) {
         JSONArray arr = new JSONArray();
         for (int i = 0; i < sel.size() && i < 8; i++) arr.put(sel.get(i));
-        Prefs.putArr("accesoRapido", arr);
+        Prefs.putArr(Prefs.K_ACCESO_RAPIDO, arr);
     }
 
     private void moverAcceso(int pos, int delta) {

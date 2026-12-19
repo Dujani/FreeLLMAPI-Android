@@ -314,7 +314,7 @@ public final class UsbRed {
 
     private static boolean registrarHallazgo(Context ctx, String tipo, String detalle, String confianza) {
         try {
-            JSONArray arr = Prefs.getArr("hallazgos");
+            JSONArray arr = Prefs.getArr(Prefs.K_HALLAZGOS);
             if (arr == null) arr = new JSONArray();
             JSONObject o = new JSONObject();
             o.put("tipo", tipo);
@@ -324,7 +324,7 @@ public final class UsbRed {
             arr.put(o);
             // Se conservan como máximo los 200 hallazgos más recientes.
             while (arr.length() > 200) arr.remove(0);
-            Prefs.putArr("hallazgos", arr);
+            Prefs.putArr(Prefs.K_HALLAZGOS, arr);
             return true;
         } catch (Exception ex) {
             return false;

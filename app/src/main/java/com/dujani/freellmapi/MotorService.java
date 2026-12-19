@@ -75,7 +75,7 @@ public class MotorService extends Service {
                 "\nArranques en esta sesión: " + arranques + " (reinicios automáticos: 0)" +
                 "\nCódigo de salida: " + ultimoCodigoSalida +
                 (ultimoError.isEmpty() ? "" : "\nÚltimo error: " + ultimoError) +
-                "\nEndpoint: http://127.0.0.1:3001/v1" +
+                "\nEndpoint: " + Red.ENDPOINT_V1 +
                 (ultimasLineas.isEmpty() ? "" : "\nÚltimas líneas:\n" + ultimasLineas);
     }
 
@@ -119,7 +119,7 @@ public class MotorService extends Service {
             registrar("INICIAR ignorado: ya hay un único proceso/supervisor en marcha; no se duplica ni se reinicia");
             if (proceso != null && proceso.isAlive() && activoAlgunaVez) {
                 estado = "ACTIVO";
-                fase = "Servidor respondiendo en 127.0.0.1:3001";
+                fase = "Servidor respondiendo en " + Red.HOST_MOTOR;
             }
         }
         // NOT_STICKY: si Android mata el servicio no debe relanzar Node solo en bucle.
@@ -135,13 +135,13 @@ public class MotorService extends Service {
             File motorDir = prepararArchivos();
             fase = "Verificando librerías nativas";
             verificarNativas();
-            fase = "Comprobando que el puerto 3001 esté libre";
+            fase = "Comprobando que el puerto " + Red.PUERTO_MOTOR + " esté libre";
             if (puertoYaResponde()) {
-                throw new IllegalStateException("El puerto 127.0.0.1:3001 ya responde /api/ping antes de lanzar Node: "
+                throw new IllegalStateException("El puerto " + Red.HOST_MOTOR + " ya responde /api/ping antes de lanzar Node: "
                         + "hay una instancia anterior viva (posible huérfana de la 0.1.1). No se lanza un segundo Node. "
                         + "Pulsa DETENER SERVIDOR; si sigue respondiendo, fuerza la detención de la app en Ajustes o reinicia el teléfono y vuelve a INICIAR.");
             }
-            registrar("Puerto 3001 libre; lanzando un único Node");
+            registrar("Puerto " + Red.PUERTO_MOTOR + " libre; lanzando un único Node");
             fase = "Lanzando Node dentro de la APK";
             generacion++;
             int miGeneracion = generacion;
@@ -274,7 +274,7 @@ public class MotorService extends Service {
         pb.environment().put("HOME", dir.getAbsolutePath());
         pb.environment().put("TMPDIR", new File(getCacheDir(), "motor-tmp").getAbsolutePath());
         pb.environment().put("HOST", "127.0.0.1");
-        pb.environment().put("PORT", "3001");
+        pb.environment().put("PORT", String.valueOf(Red.PUERTO_MOTOR));
         pb.environment().put("NODE_ENV", "production");
         pb.environment().put("ENCRYPTION_KEY", claveCifrado());
         pb.environment().put("FREEAPI_DB_PATH", new File(dir, "data/freeapi.db").getAbsolutePath());
@@ -285,7 +285,7 @@ public class MotorService extends Service {
         pb.environment().put("NODE_EXTRA_CA_CERTS", new File(dir, "cert.pem").getAbsolutePath());
         pb.environment().put("PATH", getApplicationInfo().nativeLibraryDir + ":/system/bin");
         registrar("Comando: " + node.getAbsolutePath() + " " + new File(dir, "server.mjs").getAbsolutePath());
-        registrar("LD_LIBRARY_PATH=" + getApplicationInfo().nativeLibraryDir + " HOST=127.0.0.1 PORT=3001");
+        registrar("LD_LIBRARY_PATH=" + getApplicationInfo().nativeLibraryDir + " HOST=127.0.0.1 PORT=" + Red.PUERTO_MOTOR);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (wakeLock == null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FreeLLMAPI:MotorPrueba");
@@ -320,9 +320,9 @@ public class MotorService extends Service {
                     if (!activoAlgunaVez) registrar("/api/ping respondió HTTP 200: servidor ACTIVO");
                     activoAlgunaVez = true;
                     estado = "ACTIVO";
-                    fase = "Servidor respondiendo en 127.0.0.1:3001";
+                    fase = "Servidor respondiendo en " + Red.HOST_MOTOR;
                     ultimoError = "";
-                    actualizarNotificacion("Servidor activo en 127.0.0.1:3001");
+                    actualizarNotificacion("Servidor activo en " + Red.HOST_MOTOR);
                 } else if (!activoAlgunaVez) {
                     fase = "Esperando /api/ping (HTTP " + code + ")";
                 }

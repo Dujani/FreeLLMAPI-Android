@@ -166,16 +166,16 @@ public final class Terminal {
         e.act = a;
         e.ctx = a.ctx();
         e.modo = normalizarModo(modoInicial);
-        e.distroSel = Prefs.get("terminal_distro", "termux");
-        e.nivelSel = Prefs.get("terminal_nivel", "normal");
-        e.supervisar = Prefs.getBool("terminal_supervisar", true);
+        e.distroSel = Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux");
+        e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        e.supervisar = Prefs.getBool(Prefs.K_TERMINAL_SUPERVISAR, true);
         cargarSelecciones(e);
 
         File base = new File(e.ctx.getFilesDir(), "terminal");
         //noinspection ResultOfMethodCallIgnored
         base.mkdirs();
         e.cwd = TermuxInterno.usarInterno(e.ctx) ? TermuxInterno.home(e.ctx) : base;
-        String guardado = Prefs.get("terminal_cwd", "");
+        String guardado = Prefs.get(Prefs.K_TERMINAL_CWD, "");
         if (guardado != null && !guardado.isEmpty()) {
             File f = new File(guardado);
             if (f.isDirectory() && dentroDe(base, f)) e.cwd = f;
@@ -276,34 +276,7 @@ public final class Terminal {
     }
 
     /** Accesos directos a las 4 organizaciones (32, 33, 34 y 35). */
-    private static View navegacion(Estado e) {
-        LinearLayout fila = Ui.row(e.ctx);
-        fila.addView(botonNav(e, "Instalación", v -> scrollA(e, e.vistaInstalador)));
-        fila.addView(botonNav(e, "IA+Terminal", v -> {
-            e.modo = MODO_IA_TERMINAL;
-            aplicarModo(e);
-            scrollA(e, e.panelModo);
-        }));
-        fila.addView(botonNav(e, "IA+Manual", v -> {
-            e.modo = MODO_IA_MANUAL;
-            aplicarModo(e);
-            scrollA(e, e.panelModo);
-        }));
-        fila.addView(botonNav(e, "Manual", v -> {
-            e.modo = MODO_MANUAL;
-            aplicarModo(e);
-            scrollA(e, e.panelModo);
-        }));
-        return fila;
-    }
 
-    private static Button botonNav(Estado e, String texto, View.OnClickListener l) {
-        Button b = Ui.btn(e.ctx, texto, false, l);
-        b.setTextSize(12);
-        b.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 6));
-        b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        return b;
-    }
 
     private static void scrollA(Estado e, View destino) {
         if (e.scrollRaiz == null || destino == null) return;
@@ -390,7 +363,7 @@ public final class Terminal {
             boolean activo = n[0].equals(e.nivelSel);
             Button b = Ui.btn(e.ctx, n[1] + "\n" + n[2], activo, v -> {
                 e.nivelSel = n[0];
-                Prefs.put("terminal_nivel", e.nivelSel);
+                Prefs.put(Prefs.K_TERMINAL_NIVEL, e.nivelSel);
                 refrescarNivel(e);
                 refrescarDistros(e);
                 refrescarIniciar(e);
@@ -731,15 +704,15 @@ public final class Terminal {
 
     private static void cargarSelecciones(Estado e) {
         try {
-            JSONArray p = Prefs.getArr("terminal_paquetes_sel");
+            JSONArray p = Prefs.getArr(Prefs.K_TERMINAL_PAQUETES_SEL);
             if (p == null) {
                 for (String[] paq : PAQUETES) e.paquetesSel.add(paq[0]);
             } else {
                 for (int i = 0; i < p.length(); i++) e.paquetesSel.add(p.optString(i));
             }
-            JSONArray c = Prefs.getArr("terminal_comandos_sel");
+            JSONArray c = Prefs.getArr(Prefs.K_TERMINAL_COMANDOS_SEL);
             if (c != null) for (int i = 0; i < c.length(); i++) e.comandosSel.add(c.optString(i));
-            JSONArray custom = Prefs.getArr("terminal_comandos_custom");
+            JSONArray custom = Prefs.getArr(Prefs.K_TERMINAL_COMANDOS_CUSTOM);
             if (custom != null) {
                 for (int i = 0; i < custom.length(); i++) e.comandosCustom.add(custom.optString(i));
             }
@@ -751,13 +724,13 @@ public final class Terminal {
     private static void guardarSelecciones(Estado e) {
         JSONArray p = new JSONArray();
         for (String s : e.paquetesSel) p.put(s);
-        Prefs.putArr("terminal_paquetes_sel", p);
+        Prefs.putArr(Prefs.K_TERMINAL_PAQUETES_SEL, p);
         JSONArray c = new JSONArray();
         for (String s : e.comandosSel) c.put(s);
-        Prefs.putArr("terminal_comandos_sel", c);
+        Prefs.putArr(Prefs.K_TERMINAL_COMANDOS_SEL, c);
         JSONArray custom = new JSONArray();
         for (String s : e.comandosCustom) custom.put(s);
-        Prefs.putArr("terminal_comandos_custom", custom);
+        Prefs.putArr(Prefs.K_TERMINAL_COMANDOS_CUSTOM, custom);
     }
 
     // ------------------------------------------------------------------ 33: IA + Terminal
@@ -879,7 +852,7 @@ public final class Terminal {
                                 : "La IA ejecuta sin confirmar (salvo acciones sensibles)"),
                 e.supervisar, v -> {
                     e.supervisar = !e.supervisar;
-                    Prefs.putBool("terminal_supervisar", e.supervisar);
+                    Prefs.putBool(Prefs.K_TERMINAL_SUPERVISAR, e.supervisar);
                     Ui.toast(e.ctx, e.supervisar
                             ? "Supervisión activada: confirmarás cada comando propuesto"
                             : "Supervisión desactivada: la IA ejecutará comandos no sensibles "
@@ -1441,10 +1414,10 @@ public final class Terminal {
             detenerTodo(e);
             Ui.toast(e.ctx, "Proceso detenido");
         });
-        boolean pantalla = Prefs.getBool("terminal_pantalla_encendida", false);
+        boolean pantalla = Prefs.getBool(Prefs.K_TERMINAL_PANTALLA_ENCENDIDA, false);
         item.accept("Mantener pantalla encendida: " + (pantalla ? "sí ✓" : "no"), () -> {
             boolean nuevo = !pantalla;
-            Prefs.putBool("terminal_pantalla_encendida", nuevo);
+            Prefs.putBool(Prefs.K_TERMINAL_PANTALLA_ENCENDIDA, nuevo);
             if (nuevo) {
                 e.act.getWindow().addFlags(
                         android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1675,7 +1648,7 @@ public final class Terminal {
     // ------------------------------------------------------------------ acceso
 
     private static String acceso(Estado e) {
-        String v = Prefs.get("accesoSistema", "ninguno");
+        String v = Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno");
         if (v == null) return "ninguno";
         v = v.toLowerCase(Locale.ROOT).trim();
         if (v.equals("root") || v.equals("shizuku")) return v;
@@ -1923,7 +1896,7 @@ public final class Terminal {
         if (primero.equals("exit")) {
             File base = new File(e.ctx.getFilesDir(), "terminal");
             e.cwd = base;
-            Prefs.put("terminal_cwd", base.getAbsolutePath());
+            Prefs.put(Prefs.K_TERMINAL_CWD, base.getAbsolutePath());
             MAIN.post(() -> {
                 e.salida.setText("");
                 if (e.salidaPreview != null) e.salidaPreview.setText("");
@@ -2182,7 +2155,7 @@ public final class Terminal {
             return;
         }
         e.cwd = nuevo;
-        Prefs.put("terminal_cwd", nuevo.getAbsolutePath());
+        Prefs.put(Prefs.K_TERMINAL_CWD, nuevo.getAbsolutePath());
         MAIN.post(() -> actualizarCabeceraTerminal(e));
     }
 
@@ -2215,7 +2188,7 @@ public final class Terminal {
     private static List<String> historial(Estado e) {
         List<String> lista = new ArrayList<>();
         try {
-            JSONArray arr = Prefs.getArr("terminal_historial");
+            JSONArray arr = Prefs.getArr(Prefs.K_TERMINAL_HISTORIAL);
             if (arr != null) {
                 for (int i = 0; i < arr.length(); i++) lista.add(arr.optString(i));
             }
@@ -2232,7 +2205,7 @@ public final class Terminal {
         while (lista.size() > 50) lista.remove(0);
         JSONArray arr = new JSONArray();
         for (String s : lista) arr.put(s);
-        Prefs.putArr("terminal_historial", arr);
+        Prefs.putArr(Prefs.K_TERMINAL_HISTORIAL, arr);
         MAIN.post(() -> refrescarHistorial(e));
     }
 
@@ -2272,7 +2245,7 @@ public final class Terminal {
             e.zonaHistorial.addView(tv);
         }
         e.zonaHistorial.addView(Ui.btn(e.ctx, "Borrar historial", false, v -> {
-            Prefs.putArr("terminal_historial", new JSONArray());
+            Prefs.putArr(Prefs.K_TERMINAL_HISTORIAL, new JSONArray());
             refrescarHistorial(e);
         }));
     }
@@ -2280,7 +2253,7 @@ public final class Terminal {
     // ------------------------------------------------------------------ IA
 
     private static String modelo(Estado e) {
-        String m = Prefs.get("modelo", "");
+        String m = Prefs.get(Prefs.K_MODELO, "");
         return m == null ? "" : m;
     }
 
@@ -2716,7 +2689,7 @@ public final class Terminal {
                 descargada ? C_EXITO : (seleccionada ? Tema.sobreAcento : Tema.tenue), false));
         celda.setOnClickListener(v -> {
             e.distroSel = d.id;
-            Prefs.put("terminal_distro", e.distroSel);
+            Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
             refrescarDistros(e);
             refrescarNivel(e);
             refrescarIniciar(e);
@@ -2810,7 +2783,7 @@ public final class Terminal {
                     v -> explicarEjecucionDistro(e, d, archivo)));
             fila.addView(Ui.btn(e.ctx, "Eliminar", false, v -> {
                 if (archivo.delete()) {
-                    Prefs.put("distro_" + d.id, "");
+                    Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id, "");
                     Ui.toast(e.ctx, d.nombre + " eliminada");
                 } else {
                     Ui.toast(e.ctx, "No se pudo eliminar el archivo");
@@ -2924,7 +2897,7 @@ public final class Terminal {
                     actualizarProgreso(e, 100,
                             formatoBytes(tam) + " / " + formatoBytes(tam), "0 KB/s", "--:--");
                 });
-                Prefs.put("distro_" + d.id,
+                Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id,
                         destino.getAbsolutePath() + "|" + tam + "|" + System.currentTimeMillis());
             } catch (Exception ex) {
                 error = ex.getMessage() == null ? ex.toString() : ex.getMessage();

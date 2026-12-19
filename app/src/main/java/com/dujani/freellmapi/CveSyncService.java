@@ -44,7 +44,7 @@ public class CveSyncService extends JobService {
                 try {
                     Prefs.init(getApplicationContext());
                     Set<String> cves = new LinkedHashSet<String>();
-                    JSONArray arr = Prefs.getArr("hallazgos");
+                    JSONArray arr = Prefs.getArr(Prefs.K_HALLAZGOS);
                     for (int i = 0; i < arr.length(); i++) {
                         JSONObject o = arr.optJSONObject(i);
                         if (o == null) continue;

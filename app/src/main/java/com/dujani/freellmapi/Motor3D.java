@@ -134,10 +134,6 @@ public final class Motor3D {
     }
 
     /** sRGB 0..1 a lineal, que es lo que espera el Skybox de Filament. */
-    private static float lineal(float srgb) {
-        return srgb <= 0.04045f ? srgb / 12.92f
-                : (float) Math.pow((srgb + 0.055f) / 1.055f, 2.4);
-    }
 
     /** SurfaceView con el ciclo de vida completo de Filament. */
     private static final class Vista3D extends SurfaceView

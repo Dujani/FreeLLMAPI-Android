@@ -72,7 +72,7 @@ public final class Api {
             "NVIDIA", "Cloudflare", "GitHub Models", "Ollama", "Personalizado"
     };
 
-    private static final String BASE = "http://127.0.0.1:3001";
+    private static final String BASE = Red.BASE_MOTOR;
     private static final String EMAIL_LOCAL = "dujani@example.com";
     private static final String PREF_EMAIL_CIF = "auth_email_cif";
     private static final String PREF_PASS_CIF = "auth_pass_cif";
@@ -210,9 +210,6 @@ public final class Api {
         objetoDeRuta("/api/logs", cb);
     }
 
-    public static void perfiles(ACb cb) {
-        arrayDe("/api/profiles", new String[]{"profiles", "data", "items"}, cb);
-    }
 
     public static void perfilesCliente(ACb cb) {
         arrayDe("/api/client-profiles",
@@ -255,13 +252,6 @@ public final class Api {
         }, cb, null);
     }
 
-    public static void modelosV1(JCb cb) {
-        ejecutarJson(() -> {
-            Resultado r = peticionV1("GET", "/v1/models", null, TIMEOUT_LECTURA_MS);
-            exigirExito(r, claveUnificadaCache);
-            return objetoDe(r.cuerpo, "data");
-        }, cb, null);
-    }
 
     // ------------------------------------------------------------------
     // Detección de proveedor por prefijo de clave
@@ -699,7 +689,7 @@ public final class Api {
     private static String mensajeExcepcion(Exception e, String secreto) {
         String m = e.getMessage();
         if (m == null || m.trim().isEmpty()) {
-            m = "No se pudo contactar con el motor local (127.0.0.1:3001). "
+            m = "No se pudo contactar con el motor local (" + Red.HOST_MOTOR + "). "
                     + "Comprueba que el motor está en marcha.";
         }
         return sanear(m, secreto);

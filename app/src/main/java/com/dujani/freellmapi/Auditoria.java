@@ -362,7 +362,7 @@ public class Auditoria {
                                          String correccion, String origen) {
         synchronized (LOCK_HALLAZGOS) {
             try {
-                JSONArray arr = Prefs.getArr("hallazgos");
+                JSONArray arr = Prefs.getArr(Prefs.K_HALLAZGOS);
                 if (arr == null) arr = new JSONArray();
                 String t = seguro(titulo);
                 String e = truncar(seguro(evidencia), 2000);
@@ -385,7 +385,7 @@ public class Auditoria {
                     for (int i = arr.length() - 500; i < arr.length(); i++) recortado.put(arr.opt(i));
                     arr = recortado;
                 }
-                Prefs.putArr("hallazgos", arr);
+                Prefs.putArr(Prefs.K_HALLAZGOS, arr);
             } catch (Exception ex) {
                 // Un fallo al guardar no debe tumbar la auditoría en curso.
             }
@@ -394,7 +394,7 @@ public class Auditoria {
 
     private static JSONArray hallazgosGuardados() {
         try {
-            JSONArray arr = Prefs.getArr("hallazgos");
+            JSONArray arr = Prefs.getArr(Prefs.K_HALLAZGOS);
             return arr == null ? new JSONArray() : arr;
         } catch (Exception e) {
             return new JSONArray();
@@ -2974,7 +2974,7 @@ public class Auditoria {
         // Historial real + ayuda IA
         int planes = 0;
         try {
-            JSONArray arrPlanes = Prefs.getArr("planes");
+            JSONArray arrPlanes = Prefs.getArr(Prefs.K_PLANES);
             planes = arrPlanes == null ? 0 : arrPlanes.length();
         } catch (Exception ignored) { }
         LinearLayout historial = Ui.col(c);
@@ -3542,7 +3542,7 @@ public class Auditoria {
 
         int planes = 0;
         try {
-            JSONArray arrPlanes = Prefs.getArr("planes");
+            JSONArray arrPlanes = Prefs.getArr(Prefs.K_PLANES);
             planes = arrPlanes == null ? 0 : arrPlanes.length();
         } catch (Exception ignored) { }
         LinearLayout historial = Ui.col(c);
@@ -5604,7 +5604,7 @@ public class Auditoria {
                         new Runnable() {
                             public void run() {
                                 synchronized (LOCK_HALLAZGOS) {
-                                    Prefs.putArr("hallazgos", new JSONArray());
+                                    Prefs.putArr(Prefs.K_HALLAZGOS, new JSONArray());
                                 }
                                 resumen.setText(resumenHallazgosCorto());
                                 refrescar.run();
@@ -5980,7 +5980,7 @@ public class Auditoria {
 
     private static void guardarPlan(String objetivo, String plan) {
         try {
-            JSONArray arr = Prefs.getArr("planes");
+            JSONArray arr = Prefs.getArr(Prefs.K_PLANES);
             if (arr == null) arr = new JSONArray();
             JSONObject o = new JSONObject();
             o.put("fecha", fechaAhora());
@@ -5992,7 +5992,7 @@ public class Auditoria {
                 for (int i = arr.length() - 50; i < arr.length(); i++) recortado.put(arr.opt(i));
                 arr = recortado;
             }
-            Prefs.putArr("planes", arr);
+            Prefs.putArr(Prefs.K_PLANES, arr);
         } catch (Exception ignored) { }
     }
 
@@ -6009,7 +6009,7 @@ public class Auditoria {
 
         int planes = 0;
         try {
-            JSONArray arrPlanes = Prefs.getArr("planes");
+            JSONArray arrPlanes = Prefs.getArr(Prefs.K_PLANES);
             planes = arrPlanes == null ? 0 : arrPlanes.length();
         } catch (Exception ignored) { }
         boolean hayPlan = planes > 0;

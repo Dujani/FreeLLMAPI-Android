@@ -140,14 +140,14 @@ public final class Tema {
             if (pxPorDp <= 0f) pxPorDp = 1f;
         }
 
-        indiceTema = clamp(Prefs.getInt("tema", 0), 0, TEMAS.length - 1);
+        indiceTema = clamp(Prefs.getInt(Prefs.K_TEMA, 0), 0, TEMAS.length - 1);
         nombreTema = TEMAS[indiceTema];
         int fondoTema = PALETAS[indiceTema][0];
         int acentoTema = PALETAS[indiceTema][1];
 
         // Acento: personalizado > índice elegido > el del tema.
-        int acentoCustom = Prefs.getInt("acentoCustom", 0);
-        int idxAcento = Prefs.getInt("acento", -1);
+        int acentoCustom = Prefs.getInt(Prefs.K_ACENTO_CUSTOM, 0);
+        int idxAcento = Prefs.getInt(Prefs.K_ACENTO, -1);
         if (acentoCustom != 0) {
             acento = opaco(acentoCustom);
         } else if (idxAcento >= 0 && idxAcento < ACENTOS.length) {
@@ -157,8 +157,8 @@ public final class Tema {
         }
 
         // Fondo: personalizado > índice elegido > el del tema.
-        int fondoCustom = Prefs.getInt("fondoCustom", 0);
-        int idxFondo = Prefs.getInt("fondo", -1);
+        int fondoCustom = Prefs.getInt(Prefs.K_FONDO_CUSTOM, 0);
+        int idxFondo = Prefs.getInt(Prefs.K_FONDO, -1);
         if (fondoCustom != 0) {
             fondo = opaco(fondoCustom);
         } else if (idxFondo >= 0 && idxFondo < FONDOS.length) {
@@ -167,12 +167,12 @@ public final class Tema {
             fondo = fondoTema;
         }
 
-        relieve = clamp(Prefs.getInt("relieve", 1), 0, 3);
-        radio = RADIOS[clamp(Prefs.getInt("esquinas", 1), 0, 3)];
-        escalaTexto = ESCALAS_TEXTO[clamp(Prefs.getInt("texto", 1), 0, 3)];
-        densidad = DENSIDADES[clamp(Prefs.getInt("densidad", 1), 0, 2)];
-        barra = clamp(Prefs.getInt("barra", 0), 0, 2);
-        modoFondoPantalla = clamp(Prefs.getInt("fondoPantalla", 0), 0, 2);
+        relieve = clamp(Prefs.getInt(Prefs.K_RELIEVE, 1), 0, 3);
+        radio = RADIOS[clamp(Prefs.getInt(Prefs.K_ESQUINAS, 1), 0, 3)];
+        escalaTexto = ESCALAS_TEXTO[clamp(Prefs.getInt(Prefs.K_TEXTO, 1), 0, 3)];
+        densidad = DENSIDADES[clamp(Prefs.getInt(Prefs.K_DENSIDAD, 1), 0, 2)];
+        barra = clamp(Prefs.getInt(Prefs.K_BARRA, 0), 0, 2);
+        modoFondoPantalla = clamp(Prefs.getInt(Prefs.K_FONDO_PANTALLA, 0), 0, 2);
 
         derivarColores();
     }
@@ -211,37 +211,6 @@ public final class Tema {
     }
 
     // ---- Fondos y componentes ----
-
-    /** Fondo de pantalla según el modo elegido (sólido / degradado / resplandor). */
-    public static Drawable fondoPantalla() {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.RECTANGLE);
-        switch (modoFondoPantalla) {
-            case 1: { // Degradado diagonal con un toque del acento.
-                int fin = mezclar(fondo, acento, luminancia(fondo) > 0.45f ? 0.10f : 0.16f);
-                g.setOrientation(GradientDrawable.Orientation.TL_BR);
-                g.setColors(new int[]{fondo, mezclar(fondo, fin, 0.5f), fin});
-                break;
-            }
-            case 2: { // Resplandor radial del acento sobre el fondo.
-                int centro = mezclar(fondo, acento, luminancia(fondo) > 0.45f ? 0.14f : 0.24f);
-                g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-                g.setGradientCenter(0.5f, 0.25f);
-                g.setGradientRadius(520f * pxPorDp);
-                g.setColors(new int[]{centro, fondo});
-                break;
-            }
-            default:
-                if (luminancia(fondo) > 0.45f) {
-                    g.setColor(fondo);
-                } else {
-                    g.setOrientation(GradientDrawable.Orientation.TL_BR);
-                    g.setColors(new int[]{0xFF02040A, 0xFF050A1E, 0xFF0B0620, 0xFF02040A});
-                }
-                break;
-        }
-        return g;
-    }
 
     /** Fondo de tarjeta futurista: cristal oscuro con degradado, borde cian y resplandor. */
     public static Drawable tarjeta() {
@@ -372,14 +341,6 @@ public final class Tema {
     }
 
     /** Lista de colores para texto con estados, útil en botones/chips. */
-    public static ColorStateList colorTexto(boolean sobreFondoAcento) {
-        int normal = sobreFondoAcento ? sobreAcento : texto;
-        return new ColorStateList(
-                new int[][]{
-                        new int[]{-android.R.attr.state_enabled},
-                        new int[]{}},
-                new int[]{conAlpha(normal, 110), normal});
-    }
 
     // ---- Internos ----
 

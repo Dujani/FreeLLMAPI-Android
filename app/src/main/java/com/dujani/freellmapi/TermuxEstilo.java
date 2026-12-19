@@ -120,29 +120,29 @@ public final class TermuxEstilo {
     }
 
     public static String colorActual() {
-        String c = Prefs.get("termux_estilo_color", COLOR_PROPIO);
+        String c = Prefs.get(Prefs.K_TERMUX_ESTILO_COLOR, COLOR_PROPIO);
         return c == null || c.isEmpty() ? COLOR_PROPIO : c;
     }
 
     public static String fuenteActual() {
-        String f = Prefs.get("termux_estilo_fuente_nombre", PREDETERMINADA);
+        String f = Prefs.get(Prefs.K_TERMUX_ESTILO_FUENTE_NOMBRE, PREDETERMINADA);
         return f == null || f.isEmpty() ? PREDETERMINADA : f;
     }
 
     public static int fondo() {
-        return Prefs.getInt("termux_estilo_fondo", 0xFF0A0E14);
+        return Prefs.getInt(Prefs.K_TERMUX_ESTILO_FONDO, 0xFF0A0E14);
     }
 
     public static int texto() {
-        return Prefs.getInt("termux_estilo_texto", 0xFFE6EDF3);
+        return Prefs.getInt(Prefs.K_TERMUX_ESTILO_TEXTO, 0xFFE6EDF3);
     }
 
     public static int acento() {
-        return Prefs.getInt("termux_estilo_acento", 0xFF00E5FF);
+        return Prefs.getInt(Prefs.K_TERMUX_ESTILO_ACENTO, 0xFF00E5FF);
     }
 
     public static int tamanoFuente() {
-        int t = Prefs.getInt("termux_estilo_fuente_px", 13);
+        int t = Prefs.getInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX, 13);
         return Math.max(9, Math.min(24, t));
     }
 
@@ -167,7 +167,7 @@ public final class TermuxEstilo {
     }
 
     public static boolean teclasExtra() {
-        return Prefs.getBool("termux_estilo_teclas_extra", true);
+        return Prefs.getBool(Prefs.K_TERMUX_ESTILO_TECLAS_EXTRA, true);
     }
 
     /** Aplica el estilo a la consola única. */
@@ -256,20 +256,20 @@ public final class TermuxEstilo {
                     // Como Termux:Styling, «Predeterminada» retira el archivo.
                     //noinspection ResultOfMethodCallIgnored
                     destino.delete();
-                    Prefs.put("termux_estilo_color", PREDETERMINADA);
-                    Prefs.putInt("termux_estilo_fondo", 0xFF000000);
-                    Prefs.putInt("termux_estilo_texto", 0xFFFFFFFF);
-                    Prefs.putInt("termux_estilo_acento", 0xFF00FF00);
+                    Prefs.put(Prefs.K_TERMUX_ESTILO_COLOR, PREDETERMINADA);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_FONDO, 0xFF000000);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_TEXTO, 0xFFFFFFFF);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_ACENTO, 0xFF00FF00);
                 } else if (COLOR_PROPIO.equals(archivo)) {
                     String colors = "# FreeLLMAPI Neón (propio)\n"
                             + "background=#0A0E14\nforeground=#E6EDF3\ncursor=#00E5FF\n";
                     try (FileOutputStream out = new FileOutputStream(destino)) {
                         out.write(colors.getBytes(StandardCharsets.UTF_8));
                     }
-                    Prefs.put("termux_estilo_color", COLOR_PROPIO);
-                    Prefs.putInt("termux_estilo_fondo", 0xFF0A0E14);
-                    Prefs.putInt("termux_estilo_texto", 0xFFE6EDF3);
-                    Prefs.putInt("termux_estilo_acento", 0xFF00E5FF);
+                    Prefs.put(Prefs.K_TERMUX_ESTILO_COLOR, COLOR_PROPIO);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_FONDO, 0xFF0A0E14);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_TEXTO, 0xFFE6EDF3);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_ACENTO, 0xFF00E5FF);
                 } else {
                     byte[] datos = descargar(BASE_RAW + "colors/"
                             + codificar(archivo) + ".properties", progreso);
@@ -284,12 +284,12 @@ public final class TermuxEstilo {
                     try (FileOutputStream out = new FileOutputStream(destino)) {
                         out.write(datos);
                     }
-                    Prefs.put("termux_estilo_color", archivo);
-                    Prefs.putInt("termux_estilo_fondo",
+                    Prefs.put(Prefs.K_TERMUX_ESTILO_COLOR, archivo);
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_FONDO,
                             colorDe(contenido, "background", 0xFF000000));
-                    Prefs.putInt("termux_estilo_texto",
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_TEXTO,
                             colorDe(contenido, "foreground", 0xFFFFFFFF));
-                    Prefs.putInt("termux_estilo_acento",
+                    Prefs.putInt(Prefs.K_TERMUX_ESTILO_ACENTO,
                             colorDe(contenido, "cursor", 0xFF00E5FF));
                 }
                 escribirArchivos(ctx);
@@ -313,7 +313,7 @@ public final class TermuxEstilo {
                     destino.delete();
                     fuenteCache = null;
                     fuenteCacheMtime = -1;
-                    Prefs.put("termux_estilo_fuente_nombre", PREDETERMINADA);
+                    Prefs.put(Prefs.K_TERMUX_ESTILO_FUENTE_NOMBRE, PREDETERMINADA);
                 } else {
                     byte[] datos = descargar(BASE_RAW + "fonts/"
                             + codificar(archivo) + ".ttf", progreso);
@@ -338,7 +338,7 @@ public final class TermuxEstilo {
                     }
                     fuenteCache = null;
                     fuenteCacheMtime = -1;
-                    Prefs.put("termux_estilo_fuente_nombre", archivo);
+                    Prefs.put(Prefs.K_TERMUX_ESTILO_FUENTE_NOMBRE, archivo);
                 }
                 if (progreso != null) progreso.avance(100, 1, 1, "Aplicada");
                 MAIN.post(alTerminar);
@@ -546,7 +546,7 @@ public final class TermuxEstilo {
 
         LinearLayout filaTamano = Ui.row(ctx);
         Button menos = Ui.btn(ctx, "A−", false, v -> {
-            Prefs.putInt("termux_estilo_fuente_px", tamanoFuente() - 1);
+            Prefs.putInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX, tamanoFuente() - 1);
             if (alCambiar != null) alCambiar.run();
         });
         menos.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
@@ -555,14 +555,14 @@ public final class TermuxEstilo {
         tam.setGravity(Gravity.CENTER);
         filaTamano.addView(tam, new LinearLayout.LayoutParams(0, -2, 1f));
         Button mas = Ui.btn(ctx, "A+", false, v -> {
-            Prefs.putInt("termux_estilo_fuente_px", tamanoFuente() + 1);
+            Prefs.putInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX, tamanoFuente() + 1);
             if (alCambiar != null) alCambiar.run();
         });
         mas.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         filaTamano.addView(mas);
         Button teclas = Ui.btn(ctx, teclasExtra() ? "Teclas extra: sí" : "Teclas extra: no",
                 teclasExtra(), v -> {
-                    Prefs.putBool("termux_estilo_teclas_extra", !teclasExtra());
+                    Prefs.putBool(Prefs.K_TERMUX_ESTILO_TECLAS_EXTRA, !teclasExtra());
                     if (alCambiar != null) alCambiar.run();
                 });
         teclas.setTextSize(12);

@@ -32,6 +32,15 @@ import java.util.function.Consumer;
  */
 public final class Red {
 
+    /** Puerto del motor local FreeLLMAPI dentro de la APK (única definición). */
+    public static final int PUERTO_MOTOR = 3001;
+    /** Host:puerto del motor, para textos de estado. */
+    public static final String HOST_MOTOR = "127.0.0.1:" + PUERTO_MOTOR;
+    /** Base HTTP del motor local. */
+    public static final String BASE_MOTOR = "http://" + HOST_MOTOR;
+    /** Endpoint compatible OpenAI del motor local. */
+    public static final String ENDPOINT_V1 = BASE_MOTOR + "/v1";
+
     private Red() {
     }
 
@@ -100,7 +109,7 @@ public final class Red {
      * Devuelve el código HTTP; lanza si no hay respuesta.
      */
     public static int pingMotor(int timeoutMs) throws IOException {
-        HttpURLConnection con = abrir("http://127.0.0.1:3001/api/ping",
+        HttpURLConnection con = abrir(BASE_MOTOR + "/api/ping",
                 timeoutMs, timeoutMs, null);
         try {
             return con.getResponseCode();

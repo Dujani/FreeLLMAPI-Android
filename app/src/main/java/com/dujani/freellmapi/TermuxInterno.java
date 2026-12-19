@@ -140,7 +140,7 @@ public final class TermuxInterno {
     }
 
     public static boolean usarInterno(Context ctx) {
-        return instalado(ctx) && Prefs.getBool("termux_usar_interno", true);
+        return instalado(ctx) && Prefs.getBool(Prefs.K_TERMUX_USAR_INTERNO, true);
     }
 
     private static File prootNativo(Context ctx) {
@@ -336,8 +336,8 @@ public final class TermuxInterno {
         repararPermisos(ctx);
         aplicarConfigApt(ctx);
         if (estrategiaCache != null) return estrategiaCache;
-        String guardada = Prefs.get("termux_estrategia", "");
-        String versionGuardada = Prefs.get("termux_estrategia_version", "");
+        String guardada = Prefs.get(Prefs.K_TERMUX_ESTRATEGIA, "");
+        String versionGuardada = Prefs.get(Prefs.K_TERMUX_ESTRATEGIA_VERSION, "");
         // Una estrategia sin proot cacheada (bash-linker/bash-directo) ya no
         // se acepta a ciegas si hay proot nativo: apt/pkg morirían por el
         // shebang /data/data/com.termux/... (error visto en el RedMagic).
@@ -378,9 +378,9 @@ public final class TermuxInterno {
                     // consola; apt/pkg se declaran PRÓXIMAMENTE con motivo.
                     if (esProot(estrategia) && !aptOk) continue;
                     estrategiaCache = estrategia;
-                    Prefs.put("termux_estrategia", estrategia);
-                    Prefs.put("termux_estrategia_version", BOOTSTRAP_VERSION);
-                    Prefs.put("termux_sonda_log", sonda.toString());
+                    Prefs.put(Prefs.K_TERMUX_ESTRATEGIA, estrategia);
+                    Prefs.put(Prefs.K_TERMUX_ESTRATEGIA_VERSION, BOOTSTRAP_VERSION);
+                    Prefs.put(Prefs.K_TERMUX_SONDA_LOG, sonda.toString());
                     return estrategia;
                 }
             } catch (Exception e) {
@@ -388,14 +388,14 @@ public final class TermuxInterno {
                         .append(e.getMessage()).append("\n");
             }
         }
-        Prefs.put("termux_sonda_log", sonda.toString());
+        Prefs.put(Prefs.K_TERMUX_SONDA_LOG, sonda.toString());
         estrategiaCache = E_NINGUNA;
         return E_NINGUNA;
     }
 
     public static void invalidarEstrategia() {
         estrategiaCache = null;
-        Prefs.put("termux_estrategia", "");
+        Prefs.put(Prefs.K_TERMUX_ESTRATEGIA, "");
     }
 
     private static Resultado ejecutarCon(Context ctx, String estrategia,
@@ -467,14 +467,6 @@ public final class TermuxInterno {
     }
 
     /** Bash persistente por stdin para sesiones/pestañas. */
-    public static Process crearSesion(Context ctx, String cwdGuest) throws Exception {
-        String estrategia = detectarEstrategia(ctx);
-        if (E_NINGUNA.equals(estrategia)) {
-            throw new IllegalStateException(
-                    "ninguna estrategia de ejecución pasó la sonda");
-        }
-        return constructor(ctx, estrategia, null, cwdGuest).start();
-    }
 
     public static boolean esProot(String estrategia) {
         return estrategia != null && estrategia.startsWith("proot");
@@ -562,7 +554,7 @@ public final class TermuxInterno {
                 progreso.avance(100, 0, 0,
                         "Listo · estrategia: " + estrategia);
             }
-            Prefs.put("termux_bootstrap_version", BOOTSTRAP_VERSION);
+            Prefs.put(Prefs.K_TERMUX_BOOTSTRAP_VERSION, BOOTSTRAP_VERSION);
         } finally {
             instalando = false;
         }
@@ -749,7 +741,7 @@ public final class TermuxInterno {
     public static void desinstalar(Context ctx) {
         borrarRecursivo(prefix(ctx));
         invalidarEstrategia();
-        Prefs.put("termux_bootstrap_version", "");
+        Prefs.put(Prefs.K_TERMUX_BOOTSTRAP_VERSION, "");
         // El home se conserva: es del usuario.
     }
 
@@ -825,11 +817,11 @@ public final class TermuxInterno {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
             escribirRepo(new File(dir, "freellmapi-x11.list"),
-                    Prefs.getBool("termux_repo_x11", false)
+                    Prefs.getBool(Prefs.K_TERMUX_REPO_X11, false)
                             ? "deb https://packages-cf.termux.dev/apt/termux-x11 x11 main\n"
                             : null);
             escribirRepo(new File(dir, "freellmapi-root.list"),
-                    Prefs.getBool("termux_repo_root", false)
+                    Prefs.getBool(Prefs.K_TERMUX_REPO_ROOT, false)
                             ? "deb https://packages-cf.termux.dev/apt/termux-root root stable\n"
                             : null);
         } catch (Exception ignored) {}
@@ -872,7 +864,7 @@ public final class TermuxInterno {
         }
         String estrategia = detectarEstrategia(ctx);
         sb.append("Estrategia que pasó la sonda: ").append(estrategia).append("\n");
-        String sondaLog = Prefs.get("termux_sonda_log", "");
+        String sondaLog = Prefs.get(Prefs.K_TERMUX_SONDA_LOG, "");
         if (sondaLog != null && !sondaLog.isEmpty()) {
             sb.append("Sonda por estrategia:\n").append(sondaLog);
         }
@@ -1056,10 +1048,10 @@ public final class TermuxInterno {
         tarjeta.addView(fila1);
 
         LinearLayout fila2 = Ui.row(ctx);
-        boolean usar = Prefs.getBool("termux_usar_interno", true);
+        boolean usar = Prefs.getBool(Prefs.K_TERMUX_USAR_INTERNO, true);
         Button btnUsar = Ui.btn(ctx,
                 usar ? "Usar en terminal: sí ✓" : "Usar en terminal: no", usar, v -> {
-                    Prefs.putBool("termux_usar_interno", !usar);
+                    Prefs.putBool(Prefs.K_TERMUX_USAR_INTERNO, !usar);
                     if (alCambiar != null) alCambiar.run();
                 });
         btnUsar.setTextSize(12);
@@ -1107,9 +1099,9 @@ public final class TermuxInterno {
                         + "root real en el dispositivo, no se fingen privilegios.",
                 12, Tema.tenue, false));
         LinearLayout filaRepos = Ui.row(ctx);
-        boolean x11 = Prefs.getBool("termux_repo_x11", false);
+        boolean x11 = Prefs.getBool(Prefs.K_TERMUX_REPO_X11, false);
         Button btnX11 = Ui.btn(ctx, "x11 " + (x11 ? "✓" : "○"), x11, v -> {
-            Prefs.putBool("termux_repo_x11", !x11);
+            Prefs.putBool(Prefs.K_TERMUX_REPO_X11, !x11);
             aplicarRepos(ctx);
             Ui.toast(ctx, "Repo x11 " + (!x11 ? "activado" : "desactivado")
                     + "; ejecuta apt update");
@@ -1117,9 +1109,9 @@ public final class TermuxInterno {
         });
         btnX11.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         filaRepos.addView(btnX11);
-        boolean root = Prefs.getBool("termux_repo_root", false);
+        boolean root = Prefs.getBool(Prefs.K_TERMUX_REPO_ROOT, false);
         Button btnRoot = Ui.btn(ctx, "root " + (root ? "✓" : "○"), root, v -> {
-            Prefs.putBool("termux_repo_root", !root);
+            Prefs.putBool(Prefs.K_TERMUX_REPO_ROOT, !root);
             aplicarRepos(ctx);
             Ui.toast(ctx, "Repo root " + (!root ? "activado" : "desactivado")
                     + "; ejecuta apt update");
@@ -1334,14 +1326,14 @@ public final class TermuxInterno {
         tarjeta.setTag("termux-modulos");
         tarjeta.addView(Ui.tv(ctx, "Boot · Tasker · Float · Widget", 15, Tema.texto, true));
 
-        boolean boot = Prefs.getBool("termux_boot_activo", true);
+        boolean boot = Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
         tarjeta.addView(Ui.tv(ctx,
                 "Boot: scripts ejecutables en ~/.termux/boot/ al arrancar el "
                         + "dispositivo (BOOT_COMPLETED), con servicio en primer plano.",
                 12, Tema.tenue, false));
         Button btnBoot = Ui.btn(ctx, boot ? "Boot: activado ✓" : "Boot: desactivado",
                 boot, v -> {
-                    Prefs.putBool("termux_boot_activo", !boot);
+                    Prefs.putBool(Prefs.K_TERMUX_BOOT_ACTIVO, !boot);
                     if (alCambiar != null) alCambiar.run();
                 });
         tarjeta.addView(btnBoot);

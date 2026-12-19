@@ -707,8 +707,8 @@ public final class CveSync {
             }
         }
         // Servidor configurable: solo si el usuario lo configuró y consintió.
-        String servidor = Prefs.get("cve_servidor", "");
-        boolean consentimiento = Prefs.getBool("cve_servidor_consentimiento", false);
+        String servidor = Prefs.get(Prefs.K_CVE_SERVIDOR, "");
+        boolean consentimiento = Prefs.getBool(Prefs.K_CVE_SERVIDOR_CONSENTIMIENTO, false);
         if (!servidor.isEmpty() && consentimiento) {
             try {
                 String cursor = db.getSync("servidor_cursor", "");

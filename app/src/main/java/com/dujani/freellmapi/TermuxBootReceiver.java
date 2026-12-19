@@ -23,7 +23,7 @@ public class TermuxBootReceiver extends BroadcastReceiver {
             return;
         }
         Prefs.init(ctx);
-        if (!Prefs.getBool("termux_boot_activo", true)) return;
+        if (!Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true)) return;
         if (!TermuxInterno.instalado(ctx)) return;
         Intent servicio = new Intent(ctx, TermuxSesionService.class);
         servicio.setAction(TermuxSesionService.ACCION_BOOT);
