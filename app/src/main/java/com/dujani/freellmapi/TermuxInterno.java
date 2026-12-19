@@ -28,8 +28,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -571,18 +569,22 @@ public final class TermuxInterno {
     }
 
     private static void descargar(File destino, Progreso progreso) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(BOOTSTRAP_URL).openConnection();
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(60000);
-        conn.setRequestProperty("User-Agent", "FreeLLMAPI-Android");
-        int codigo = conn.getResponseCode();
-        if (codigo != 200) throw new IllegalStateException("HTTP " + codigo
-                + " al descargar el bootstrap oficial");
-        long total = conn.getContentLengthLong();
-        if (total <= 0) total = BOOTSTRAP_BYTES;
-        try (InputStream in = conn.getInputStream()) {
-            copiar(in, destino, total, progreso, 0, 55,
+        Red.Opciones op = new Red.Opciones();
+        op.timeoutConexionMs = 20000;
+        op.timeoutLecturaMs = 60000;
+        op.sufijoErrorHttp = " al descargar el bootstrap oficial";
+        op.totalAlternativo = BOOTSTRAP_BYTES;
+        op.intervaloAvisoMs = 150;
+        op.progreso = (hechos, total) -> {
+            int pct = (int) (55 * Math.min(1.0,
+                    (double) hechos / Math.max(1, total)));
+            progreso.avance(pct, hechos, total,
                     "Descargando bootstrap oficial aarch64");
+        };
+        Red.Resultado res = Red.descargarAArchivo(BOOTSTRAP_URL, destino, op);
+        if (res.total > 0 && res.hechos != res.total) {
+            throw new IllegalStateException("descarga incompleta: " + res.hechos
+                    + " de " + res.total + " bytes");
         }
     }
 
@@ -1064,7 +1066,7 @@ public final class TermuxInterno {
         btnUsar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         fila2.addView(btnUsar);
         Button btnDesinstalar = Ui.btn(ctx, "Desinstalar prefijo", false, v ->
-                new android.app.AlertDialog.Builder(ctx)
+                Ui.dialogo(ctx, false)
                         .setTitle("Desinstalar Termux interno")
                         .setMessage("Se borra files/termux/usr (bootstrap y paquetes). "
                                 + "Tu home interno se conserva.")

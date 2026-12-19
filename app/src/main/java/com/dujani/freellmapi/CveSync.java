@@ -15,12 +15,9 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -50,11 +47,8 @@ public final class CveSync {
         for (int intento = 0; intento < 3; intento++) {
             HttpURLConnection con = null;
             try {
-                con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(12000);
-                con.setReadTimeout(20000);
+                con = Red.abrir(url, 12000, 20000, "FreeLLMAPI-GlobalCVE/1.4.0");
                 con.setRequestMethod(metodo);
-                con.setRequestProperty("User-Agent", "FreeLLMAPI-GlobalCVE/1.4.0");
                 con.setRequestProperty("Accept", "application/json");
                 if (cuerpoJson != null) {
                     con.setDoOutput(true);
@@ -65,13 +59,7 @@ public final class CveSync {
                 }
                 int code = con.getResponseCode();
                 InputStream in = code >= 200 && code < 300 ? con.getInputStream() : con.getErrorStream();
-                StringBuilder sb = new StringBuilder();
-                if (in != null) {
-                    BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-                    String linea;
-                    while ((linea = br.readLine()) != null) sb.append(linea);
-                    br.close();
-                }
+                String cuerpo = Red.leerLineas(in);
                 if (code == 429 || code >= 500) {
                     ultimo = new IllegalStateException("HTTP " + code + " en " + url);
                     Thread.sleep(800L * (intento + 1));
@@ -79,7 +67,7 @@ public final class CveSync {
                 }
                 if (code < 200 || code >= 300)
                     throw new IllegalStateException("HTTP " + code + " en " + url);
-                return sb.toString();
+                return cuerpo;
             } catch (Exception e) {
                 ultimo = e;
                 if (e instanceof IllegalStateException && e.getMessage() != null

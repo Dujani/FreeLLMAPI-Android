@@ -8,7 +8,6 @@ package com.dujani.freellmapi;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -50,10 +49,8 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.NetworkInterface;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -396,7 +393,7 @@ public class MainActivity extends Activity {
         if (!motorActivo() && !"INICIANDO".equals(MotorService.estado)) {
             Ui.toast(this, "El servidor ya está detenido"); return;
         }
-        new AlertDialog.Builder(this, R.style.DialogoFuturista)
+        Ui.dialogo(this)
                 .setTitle("Detener servidor")
                 .setMessage("Se detendrá el motor local. Las apps que usen "
                         + "http://127.0.0.1:3001/v1 dejarán de responder hasta iniciarlo de nuevo.")
@@ -1200,7 +1197,7 @@ public class MainActivity extends Activity {
 
     private void dialogoRutaAcceso(String nombre, String detalle) {
         String[] rutas = {"Local", "Wi-Fi LAN", "Tailscale", "Tor", "VPN"};
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar " + nombre)
+        Ui.dialogo(this).setTitle("Personalizar " + nombre)
                 .setMessage(detalle + "\nRuta guardada: " + Prefs.get("rutaAcceso", "Local")
                         + "\nEl motor escucha solo en 127.0.0.1; elegir ruta no lo expone por sí solo.")
                 .setItems(rutas, (d, w) -> {
@@ -1332,7 +1329,7 @@ public class MainActivity extends Activity {
         }
         android.widget.EditText entrada = Ui.input(this, "com.ejemplo.app", false);
         col.addView(entrada);
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar " + nombre).setView(col)
+        Ui.dialogo(this).setTitle("Personalizar " + nombre).setView(col)
                 .setPositiveButton("Agregar paquete", (d, w) -> {
                     String p = entrada.getText().toString().trim();
                     if (!p.isEmpty()) {
@@ -1443,7 +1440,7 @@ public class MainActivity extends Activity {
             nombres[i] = ACCESOS[i][1];
             estado[i] = marcados.contains(ACCESOS[i][0]);
         }
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Acceso rápido (máximo 8)")
+        Ui.dialogo(this).setTitle("Acceso rápido (máximo 8)")
                 .setMultiChoiceItems(nombres, estado, (d, w, c) -> estado[w] = c)
                 .setPositiveButton("Guardar", (d, w) -> {
                     JSONArray a = new JSONArray();
@@ -1480,7 +1477,7 @@ public class MainActivity extends Activity {
         filaBuscar.addView(buscar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaBuscar.addView(Ui.btn(this, "⇅ Ordenar: " + ordenSel[0], false, v -> {
             String[] ops = {"Nombre", "Contexto", "Activados primero"};
-            new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Ordenar modelos (sin latencia por modelo en el motor)")
+            Ui.dialogo(this).setTitle("Ordenar modelos (sin latencia por modelo en el motor)")
                     .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; irA("modelos"); }).show();
         }));
         filaBuscar.addView(Ui.btnProximamente(this, "🎙", false,
@@ -1969,7 +1966,7 @@ public class MainActivity extends Activity {
             JSONObject m = modelosCache.optJSONObject(i);
             if (m != null && m.optBoolean("enabled", true)) nombres.add(m.optString("modelId"));
         }
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Modelo")
+        Ui.dialogo(this).setTitle("Modelo")
                 .setItems(nombres.toArray(new String[0]), (d, w) -> {
                     modeloChat = w == 0 ? "auto" : w == 1 ? "fusion" : nombres.get(w);
                     if (deteccion != null) deteccion.setText("Modelo " + modeloChat);
@@ -2143,7 +2140,7 @@ public class MainActivity extends Activity {
         alta.addView(detectado);
         alta.addView(Ui.filaBotones(this,
                 Ui.btn(this, "Seleccionar proveedor ▾", false, v -> {
-                    new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Proveedor")
+                    Ui.dialogo(this).setTitle("Proveedor")
                             .setItems(Api.PROVEEDOR_NOMBRES, (d, w) -> {
                                 proveedorSel[0] = Api.PROVEEDORES[w];
                                 detectado.setText("Proveedor elegido: " + Api.PROVEEDOR_NOMBRES[w]);
@@ -2287,7 +2284,7 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             filaDisp.addView(Ui.btn(this, "Ordenar: " + ordenSel[0] + " ▾", false, v -> {
                 String[] ops = {"Recomendados", "Tamaño menor", "Tamaño mayor"};
-                new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Ordenar catálogo local")
+                Ui.dialogo(this).setTitle("Ordenar catálogo local")
                         .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; pintarRef[0].run(); }).show();
             }));
             col.addView(filaDisp);
@@ -2412,34 +2409,29 @@ public class MainActivity extends Activity {
             File destino = new File(dir, archivo);
             File parcial = new File(dir, archivo + ".part");
             try {
-                HttpURLConnection con = (HttpURLConnection) new URL(m[1]).openConnection();
-                con.setConnectTimeout(20000);
-                con.setReadTimeout(60000);
-                long total = con.getContentLengthLong();
-                long leidos = 0;
                 final long t0 = System.currentTimeMillis();
-                try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(parcial)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        if (cancelarDescarga) throw new Exception("cancelada");
-                        out.write(buf, 0, n);
-                        leidos += n;
-                        final long l = leidos;
-                        handler.post(() -> {
-                            int pct = total > 0 ? (int) (l * 100 / total) : 0;
-                            pctDescargaLocal = pct;
-                            detalleDescargaLocal = "Descargando " + m[0] + "… " + pct + " % · "
-                                    + (l / 1048576) + " / " + (total > 0 ? total / 1048576 : 0) + " MB";
-                            barra.setProgress(pct);
-                            long seg = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
-                            progreso.setText(pct + " % · " + (l / 1048576) + " / "
-                                    + (total > 0 ? total / 1048576 : 0) + " MB · "
-                                    + String.format(Locale.US, "%.1f", l / 1048576.0 / seg)
-                                    + " MB/s");
-                        });
-                    }
-                }
+                Red.Opciones op = new Red.Opciones();
+                op.timeoutConexionMs = 20000;
+                op.timeoutLecturaMs = 60000;
+                op.userAgent = null;
+                op.exigir200 = false;
+                op.cancelacion = () -> cancelarDescarga;
+                op.mensajeCancelacion = "cancelada";
+                op.progreso = (l, total) -> handler.post(() -> {
+                    int pct = total > 0 ? (int) (l * 100 / total) : 0;
+                    pctDescargaLocal = pct;
+                    detalleDescargaLocal = "Descargando " + m[0] + "… " + pct + " % · "
+                            + (l / 1048576) + " / " + (total > 0 ? total / 1048576 : 0) + " MB";
+                    barra.setProgress(pct);
+                    long seg = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
+                    progreso.setText(pct + " % · " + (l / 1048576) + " / "
+                            + (total > 0 ? total / 1048576 : 0) + " MB · "
+                            + String.format(Locale.US, "%.1f", l / 1048576.0 / seg)
+                            + " MB/s");
+                });
+                Red.Resultado res = Red.descargarAArchivo(m[1], parcial, op);
+                long leidos = res.hechos;
+                long total = res.total;
                 if (total > 0 && leidos != total) throw new Exception("descarga incompleta");
                 if (!parcial.renameTo(destino)) throw new Exception("no se pudo instalar el archivo");
                 JSONArray arr = modelosLocales();
@@ -2731,7 +2723,7 @@ public class MainActivity extends Activity {
             JSONObject m = modelosCache.optJSONObject(i);
             if (m != null && m.optBoolean("enabled", true)) nombres.add(m.optString("modelId"));
         }
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Modelo multimedia")
+        Ui.dialogo(this).setTitle("Modelo multimedia")
                 .setItems(nombres.toArray(new String[0]), (d, w) -> {
                     modeloMulti = w == 0 ? "auto" : nombres.get(w);
                     irA("multimedia");
@@ -3262,7 +3254,7 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         String[] rangos = {"Última 1 h", "Últimas 24 h", "Últimos 7 días", "Todo"};
         filaFiltros.addView(Ui.btn(this, "Últimas 24 h ▾", false, v -> {
-            new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Rango de registros")
+            Ui.dialogo(this).setTitle("Rango de registros")
                     .setItems(rangos, (d, w) -> {
                         rangoMs[0] = w == 0 ? 3600_000L : w == 1 ? 24L * 3600_000
                                 : w == 2 ? 7L * 24 * 3600_000 : 0;
@@ -3355,7 +3347,7 @@ public class MainActivity extends Activity {
                 col.addView(tMensaje);
                 fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 final String detalle = (hora.isEmpty() ? "" : hora + " · ") + clase + "\n" + mensaje;
-                fila.setOnClickListener(v -> new AlertDialog.Builder(this, R.style.DialogoFuturista)
+                fila.setOnClickListener(v -> Ui.dialogo(this)
                         .setTitle("Detalle del registro").setMessage(detalle)
                         .setPositiveButton("Copiar", (d, w) -> copiar(detalle))
                         .setNegativeButton("Cerrar", null).show());
@@ -3888,7 +3880,7 @@ public class MainActivity extends Activity {
         android.widget.EditText entrada = Ui.input(this, "#RRGGBB", false);
         col.addView(Ui.tv(this, "Escribe el color en hexadecimal, por ejemplo #00C853", 13, Tema.tenue, false));
         col.addView(entrada);
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Personalizar colores").setView(col)
+        Ui.dialogo(this).setTitle("Personalizar colores").setView(col)
                 .setPositiveButton("Aplicar", (d, w) -> {
                     try {
                         int color = Color.parseColor(entrada.getText().toString().trim());
@@ -4397,8 +4389,8 @@ public class MainActivity extends Activity {
         previa.addView(hs);
         c.addView(Ui.tarjeta(this, previa));
         c.addView(Ui.filaBotones(this,
-                Ui.btn(this, "↻ Restablecer", false, v -> new AlertDialog.Builder(this,
-                        R.style.DialogoFuturista).setTitle("Restablecer acceso rápido")
+                Ui.btn(this, "↻ Restablecer", false, v -> Ui.dialogo(this)
+                        .setTitle("Restablecer acceso rápido")
                         .setMessage("Volverá a Auditoría, Terminal, Chat y Claves. Los cambios se guardan al instante.")
                         .setPositiveButton("Restablecer", (d, w) -> {
                             guardarAccesoRapido(new ArrayList<>(
@@ -4452,7 +4444,7 @@ public class MainActivity extends Activity {
         }
         String[] nombres = new String[disponibles.size()];
         for (int i = 0; i < disponibles.size(); i++) nombres[i] = disponibles.get(i)[1];
-        new AlertDialog.Builder(this, R.style.DialogoFuturista).setTitle("Añadir acceso · elegir de la lista")
+        Ui.dialogo(this).setTitle("Añadir acceso · elegir de la lista")
                 .setItems(nombres, (d, w) -> {
                     List<String> nueva = seleccionAccesoRapido();
                     nueva.add(disponibles.get(w)[0]);

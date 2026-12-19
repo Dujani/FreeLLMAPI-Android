@@ -6,7 +6,6 @@
  */
 package com.dujani.freellmapi;
 
-import android.app.AlertDialog;
 import android.app.ActivityManager;
 import android.app.admin.DevicePolicyManager;
 import android.content.ClipData;
@@ -84,7 +83,6 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -94,7 +92,6 @@ import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -931,7 +928,7 @@ public class Auditoria {
     }
 
     private static void confirmar(Context c, String titulo, String mensaje, final Runnable accion) {
-        new AlertDialog.Builder(c, R.style.DialogoFuturista)
+        Ui.dialogo(c)
                 .setTitle(titulo)
                 .setMessage(mensaje)
                 .setNegativeButton("Cancelar", null)
@@ -4252,12 +4249,9 @@ public class Auditoria {
             if (!"http".equals(url.getProtocol()) && !"https".equals(url.getProtocol())) {
                 return "Solo se admiten URL http/https.";
             }
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(15000);
+            conn = Red.abrir(urlFinal, 10000, 15000, "FreeLLMAPI-Auditoria");
             conn.setInstanceFollowRedirects(seguirRedirecciones);
             conn.setRequestMethod(metodo);
-            conn.setRequestProperty("User-Agent", "FreeLLMAPI-Auditoria");
             conn.setRequestProperty("Accept", "*/*");
             if (cabecerasTexto != null) {
                 for (String linea : cabecerasTexto.split("\n")) {

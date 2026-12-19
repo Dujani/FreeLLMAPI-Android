@@ -13,12 +13,9 @@ import android.os.Looper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.List;
@@ -122,8 +119,8 @@ public final class Api {
      */
     public static boolean motorActivo() {
         try {
-            Resultado r = peticion("GET", "/api/ping", null, null, null, 1500, 1500);
-            return r.status >= 200 && r.status < 300;
+            int codigo = Red.pingMotor(1500);
+            return codigo >= 200 && codigo < 300;
         } catch (Exception e) {
             return false;
         }
@@ -538,11 +535,10 @@ public final class Api {
                                       int timeoutConexionMs, int timeoutLecturaMs)
             throws Exception {
         String path = ruta == null ? "/" : (ruta.startsWith("/") ? ruta : "/" + ruta);
-        HttpURLConnection conn = (HttpURLConnection) new URL(BASE + path).openConnection();
+        HttpURLConnection conn = Red.abrir(BASE + path,
+                timeoutConexionMs, timeoutLecturaMs, null);
         try {
             conn.setRequestMethod(metodo);
-            conn.setConnectTimeout(timeoutConexionMs);
-            conn.setReadTimeout(timeoutLecturaMs);
             conn.setRequestProperty("Accept", "application/json");
             if (bearer != null && !bearer.isEmpty()) {
                 conn.setRequestProperty("Authorization", "Bearer " + bearer);
@@ -562,25 +558,11 @@ public final class Api {
             }
             int status = conn.getResponseCode();
             InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
-            String cuerpo = leer(in);
+            String cuerpo = Red.leerTexto(in);
             return new Resultado(status, cuerpo, extraerCookie(conn));
         } finally {
             conn.disconnect();
         }
-    }
-
-    private static String leer(InputStream in) throws Exception {
-        if (in == null) return "";
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(
-                new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            char[] buf = new char[4096];
-            int n;
-            while ((n = br.read(buf)) != -1) {
-                sb.append(buf, 0, n);
-            }
-        }
-        return sb.toString();
     }
 
     private static String extraerCookie(HttpURLConnection conn) {

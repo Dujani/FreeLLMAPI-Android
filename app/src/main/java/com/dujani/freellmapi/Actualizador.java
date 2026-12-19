@@ -24,14 +24,8 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -307,13 +301,9 @@ public final class Actualizador {
         new Thread(() -> {
             HttpURLConnection con = null;
             try {
-                URL url = new URL("https://api.github.com/repos/" + repo
-                        + "/releases?per_page=20");
-                con = (HttpURLConnection) url.openConnection();
-                con.setConnectTimeout(12000);
-                con.setReadTimeout(20000);
+                con = Red.abrir("https://api.github.com/repos/" + repo
+                        + "/releases?per_page=20", 12000, 20000, "FreeLLMAPI-Android");
                 con.setRequestProperty("Accept", "application/vnd.github+json");
-                con.setRequestProperty("User-Agent", "FreeLLMAPI-Android");
                 int codigo = con.getResponseCode();
                 if (codigo == 403 || codigo == 429) {
                     guardarEstado("GitHub limitó las comprobaciones (HTTP " + codigo
@@ -328,13 +318,8 @@ public final class Actualizador {
                     return;
                 }
                 if (codigo != 200) throw new IllegalStateException("HTTP " + codigo);
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(
-                        con.getInputStream(), StandardCharsets.UTF_8))) {
-                    String linea;
-                    while ((linea = br.readLine()) != null) sb.append(linea);
-                }
-                Candidata c = seleccionar(new JSONArray(sb.toString()), actual);
+                Candidata c = seleccionar(new JSONArray(
+                        Red.leerLineas(con.getInputStream())), actual);
                 if (c == null) {
                     guardarEstado("Sin actualización: ya tienes la versión más reciente ("
                             + actual + ") según " + repo, cb);
@@ -367,7 +352,7 @@ public final class Actualizador {
                 + (c.assetBytes > 0 ? " · " + formatearBytes(c.assetBytes) : "")
                 + (notas.isEmpty() ? "" : "\n\nNotas de la versión:\n" + notas)
                 + "\n\nNo se descargará nada hasta que pulses Actualizar.";
-        new AlertDialog.Builder(a, R.style.DialogoFuturista)
+        Ui.dialogo(a)
                 .setTitle("Actualización disponible")
                 .setMessage(mensaje)
                 .setPositiveButton("Actualizar", (d, w) -> descargar(a, c))
@@ -395,47 +380,34 @@ public final class Actualizador {
         col.addView(barra, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 18)));
         col.addView(detalle);
-        AlertDialog dialogo = new AlertDialog.Builder(a, R.style.DialogoFuturista)
+        AlertDialog dialogo = Ui.dialogo(a)
                 .setView(col).setCancelable(false).create();
         dialogo.show();
         new Thread(() -> {
-            HttpURLConnection con = null;
             try {
                 File destino = archivoDescargado(a);
                 File dir = destino.getParentFile();
                 if (dir != null && !dir.exists()) dir.mkdirs();
                 File parcial = new File(dir, "actualizacion.apk.parcial");
-                con = (HttpURLConnection) new URL(c.assetUrl).openConnection();
-                con.setConnectTimeout(15000);
-                con.setReadTimeout(30000);
-                con.setInstanceFollowRedirects(true);
-                con.setRequestProperty("User-Agent", "FreeLLMAPI-Android");
-                int codigo = con.getResponseCode();
-                if (codigo != 200) throw new IllegalStateException("HTTP " + codigo);
-                long total = con.getContentLengthLong();
-                if (total <= 0) total = c.assetBytes;
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
-                long descargado = 0;
-                byte[] buf = new byte[65536];
-                try (InputStream in = con.getInputStream();
-                     FileOutputStream out = new FileOutputStream(parcial)) {
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        md.update(buf, 0, n);
-                        descargado += n;
-                        final long d = descargado, t = total;
-                        // 100 solo tras verificar: durante la descarga, máx. 99.
-                        final int pct = t > 0
-                                ? (int) Math.min(99, d * 100 / t) : 0;
-                        MAIN.post(() -> {
-                            barra.setProgress(pct);
-                            detalle.setText(pct + " % · " + formatearBytes(d) + " / "
-                                    + (t > 0 ? formatearBytes(t) : "—")
-                                    + " · Descargando…");
-                        });
-                    }
-                }
+                Red.Opciones op = new Red.Opciones();
+                op.timeoutConexionMs = 15000;
+                op.timeoutLecturaMs = 30000;
+                op.totalAlternativo = c.assetBytes;
+                op.digest = md;
+                op.progreso = (d, t) -> {
+                    // 100 solo tras verificar: durante la descarga, máx. 99.
+                    final int pct = t > 0 ? (int) Math.min(99, d * 100 / t) : 0;
+                    MAIN.post(() -> {
+                        barra.setProgress(pct);
+                        detalle.setText(pct + " % · " + formatearBytes(d) + " / "
+                                + (t > 0 ? formatearBytes(t) : "—")
+                                + " · Descargando…");
+                    });
+                };
+                Red.Resultado res = Red.descargarAArchivo(c.assetUrl, parcial, op);
+                long descargado = res.hechos;
+                long total = res.total;
                 final long descargadoVerif = descargado, totalVerif = total;
                 MAIN.post(() -> detalle.setText("99 % · "
                         + formatearBytes(descargadoVerif) + " / "
@@ -462,14 +434,13 @@ public final class Actualizador {
             } catch (Exception e) {
                 MAIN.post(() -> {
                     dialogo.dismiss();
-                    new AlertDialog.Builder(a, R.style.DialogoFuturista)
+                    Ui.dialogo(a)
                             .setTitle("No se pudo descargar la actualización")
                             .setMessage(String.valueOf(e.getMessage())
                                     + "\n\nNo se instaló nada.")
                             .setPositiveButton("Aceptar", null).show();
                 });
             } finally {
-                if (con != null) con.disconnect();
                 DESCARGANDO.set(false);
             }
         }, "descargar-actualizacion").start();
@@ -478,7 +449,7 @@ public final class Actualizador {
     private static void pedirInstalar(Activity a) {
         if (!puedeInstalar(a)) {
             Prefs.putBool(PREF_INSTALAR_PENDIENTE, true);
-            new AlertDialog.Builder(a, R.style.DialogoFuturista)
+            Ui.dialogo(a)
                     .setTitle("Permiso para instalar")
                     .setMessage("Android necesita que permitas a FreeLLMAPI instalar "
                             + "aplicaciones. Al volver, se abrirá el instalador y tú "

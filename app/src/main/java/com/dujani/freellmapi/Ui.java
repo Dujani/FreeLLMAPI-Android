@@ -6,6 +6,7 @@
  */
 package com.dujani.freellmapi;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.InputType;
@@ -138,6 +139,19 @@ public class Ui {
         View v = new View(c);
         v.setLayoutParams(lp(1, dp(c, altoDp)));
         return v;
+    }
+
+    /**
+     * Constructor de diálogo compartido (v1.4.1): antes cada pantalla creaba
+     * su AlertDialog.Builder inline con el mismo estilo futurista.
+     */
+    public static AlertDialog.Builder dialogo(Context c) {
+        return new AlertDialog.Builder(c, R.style.DialogoFuturista);
+    }
+
+    /** Igual, conservando el estilo por defecto de Android donde ya se usaba. */
+    public static AlertDialog.Builder dialogo(Context c, boolean futurista) {
+        return futurista ? dialogo(c) : new AlertDialog.Builder(c);
     }
 
     public static void toast(Context c, String m) {

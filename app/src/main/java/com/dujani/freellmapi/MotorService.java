@@ -26,8 +26,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.SecureRandom;
@@ -196,11 +194,7 @@ public class MotorService extends Service {
 
     private boolean puertoYaResponde() {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:3001/api/ping").openConnection();
-            c.setConnectTimeout(1200); c.setReadTimeout(1200);
-            int code = c.getResponseCode();
-            c.disconnect();
-            return code == 200;
+            return Red.pingMotor(1200) == 200;
         } catch (Exception e) {
             return false;
         }
@@ -321,10 +315,7 @@ public class MotorService extends Service {
         long inicio = System.currentTimeMillis();
         while (!detener && miGeneracion == generacion && p.isAlive()) {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:3001/api/ping").openConnection();
-                c.setConnectTimeout(1500); c.setReadTimeout(1500);
-                int code = c.getResponseCode();
-                c.disconnect();
+                int code = Red.pingMotor(1500);
                 if (code == 200 && p.isAlive() && miGeneracion == generacion && !detener) {
                     if (!activoAlgunaVez) registrar("/api/ping respondió HTTP 200: servidor ACTIVO");
                     activoAlgunaVez = true;

@@ -26,12 +26,8 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
@@ -217,30 +213,17 @@ public final class TermuxEstilo {
     }
 
     private static byte[] descargar(String url, ProgresoDescarga progreso) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(20000);
-        con.setReadTimeout(60000);
-        con.setRequestProperty("User-Agent", "FreeLLMAPI-Android");
-        int codigo = con.getResponseCode();
-        if (codigo != 200) throw new IllegalStateException("HTTP " + codigo + " al descargar");
-        long total = con.getContentLengthLong();
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        try (InputStream in = con.getInputStream()) {
-            byte[] buf = new byte[16384];
-            int n;
-            long hechos = 0;
-            while ((n = in.read(buf)) != -1) {
-                bos.write(buf, 0, n);
-                hechos += n;
-                if (progreso != null) {
-                    int pct = total > 0 ? (int) Math.min(99, hechos * 100 / total) : 0;
-                    progreso.avance(pct, hechos, total, "Descargando");
-                }
-            }
-        } finally {
-            con.disconnect();
+        Red.Opciones op = new Red.Opciones();
+        op.timeoutConexionMs = 20000;
+        op.timeoutLecturaMs = 60000;
+        op.sufijoErrorHttp = " al descargar";
+        if (progreso != null) {
+            op.progreso = (hechos, total) -> {
+                int pct = total > 0 ? (int) Math.min(99, hechos * 100 / total) : 0;
+                progreso.avance(pct, hechos, total, "Descargando");
+            };
         }
-        return bos.toByteArray();
+        return Red.descargarBytes(url, op);
     }
 
     private static String codificar(String nombre) {
@@ -374,7 +357,7 @@ public final class TermuxEstilo {
         int pad = Ui.dp(ctx, 14);
         marco.setPadding(pad, pad, pad, pad);
         marco.addView(contenido);
-        AlertDialog d = new AlertDialog.Builder(ctx, R.style.DialogoFuturista).setView(marco).create();
+        AlertDialog d = Ui.dialogo(ctx).setView(marco).create();
         Window w = d.getWindow();
         if (w != null) w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         return d;

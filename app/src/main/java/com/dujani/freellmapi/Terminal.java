@@ -25,11 +25,8 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -708,7 +705,7 @@ public final class Terminal {
         } else if (descargada) {
             explicarEjecucionDistro(e, d, archivo);
         } else {
-            new AlertDialog.Builder(e.ctx, R.style.DialogoFuturista)
+            Ui.dialogo(e.ctx)
                     .setTitle("INICIAR INSTALACIÓN — " + d.nombre)
                     .setMessage("PRÓXIMAMENTE\n\nNo hay una fuente rootfs ARM64 oficial y "
                             + "estable verificada para " + d.nombre + " en esta versión, y "
@@ -2839,7 +2836,7 @@ public final class Terminal {
                         + "ejecución.\n\nEl rootfs de " + d.nombre + " está descargado y "
                         + "registrado en:\n" + archivo.getAbsolutePath()
                         + "\n\nCuando se integre el lanzador de rootfs, podrá lanzarse desde aquí.";
-        new AlertDialog.Builder(e.ctx, R.style.DialogoFuturista)
+        Ui.dialogo(e.ctx)
                 .setTitle("Ejecutar " + d.nombre)
                 .setMessage(msg)
                 .setPositiveButton("Entendido", null)
@@ -2878,47 +2875,37 @@ public final class Terminal {
             long total = -1;
             long leidos = 0;
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(d.url).openConnection();
-                e.conexionDescarga = conn;
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "FreeLLMAPI-Android");
-                int codigo = conn.getResponseCode();
-                if (codigo != 200) throw new Exception("HTTP " + codigo + " al descargar " + d.nombre);
-                total = conn.getContentLengthLong();
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream out = new FileOutputStream(parcial)) {
-                    byte[] buf = new byte[16384];
-                    int n;
-                    long ultimoAviso = 0;
-                    while ((n = in.read(buf)) != -1) {
-                        if (e.cancelarDescarga) throw new Exception("descarga cancelada por el usuario");
-                        out.write(buf, 0, n);
-                        leidos += n;
-                        long ahora = System.currentTimeMillis();
-                        if (ahora - ultimoAviso >= 150 || leidos == total) {
-                            ultimoAviso = ahora;
-                            long l = leidos, t = total;
-                            int pct = t > 0 ? (int) Math.min(100, l * 100 / t) : 0;
-                            double segundos = Math.max(0.1, (ahora - inicioDescarga) / 1000.0);
-                            long velocidad = (long) (l / segundos);
-                            String tiempo = (t > 0 && velocidad > 0)
-                                    ? formatoTiempo((t - l) / velocidad) : "--:--";
-                            MAIN.post(() -> {
-                                if (barra != null) barra.setProgress(pct);
-                                if (progreso != null) {
-                                    progreso.setText(pct + " % · " + formatoBytes(l)
-                                            + (t > 0 ? " de " + formatoBytes(t)
-                                                    : " (tamaño total desconocido)"));
-                                }
-                                actualizarProgreso(e, pct,
-                                        formatoBytes(l) + " / "
-                                                + (t > 0 ? formatoBytes(t) : "?"),
-                                        formatoVelocidad(velocidad), tiempo);
-                            });
+                Red.Opciones op = new Red.Opciones();
+                op.timeoutConexionMs = 15000;
+                op.timeoutLecturaMs = 30000;
+                op.sufijoErrorHttp = " al descargar " + d.nombre;
+                op.cancelacion = () -> e.cancelarDescarga;
+                op.mensajeCancelacion = "descarga cancelada por el usuario";
+                op.intervaloAvisoMs = 150;
+                op.alAbrir = conn -> e.conexionDescarga = conn;
+                op.progreso = (l, t) -> {
+                    int pct = t > 0 ? (int) Math.min(100, l * 100 / t) : 0;
+                    double segundos = Math.max(0.1,
+                            (System.currentTimeMillis() - inicioDescarga) / 1000.0);
+                    long velocidad = (long) (l / segundos);
+                    String tiempo = (t > 0 && velocidad > 0)
+                            ? formatoTiempo((t - l) / velocidad) : "--:--";
+                    MAIN.post(() -> {
+                        if (barra != null) barra.setProgress(pct);
+                        if (progreso != null) {
+                            progreso.setText(pct + " % · " + formatoBytes(l)
+                                    + (t > 0 ? " de " + formatoBytes(t)
+                                            : " (tamaño total desconocido)"));
                         }
-                    }
-                }
+                        actualizarProgreso(e, pct,
+                                formatoBytes(l) + " / "
+                                        + (t > 0 ? formatoBytes(t) : "?"),
+                                formatoVelocidad(velocidad), tiempo);
+                    });
+                };
+                Red.Resultado res = Red.descargarAArchivo(d.url, parcial, op);
+                leidos = res.hechos;
+                total = res.total;
                 if (e.cancelarDescarga) throw new Exception("descarga cancelada por el usuario");
                 if (total > 0 && leidos != total) {
                     throw new Exception("descarga incompleta: " + leidos + " de " + total + " bytes");

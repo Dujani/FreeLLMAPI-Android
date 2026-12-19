@@ -1,0 +1,203 @@
+/*
+ * FreeLLMAPI Android
+ * Copyright (c) 2026 Dujani. Todos los derechos reservados.
+ * Ver LICENSE: sin uso, copia, modificación ni distribución sin permiso
+ * previo y por escrito. Los componentes de terceros conservan sus licencias.
+ */
+package com.dujani.freellmapi;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.function.Consumer;
+
+/**
+ * Utilidades de red compartidas (v1.4.1, fusión de repetidos de riesgo).
+ *
+ * Antes había cinco descargas con progreso, tres clientes HTTP de texto y
+ * tres ping al motor copiados en distintas clases; ahora todos pasan por
+ * aquí. Cada llamante conserva sus timeouts, su User-Agent, sus mensajes
+ * de error y su forma de pintar el progreso 0-100: esta clase solo mueve
+ * bytes y avisa de los hechos/total reales, nunca inventa el 100 (el 100
+ * lo pone cada llamante tras verificar su archivo).
+ */
+public final class Red {
+
+    private Red() {
+    }
+
+    /** Aviso de progreso real: bytes escritos y total declarado (o alternativo). */
+    public interface Progreso {
+        void avance(long hechos, long total);
+    }
+
+    /** Cancelación cooperativa pedida por el usuario. */
+    public interface Cancelacion {
+        boolean cancelada();
+    }
+
+    /** Opciones de una descarga; los valores por defecto no cambian nada visible. */
+    public static final class Opciones {
+        public int timeoutConexionMs = 15000;
+        public int timeoutLecturaMs = 30000;
+        /** Null = no enviar User-Agent propio (como hacía la descarga de IA local). */
+        public String userAgent = "FreeLLMAPI-Android";
+        /** True = exigir HTTP 200; false = dejar que getInputStream() lance. */
+        public boolean exigir200 = true;
+        /** Sufijo del mensaje si no es 200: «HTTP 404» + sufijo. */
+        public String sufijoErrorHttp = "";
+        /** Total a usar si el servidor no declara Content-Length (<=0: ninguno). */
+        public long totalAlternativo = 0;
+        /** Si no es null, se actualiza con cada bloque escrito (verificación SHA). */
+        public MessageDigest digest;
+        public Cancelacion cancelacion;
+        public String mensajeCancelacion = "descarga cancelada";
+        public Progreso progreso;
+        /** 0 = avisar en cada bloque; >0 = como mucho un aviso cada N ms. */
+        public long intervaloAvisoMs = 0;
+        /** Recibe la conexión al abrirla (p. ej. para poder desconectarla al cancelar). */
+        public Consumer<HttpURLConnection> alAbrir;
+    }
+
+    /** Resultado de una descarga: bytes escritos, total usado y código HTTP. */
+    public static final class Resultado {
+        public final long hechos;
+        public final long total;
+        public final int codigo;
+
+        Resultado(long hechos, long total, int codigo) {
+            this.hechos = hechos;
+            this.total = total;
+            this.codigo = codigo;
+        }
+    }
+
+    /**
+     * Abre una conexión HTTP con timeouts y User-Agent. El llamante pone el
+     * método, las cabeceras extra y es dueño de desconectarla.
+     */
+    public static HttpURLConnection abrir(String url, int timeoutConexionMs,
+                                          int timeoutLecturaMs, String userAgent)
+            throws IOException {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(timeoutConexionMs);
+        con.setReadTimeout(timeoutLecturaMs);
+        if (userAgent != null) con.setRequestProperty("User-Agent", userAgent);
+        return con;
+    }
+
+    /**
+     * GET /api/ping al motor local. SÍNCRONO: solo desde un hilo de fondo.
+     * Devuelve el código HTTP; lanza si no hay respuesta.
+     */
+    public static int pingMotor(int timeoutMs) throws IOException {
+        HttpURLConnection con = abrir("http://127.0.0.1:3001/api/ping",
+                timeoutMs, timeoutMs, null);
+        try {
+            return con.getResponseCode();
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    /** Lee un flujo de texto UTF-8 completo conservando su contenido tal cual. */
+    public static String leerTexto(InputStream in) throws IOException {
+        if (in == null) return "";
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            char[] buf = new char[4096];
+            int n;
+            while ((n = br.read(buf)) != -1) {
+                sb.append(buf, 0, n);
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Lee un flujo de texto UTF-8 línea a línea y lo concatena sin saltos (JSON). */
+    public static String leerLineas(InputStream in) throws IOException {
+        if (in == null) return "";
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String linea;
+            while ((linea = br.readLine()) != null) sb.append(linea);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Descarga {@code url} escribiendo en {@code destino} (no lo cierra: es
+     * del llamante, salvo en {@link #descargarAArchivo}). Avisa del progreso
+     * real tras cada bloque escrito y respeta la cancelación cooperativa
+     * antes de escribir el bloque siguiente.
+     */
+    public static Resultado descargar(String url, OutputStream destino, Opciones op)
+            throws Exception {
+        HttpURLConnection con = abrir(url, op.timeoutConexionMs,
+                op.timeoutLecturaMs, op.userAgent);
+        try {
+            if (op.alAbrir != null) op.alAbrir.accept(con);
+            int codigo = -1;
+            if (op.exigir200) {
+                codigo = con.getResponseCode();
+                if (codigo != 200) {
+                    throw new IllegalStateException("HTTP " + codigo + op.sufijoErrorHttp);
+                }
+            }
+            long total = con.getContentLengthLong();
+            if (total <= 0 && op.totalAlternativo > 0) total = op.totalAlternativo;
+            long hechos = 0;
+            long ultimoAviso = 0;
+            try (InputStream in = con.getInputStream()) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (op.cancelacion != null && op.cancelacion.cancelada()) {
+                        throw new Exception(op.mensajeCancelacion);
+                    }
+                    destino.write(buf, 0, n);
+                    if (op.digest != null) op.digest.update(buf, 0, n);
+                    hechos += n;
+                    if (op.progreso != null) {
+                        long ahora = System.currentTimeMillis();
+                        if (op.intervaloAvisoMs <= 0
+                                || ahora - ultimoAviso >= op.intervaloAvisoMs
+                                || hechos == total) {
+                            ultimoAviso = ahora;
+                            op.progreso.avance(hechos, total);
+                        }
+                    }
+                }
+            }
+            return new Resultado(hechos, total, codigo);
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    /** Descarga a un archivo (lo crea/trunca y lo cierra al terminar o fallar). */
+    public static Resultado descargarAArchivo(String url, File destino, Opciones op)
+            throws Exception {
+        try (FileOutputStream out = new FileOutputStream(destino)) {
+            return descargar(url, out, op);
+        }
+    }
+
+    /** Descarga a memoria y devuelve los bytes tal cual. */
+    public static byte[] descargarBytes(String url, Opciones op) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        descargar(url, bos, op);
+        return bos.toByteArray();
+    }
+}
