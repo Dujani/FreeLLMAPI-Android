@@ -101,6 +101,8 @@ public final class TermuxInterno {
     public static final String GUEST_HOME = "/data/data/com.termux/files/home";
 
     public static final String E_PROOT_NATIVO = "proot-nativo";
+    public static final String E_PROOT_NATIVO_MIN = "proot-nativo-min";
+    public static final String E_PROOT_NATIVO_NOSECCOMP = "proot-nativo-noseccomp";
     public static final String E_PROOT_PREFIJO_LINKER = "proot-prefijo-linker";
     public static final String E_PROOT_PREFIJO = "proot-prefijo";
     public static final String E_BASH_LINKER = "bash-linker";
@@ -196,7 +198,7 @@ public final class TermuxInterno {
         String bash = prefijo + "/bin/bash";
         if (proot) {
             File binario;
-            if (E_PROOT_NATIVO.equals(estrategia)) {
+            if (estrategia.startsWith(E_PROOT_NATIVO)) {
                 binario = prootNativo(ctx);
                 a.add(binario.getAbsolutePath());
             } else if (E_PROOT_PREFIJO_LINKER.equals(estrategia)) {
@@ -209,9 +211,12 @@ public final class TermuxInterno {
             a.add("-b"); a.add(prefix(ctx).getAbsolutePath() + ":" + GUEST_PREFIX);
             a.add("-b"); a.add(home(ctx).getAbsolutePath() + ":" + GUEST_HOME);
             a.add("-b"); a.add("/system:/system");
-            a.add("-b"); a.add("/dev:/dev");
-            a.add("-b"); a.add("/proc:/proc");
-            a.add("-b"); a.add("/sdcard:/sdcard");
+            if (!E_PROOT_NATIVO_MIN.equals(estrategia)) {
+                a.add("-b"); a.add("/dev:/dev");
+                a.add("-b"); a.add("/proc:/proc");
+            }
+            // Sin bind /sdcard: sin permiso de almacenamiento proot abortaba
+            // la sonda en Android 16 y caia a bash-linker (apt Permission denied).
             a.add("-w"); a.add(cwdGuest == null ? GUEST_HOME : cwdGuest);
             // env -i dentro del invitado: el entorno del anfitrión (proot)
             // necesita TMPDIR/LD_LIBRARY_PATH reales y el invitado los suyos.
@@ -255,10 +260,15 @@ public final class TermuxInterno {
         env.put("TERM", "xterm-256color");
         env.put("LANG", "C.UTF-8");
         if (estrategia.startsWith("proot")) {
-            File loader = E_PROOT_NATIVO.equals(estrategia)
+            File loader = estrategia.startsWith(E_PROOT_NATIVO)
                     ? loaderNativo(ctx)
                     : new File(prefix(ctx), "libexec/proot/loader");
             if (loader != null) env.put("PROOT_LOADER", loader.getAbsolutePath());
+            env.put("PROOT_TMP_DIR", new File(prefix(ctx), "tmp").getAbsolutePath());
+            if (E_PROOT_NATIVO_NOSECCOMP.equals(estrategia)
+                    || E_PROOT_NATIVO_MIN.equals(estrategia)) {
+                env.put("PROOT_NO_SECCOMP", "1");
+            }
             String nativo = ctx.getApplicationInfo().nativeLibraryDir;
             env.put("LD_LIBRARY_PATH",
                     (nativo == null ? "" : nativo + ":")
@@ -313,14 +323,18 @@ public final class TermuxInterno {
         // se acepta a ciegas si hay proot nativo: apt/pkg morirían por el
         // shebang /data/data/com.termux/... (error visto en el RedMagic).
         if (guardada != null && !guardada.isEmpty()
-                && BOOTSTRAP_VERSION.equals(versionGuardada)
+                && (BOOTSTRAP_VERSION + "-v132").equals(versionGuardada)
                 && !E_NINGUNA.equals(guardada)
                 && (esProot(guardada) || !hayProotNativo(ctx))) {
             estrategiaCache = guardada;
             return guardada;
         }
         List<String> candidatas = new ArrayList<>();
-        if (hayProotNativo(ctx)) candidatas.add(E_PROOT_NATIVO);
+        if (hayProotNativo(ctx)) {
+            candidatas.add(E_PROOT_NATIVO);
+            candidatas.add(E_PROOT_NATIVO_MIN);
+            candidatas.add(E_PROOT_NATIVO_NOSECCOMP);
+        }
         if (new File(prefix(ctx), "bin/proot").isFile()) {
             candidatas.add(E_PROOT_PREFIJO_LINKER);
             candidatas.add(E_PROOT_PREFIJO);
@@ -347,7 +361,7 @@ public final class TermuxInterno {
                     if (esProot(estrategia) && !aptOk) continue;
                     estrategiaCache = estrategia;
                     Prefs.put("termux_estrategia", estrategia);
-                    Prefs.put("termux_estrategia_version", BOOTSTRAP_VERSION);
+                    Prefs.put("termux_estrategia_version", BOOTSTRAP_VERSION + "-v132");
                     Prefs.put("termux_sonda_log", sonda.toString());
                     return estrategia;
                 }
@@ -1198,9 +1212,27 @@ public final class TermuxInterno {
             Ui.toast(ctx, "Instala primero el Termux interno");
             return;
         }
-        if (!paquete.isEmpty() && !paquete.matches("[a-z0-9][a-z0-9.+-]*")) {
-            Ui.toast(ctx, "Nombre de paquete no válido");
-            return;
+        // Si escribe el comando completo («apt update», «pkg install git»)
+        // se interpreta como comando, no como nombre de paquete invalido.
+        String textoCmd = paquete.replaceAll("\\s+", " ");
+        if (textoCmd.equals("apt update") || textoCmd.equals("pkg update")
+                || textoCmd.equals("apt-get update")) {
+            accion = "update"; paquete = "";
+        } else if (textoCmd.equals("apt upgrade") || textoCmd.equals("pkg upgrade")
+                || textoCmd.equals("apt-get upgrade")) {
+            accion = "upgrade"; paquete = "";
+        } else if (textoCmd.matches("(apt|apt-get|pkg) (install|remove|search) .+")) {
+            String[] partes = textoCmd.split(" ", 3);
+            accion = partes[1]; paquete = partes[2].trim();
+        }
+        if (!paquete.isEmpty()) {
+            for (String uno : paquete.split(" ")) {
+                if (!uno.matches("[a-z0-9][a-z0-9.+-]*")) {
+                    Ui.toast(ctx, "Nombre de paquete no válido: " + uno
+                            + ". Para actualizar usa el botón «apt update».");
+                    return;
+                }
+            }
         }
         String comando;
         switch (accion) {

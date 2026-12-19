@@ -1089,7 +1089,7 @@ public class Auditoria {
         }));
         root.addView(telefono);
 
-        // Aplicaciones instaladas + Ecosistema Android (2 columnas)
+        // Aplicaciones instaladas + Ecosistema Android (3 columnas)
         final TextView cuentaApps = Ui.tv(c, "… apps", 20, Tema.texto, true);
         final TextView detalleApps = Ui.tv(c, "Contando con PackageManager…", 11, Tema.tenue, false);
         LinearLayout colApps = Ui.col(c);
@@ -2862,7 +2862,7 @@ public class Auditoria {
                 "Root real y bloqueo del bootloader no son comprobables sin ejecutar su, sin shell privilegiado o sin modo fastboot. " +
                 "Esta pantalla no ejecuta root, no desbloquea y no flashea. Cualquier compatibilidad debe confirmarse para el modelo y compilación exactos en la fuente oficial del proyecto.");
 
-        // Buscador + filtros + módulos del ecosistema (2 columnas)
+        // Buscador + filtros + módulos del ecosistema (3 columnas)
         final EditText buscador = Ui.input(c, "🔍  Buscar herramientas, ROMs, guías…", false);
         buscador.setSingleLine(true);
         root.addView(buscador);
@@ -2935,7 +2935,7 @@ public class Auditoria {
                     zonaModulos.addView(tarjetaTexto(c, "Sin resultados",
                             "Ningún módulo coincide con la búsqueda o el filtro."));
                 } else {
-                    zonaModulos.addView(modulos(c, 2,
+                    zonaModulos.addView(modulos(c, 3,
                             visibles.toArray(new String[0][]),
                             listeners.toArray(new View.OnClickListener[0])));
                 }
@@ -3128,7 +3128,7 @@ public class Auditoria {
                 a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
             }
         };
-        root.addView(modulos(c, 2, new String[][]{
+        root.addView(modulos(c, 3, new String[][]{
                 {"⬢", "IPA / App", "Estructura, firma y ofuscación", "al analizar", ""},
                 {"⬢", "Mach-O", "Binario, CPU, símbolos", "magia detectada", ""},
                 {"</>", "dylib", "Librerías inyectadas", "al analizar", ""},
@@ -4602,7 +4602,7 @@ public class Auditoria {
                     {String.valueOf(hallazgosModo.size()), "Hallazgos Linux"},
                     {"—", "Puertos: sin sistema conectado"}}));
             root.addView(Omega.seccion(c, "Módulos Linux", "Archivo local", null));
-            root.addView(modulos(c, 2, new String[][]{
+            root.addView(modulos(c, 3, new String[][]{
                     {"⬢", "Identificación ELF", "Clase, máquina, tipo e intérprete", "al analizar", ""},
                     {"👆", "Hash SHA-256", "Evidencia del archivo", "al analizar", ""},
                     {"⚙", "Servicios", "ssh, nginx, docker, fail2ban, cron", "sin sistema", "prox"},
@@ -4623,7 +4623,7 @@ public class Auditoria {
                     {"—", "CVE: no comprobable"},
                     {"—", "Sandbox: no ejecutado"}}));
             root.addView(Omega.seccion(c, "Análisis estático", "Ver todo ›", elegirListener));
-            root.addView(modulos(c, 2, new String[][]{
+            root.addView(modulos(c, 3, new String[][]{
                     {"🛡", "Firma digital", "Tabla de firma PE si consta", "al analizar", ""},
                     {"👆", "SHA-256", "Hash real, copiable en el informe", "al analizar", ""},
                     {"☰", "Importaciones", "DLL referenciadas (cadenas)", "al analizar", ""},
@@ -4640,7 +4640,7 @@ public class Auditoria {
                     {String.valueOf(n[1]), "Altas guardadas"},
                     {String.valueOf(n[2]), "Medias guardadas"},
                     {String.valueOf(n[3]), "Bajas guardadas"}}));
-            root.addView(modulos(c, 2, new String[][]{
+            root.addView(modulos(c, 3, new String[][]{
                     {"🛡", "Vulnerabilidades", "Inyección y control de acceso (patrones)", "al analizar", ""},
                     {"🔑", "Secretos enmascarados", "Claves API expuestas, nunca el valor", "al analizar", ""},
                     {"⬢", "Dependencias CVE", "Dependencias detectadas en manifiestos", "CVE no comprobable", "prox"},
@@ -4677,7 +4677,7 @@ public class Auditoria {
                     new View.OnClickListener() {
                         public void onClick(View v) { abrirSeccion(a, "Red"); }
                     }));
-            root.addView(modulos(c, 2, new String[][]{
+            root.addView(modulos(c, 3, new String[][]{
                     {"📷", "Cámara IP", "Marca/modelo/firmware solo con evidencia", "no identificada", "prox"},
                     {"🌡", "Sensor", "Marca/modelo/firmware solo con evidencia", "no identificado", "prox"},
                     {"👆", "Identificación del dispositivo", "Del archivo de configuración/firmware elegido", "al analizar", ""},
@@ -5373,7 +5373,7 @@ public class Auditoria {
                 accionProximamente(c, "Shell ADB", "Falta cliente ADB; la terminal local sí está en Auditoría → Terminal.")}));
         cabeceraCol.addView(tarjetaTextoProximamente(c, "Shell sin root",
                 "Comandos ADB autorizados sin necesidad de root: aún no conectado. Entorno aislado y seguro cuando exista cliente ADB."));
-        cabeceraCol.addView(modulos(c, 2, new String[][]{
+        cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "IA", "Asistente inteligente FreeLLMAPI", MotorService.estado, ""},
                 {">_", "Terminal", "Consola local (no ADB remoto)", "$ local", ""},
                 {"📖", "IA Manual", "Guía asistida paso a paso", "en el chat", ""},
@@ -5456,7 +5456,7 @@ public class Auditoria {
                         {"SISTEMA", "no comprobable"},
                         {"PARCHE DE SEGURIDAD", "no comprobable"}}));
         cabeceraCol.addView(Omega.seccion(c, "HERRAMIENTAS DE IA", null, null));
-        cabeceraCol.addView(modulos(c, 2, new String[][]{
+        cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "IA Terminal", "Asistente inteligente en terminal", "", ""},
                 {"📖", "IA Manual", "Guía guiada con IA", "", ""},
                 {"📄", "Manual", "Documentación FreeLLMAPI", "", ""},
@@ -5562,7 +5562,7 @@ public class Auditoria {
                                 : "clases de interfaz en la vista inferior"}}));
         cabeceraCol.addView(Omega.seccion(c, "AUDITORÍA POR CATEGORÍAS",
                 dispositivos.size() + " dispositivo(s)", null));
-        cabeceraCol.addView(modulos(c, 2, new String[][]{
+        cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"⬢", "Memoria", "Mass Storage · LUN", hayMemoria ? "✓ Detectado" : "— No detectada", ""},
                 {"📷", "Cámara", "UVC · Vídeo", hayCamara ? "✓ Detectada" : "— No detectada", ""},
                 {"🖱", "HID", "Teclado · Ratón", hayHid ? "⚠ Revisar" : "— No detectado", ""},

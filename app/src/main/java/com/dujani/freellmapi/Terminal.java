@@ -210,6 +210,9 @@ public final class Terminal {
         e.zonaConsola = Ui.col(e.ctx);
         e.zonaConsola.addView(seccionTerminalCompartida(e));
         raiz.addView(e.zonaConsola);
+        // ADB unificado DENTRO de la unica Terminal Termux (no hay segunda
+        // terminal ADB): sus funciones viven aqui y salen por esta consola.
+        raiz.addView(seccionAdbUnificada(e));
 
         // ---------- 33 / 34 / 35: asistencia según modo ----------
         e.panelModo = Ui.col(e.ctx);
@@ -252,7 +255,7 @@ public final class Terminal {
         textos.addView(Ui.tv(e.ctx, "TERMINAL", 26, Tema.texto, true));
         LinearLayout filaMarca = Ui.row(e.ctx);
         filaMarca.addView(Omega.textoDegradado(e.ctx, "FreeLLMAPI", 21));
-        TextView chip = Omega.chipEstado(e.ctx, "v1.3.1 Alfa", true);
+        TextView chip = Omega.chipEstado(e.ctx, "v1.3.2 Alfa", true);
         LinearLayout.LayoutParams lpChip = Ui.lp(-2, -2);
         lpChip.setMargins(Ui.dp(e.ctx, 8), 0, 0, 0);
         chip.setLayoutParams(lpChip);
@@ -1124,7 +1127,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.1 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.2 Alfa · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1408,6 +1411,90 @@ public final class Terminal {
     }
 
 
+
+    /** ADB dentro de la unica Terminal Termux: cuadricula 3 columnas. */
+    private static View seccionAdbUnificada(Estado e) {
+        LinearLayout col = Ui.col(e.ctx);
+        col.addView(Omega.seccion(e.ctx, "ADB EN ESTA TERMINAL",
+                "Unificada: sin segunda terminal", null));
+        LinearLayout tarjeta = tarjetaCol(e);
+        tarjeta.addView(Ui.tv(e.ctx,
+                "Una sola Terminal (Termux) con todas las funciones: comandos, "
+                        + "IA + Terminal, IA + Manual, Manual + Terminal, sesiones, "
+                        + "teclas extra, paquetes apt/pkg y ADB. La salida de ADB "
+                        + "aparece en la consola de arriba.", 12, Tema.tenue, false));
+        String[][] ops = {
+                {"Dispositivos USB", "usb"}, {"Depuración USB", "usbvista"},
+                {"Depuración inalámbrica", "inalambrica"},
+                {"Shell ADB", "prox"}, {"ADB Sideload", "prox"},
+                {"Logs ADB", "logs"}};
+        for (int base = 0; base < ops.length; base += 3) {
+            LinearLayout fila = Ui.row(e.ctx);
+            fila.setGravity(android.view.Gravity.TOP);
+            for (int i = base; i < Math.min(base + 3, ops.length); i++) {
+                final String[] op = ops[i];
+                LinearLayout celda = Ui.col(e.ctx);
+                celda.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                Button b = Ui.btn(e.ctx, op[0], false, v -> accionAdb(e, op));
+                b.setTextSize(11.5f);
+                b.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+                celda.addView(b);
+                if ("prox".equals(op[1])) celda.addView(Omega.proximamente(e.ctx));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
+                celda.setLayoutParams(lp);
+                fila.addView(celda);
+            }
+            tarjeta.addView(fila);
+        }
+        col.addView(tarjeta);
+        return col;
+    }
+
+    private static void accionAdb(Estado e, String[] op) {
+        switch (op[1]) {
+            case "usb": {
+                android.hardware.usb.UsbManager um = (android.hardware.usb.UsbManager)
+                        e.ctx.getSystemService(Context.USB_SERVICE);
+                StringBuilder sb = new StringBuilder("\n[ADB · dispositivos USB OTG]\n");
+                if (um == null || um.getDeviceList().isEmpty()) {
+                    sb.append("Sin dispositivos USB detectados. Conecta el otro "
+                            + "aparato por OTG y autoriza la depuración en él.\n");
+                } else {
+                    for (android.hardware.usb.UsbDevice d : um.getDeviceList().values()) {
+                        sb.append(String.format(Locale.ROOT,
+                                "VID %04X · PID %04X · %s\n", d.getVendorId(),
+                                d.getProductId(),
+                                d.getProductName() == null ? "sin nombre" : d.getProductName()));
+                    }
+                }
+                imprimir(e, sb.toString());
+                imprimirPrompt(e);
+                scrollA(e, e.zonaConsola);
+                break;
+            }
+            case "usbvista":
+                e.act.mostrar(UsbRed.vistaUsb(e.act), "Depuración USB");
+                break;
+            case "inalambrica":
+                e.act.mostrar(UsbRed.vistaInalambrica(e.act), "Depuración inalámbrica");
+                break;
+            case "logs":
+                imprimir(e, "\n[ADB · logs] La salida de esta consola única se copia "
+                        + "con el botón ⧉ de arriba; el registro completo del objetivo "
+                        + "requiere cliente ADB autorizado.\n");
+                imprimirPrompt(e);
+                scrollA(e, e.zonaConsola);
+                break;
+            default:
+                imprimir(e, "\nPRÓXIMAMENTE\n" + op[0] + ": falta cliente ADB "
+                        + "verificado con autorización del otro aparato; no se finge "
+                        + "la conexión. La detección USB y las guías sí funcionan aquí.\n");
+                imprimirPrompt(e);
+                scrollA(e, e.zonaConsola);
+        }
+    }
+
     /**
      * Menú completo de la terminal en español, futurista cristal
      * cian/violeta (equivalente al menú de Termux, sin textos en inglés).
@@ -1483,7 +1570,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.3.1 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: v1.3.2 Alfa\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
@@ -1924,7 +2011,7 @@ public final class Terminal {
             return;
         }
         if (primero.equals("about")) {
-            imprimir(e, "FreeLLMAPI Android 1.2.1-omega300\n"
+            imprimir(e, "FreeLLMAPI Android 1.3.2-Alfa\n"
                     + (TermuxInterno.instalado(e.ctx)
                             ? "Termux completo dentro de FreeLLMAPI (bootstrap oficial + proot), sin apps extras.\n"
                             : "Terminal real en el sandbox de la app (/system/bin/sh), sin root requerido.\n")

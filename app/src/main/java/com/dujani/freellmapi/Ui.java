@@ -98,10 +98,10 @@ public class Ui {
         ScrollView s = new ScrollView(c);
         // Fondo casi opaco: sin capas fantasma/encimadas al desplazar sobre el
         // fondo futurista; todo el contenido queda dentro de la aplicación.
-        s.setBackgroundColor(android.graphics.Color.argb(238, 3, 6, 16));
+        s.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         s.setFillViewport(false);
-        s.setClipToPadding(true);
-        s.setPadding(0, 0, 0, dp(c, 110));
+        s.setClipToPadding(false);
+        s.setPadding(0, 0, 0, dp(c, 18));
         s.setOverScrollMode(View.OVER_SCROLL_NEVER);
         s.addView(v, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
