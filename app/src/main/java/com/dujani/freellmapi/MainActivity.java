@@ -574,7 +574,7 @@ public class MainActivity extends Activity {
                     irA("inicio");
                 }));
         filaTipo.addView(tarjetaTipo("asset_icono_remoto", "Remoto", "API · HTTPS", Omega.CIAN,
-                descOnline, selOnline, false, v -> {
+                null, selOnline, false, v -> {
                     Prefs.put(Prefs.K_HIBRIDO, "online");
                     Ui.toast(this, "Tipo de servidor: Servidor local online");
                     irA("inicio");
@@ -598,7 +598,7 @@ public class MainActivity extends Activity {
                     irA("inicio");
                 });
         filaTipo.addView(tarjetaTipo("asset_icono_hibrido", "Híbrido", "Local + Online", Omega.VIOLETA,
-                descHibrido, selHibrido, false, v -> {
+                null, selHibrido, false, v -> {
                     if (selHibrido) { irA("hibrido"); return; }
                     Prefs.put(Prefs.K_HIBRIDO, "freellmapi+online");
                     Ui.toast(this, "Tipo de servidor: Servidor híbrido Local + Nube");
@@ -679,15 +679,15 @@ public class MainActivity extends Activity {
         c.addView(tarjetaAllUncensoredInicio());
         c.addView(seccionTipoInicio);
         c.addView(filaTipo);
+        c.addView(accesoRapidoInicio);
+        c.addView(filaMotorInicio());
+        // Conservado debajo (no sale en imagen 001, no se pierde nada):
         LinearLayout filaAndroid = Ui.row(this);
         filaAndroid.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         filaAndroid.addView(tarjetaAndroidInicio);
         filaAndroid.addView(Ui.hueco(this));
         filaAndroid.addView(Ui.hueco(this));
         c.addView(filaAndroid);
-        c.addView(accesoRapidoInicio);
-        c.addView(filaMotorInicio());
-        // Conservado debajo (no sale en imagen 001, no se pierde nada):
         c.addView(accesoInicio);
         c.addView(seccionFamInicio);
         c.addView(filaFam);
@@ -2426,18 +2426,7 @@ public class MainActivity extends Activity {
         catalogo.setLayoutParams(catLp);
         botones.addView(catalogo);
         col.addView(botones);
-        String elegido = Prefs.get(Prefs.K_ALL_UNCENSORED_MODELO, "");
-        col.addView(Ui.tv(this, allUncensoredDescargado()
-                        ? (elegido.isEmpty() ? "Modelo descargado en el teléfono" : elegido)
-                        : aptos.isEmpty()
-                                ? "Sin modelo apto para tu RAM"
-                                : "Recomendado: " + aptos.get(0)[0] + " " + aptos.get(0)[7]
-                                        + " · " + aptos.get(0)[8] + " GB para tu RAM ("
-                                        + ramTotalTexto() + ")",
-                11.5f, Tema.tenue, false));
         col.addView(Omega.proximamente(this));
-        col.addView(Ui.tv(this, "Inferencia PRÓXIMAMENTE: falta runtime llama.cpp ARM64; "
-                + "descargar, elegir y activar/desactivar sí funcionan.", 11, Tema.tenue, false));
         View tarjeta = tarjetaCompacta(col);
         tarjeta.setBackground(Clon.cristal(this, Clon.VIOLETA, 20f, false));
         Clon.animarEntrada(tarjeta, 1);
