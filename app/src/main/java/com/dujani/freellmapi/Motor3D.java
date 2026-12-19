@@ -165,6 +165,7 @@ public final class Motor3D {
         private boolean adjunta = false;
         private boolean fallida = false;
         private long inicioNs = 0L;
+        private boolean primerFotograma = false;
 
         Vista3D(Context c) {
             super(c);
@@ -213,16 +214,14 @@ public final class Motor3D {
             cameraEntity = EntityManager.get().create();
             camera = engine.createCamera(cameraEntity);
             camera.setExposure(16.0f, 1.0f / 125.0f, 100.0f);
-            camera.lookAt(0.0, 0.45, 4.3, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+            camera.lookAt(0.0, 0.45, 3.6, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
             view.setScene(scene);
             view.setCamera(camera);
             view.setAntiAliasing(com.google.android.filament.View.AntiAliasing.FXAA);
 
             // Fondo opaco con el color de fondo del tema vigente.
             skybox = new Skybox.Builder()
-                    .color(lineal(Color.red(Tema.fondo) / 255f),
-                            lineal(Color.green(Tema.fondo) / 255f),
-                            lineal(Color.blue(Tema.fondo) / 255f), 1.0f)
+                    .color(0.004f, 0.016f, 0.055f, 1.0f)
                     .build(engine);
             scene.setSkybox(skybox);
 
@@ -265,6 +264,7 @@ public final class Motor3D {
                     try {
                         if (swapChain != null) engine.destroySwapChain(swapChain);
                         swapChain = engine.createSwapChain(surface);
+                        Log.i(TAG, "SwapChain creado");
                     } catch (Throwable t) {
                         fallar(t);
                     }
@@ -286,6 +286,7 @@ public final class Motor3D {
                 public void onResized(int width, int height) {
                     if (width <= 0 || height <= 0) return;
                     view.setViewport(new Viewport(0, 0, width, height));
+                    Log.i(TAG, "Viewport " + width + "x" + height);
                     camera.setProjection(40.0, (double) width / (double) height,
                             0.1, 50.0, Camera.Fov.VERTICAL);
                 }
@@ -306,6 +307,7 @@ public final class Motor3D {
                 double segundos = (frameTimeNs - inicioNs) / 1_000_000_000.0;
                 rotarModelo(segundos);
                 if (renderer.beginFrame(swapChain, frameTimeNs)) {
+                    if (!primerFotograma) { primerFotograma = true; Log.i(TAG, "Primer fotograma 3D renderizado"); }
                     renderer.render(view);
                     renderer.endFrame();
                 }
