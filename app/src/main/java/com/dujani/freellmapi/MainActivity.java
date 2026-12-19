@@ -1299,13 +1299,15 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cerrar", null).show();
     }
 
-    // Acceso rápido imagen 01: rejilla 2 columnas. Sin personalizar:
-    // Nuevo chat / Modelos / Claves API / Estadísticas. Si el usuario lo
-    // personalizó (accesoRapido guardado), se muestran los suyos.
+    // Acceso rápido imagen 01: rejilla 3 columnas. Sin personalizar:
+    // Nuevo chat / Modelos / Claves API. Estadísticas/Uso y límites salió
+    // de Inicio por orden de Dujani (v1.3.7); Analítica sigue en Más.
+    // Si el usuario lo personalizó (accesoRapido guardado), se muestran
+    // los suyos, sin reintroducir Estadísticas en Inicio.
     private static final String[][] ACCESOS = {
             {"auditoria", "Auditoría / Pentesting"}, {"terminal", "Terminal"},
             {"chat", "Chat"}, {"modelos", "Modelos"}, {"claves", "Claves"},
-            {"multimedia", "Multimedia"}, {"agentes", "Agentes"}, {"analitica", "Analítica"},
+            {"multimedia", "Multimedia"}, {"agentes", "Agentes"},
             {"registros", "Registros"}, {"ajustes", "Ajustes"}, {"temas", "Temas"},
             {"hibrido", "Servidor híbrido"}, {"acceso-sistema", "Acceso del sistema"},
             {"ia-local", "IA local"}};
@@ -1320,9 +1322,13 @@ public class MainActivity extends Activity {
         List<String> ids = new ArrayList<>();
         JSONArray guardado = Prefs.getArr("accesoRapido");
         if (guardado.length() > 0) {
-            for (int i = 0; i < guardado.length() && ids.size() < 8; i++) ids.add(guardado.optString(i));
-        } else {
-            ids.add("chat"); ids.add("modelos"); ids.add("claves"); ids.add("analitica");
+            for (int i = 0; i < guardado.length() && ids.size() < 8; i++) {
+                String id = guardado.optString(i);
+                if (!"analitica".equals(id)) ids.add(id);
+            }
+        }
+        if (ids.isEmpty()) {
+            ids.add("chat"); ids.add("modelos"); ids.add("claves");
         }
         LinearLayout filaActual = null;
         for (int i = 0; i < ids.size(); i++) {
@@ -1349,7 +1355,6 @@ public class MainActivity extends Activity {
             case "chat": return new String[]{"💬", "Nuevo chat", "Iniciar conversación"};
             case "modelos": return new String[]{"▦", "Modelos", "Explorar catálogo"};
             case "claves": return new String[]{"🔑", "Claves API", "Gestionar tokens"};
-            case "analitica": return new String[]{"📊", "Estadísticas", "Uso y límites"};
             default: return new String[]{glifoAcceso(id), nombreAcceso(id), descAcceso(id)};
         }
     }
@@ -3436,7 +3441,7 @@ public class MainActivity extends Activity {
         LinearLayout textosApp = Ui.col(this);
         textosApp.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosApp.addView(Ui.tv(this, "FreeLLMAPI", 17, Tema.texto, true));
-        textosApp.addView(Ui.tv(this, "v1.3.6 Alfa · Local · motor Node ARM64 dentro de la app",
+        textosApp.addView(Ui.tv(this, "v1.3.7 Alfa · Local · motor Node ARM64 dentro de la app",
                 13, Tema.tenue, false));
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
@@ -3611,7 +3616,7 @@ public class MainActivity extends Activity {
         c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
         c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
         c.addView(filaEnlace("ℹ", "Acerca de la aplicación",
-                "FreeLLMAPI v1.3.6 Alfa · © 2026 Dujani · licencias y actualizaciones",
+                "FreeLLMAPI v1.3.7 Alfa · © 2026 Dujani · licencias y actualizaciones",
                 "acerca"));
         c.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, c);
@@ -4084,7 +4089,7 @@ public class MainActivity extends Activity {
         filaEstado.addView(Omega.chipEstado(this, "FreeLLMAPI " + nombreHibrido(hibrido), motorActivo()));
         colEstado.addView(filaEstado);
         colEstado.addView(Ui.tv(this, "Servidor híbrido " + (motorActivo() ? "activo" : "detenido")
-                + " · 🤖 Android · v1.3.6 Alfa", 13, Tema.tenue, false));
+                + " · 🤖 Android · v1.3.7 Alfa", 13, Tema.tenue, false));
         LinearLayout stats = Ui.row(this);
         TextView tLatencia = statMini("LATENCIA", "—");
         TextView tPeticiones = statMini("PETICIONES", "—");
