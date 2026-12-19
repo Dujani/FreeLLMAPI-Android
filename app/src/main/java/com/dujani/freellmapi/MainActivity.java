@@ -617,15 +617,17 @@ public class MainActivity extends Activity {
         View accesoRapidoInicio = vistaAccesoRapido();
 
         c.addView(estadosInicioView);
-        // Conservado debajo del orden de la imagen: acceso, acceso rápido,
-        // hero, tipo de servidor y familia/endpoints (sin perder funciones).
-        c.addView(accesoInicio);
-        c.addView(accesoRapidoInicio);
+        // Clonación 108 (imagen 001 Inicio): Servidor local, All
+        // Uncensored AI, Tipo de servidor y Acceso rápido, en ese orden.
+        // Lo que no sale en la imagen se conserva debajo, sin perder
+        // funciones: Acceso y Familia Endpoints.
         c.addView(heroInicio);
-        c.addView(seccionTipoInicio);
-        c.addView(filaTipo);
         c.addView(seccionInicio("🔓", Omega.VIOLETA, "All Uncensored AI", null));
         c.addView(tarjetaAllUncensoredInicio());
+        c.addView(seccionTipoInicio);
+        c.addView(filaTipo);
+        c.addView(accesoRapidoInicio);
+        c.addView(accesoInicio);
         c.addView(seccionFamInicio);
         c.addView(filaFam);
         return Ui.scroll(this, c);
@@ -872,19 +874,22 @@ public class MainActivity extends Activity {
         View btnIniciar = botonServidorInicio("▶", Omega.CIAN, "Iniciar servidor",
                 activo ? "Ya activo" : iniciando ? "Iniciando…" : "Detenido",
                 activo, v -> iniciarMotor());
+        LinearLayout filaBotonesServidor = Ui.row(this);
+        filaBotonesServidor.setGravity(Gravity.TOP);
         LinearLayout.LayoutParams iniLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        iniLp.setMargins(0, Ui.dp(this, 8), 0, 0);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        iniLp.setMargins(0, Ui.dp(this, 8), Ui.dp(this, 4), 0);
         btnIniciar.setLayoutParams(iniLp);
-        col.addView(btnIniciar);
+        filaBotonesServidor.addView(btnIniciar);
         View btnDetener = botonServidorInicio("■", Omega.ROJO_PROXIMAMENTE, "Detener servidor",
                 activo || iniciando ? "En marcha" : "Ya detenido",
                 false, v -> confirmarDetenerMotor());
         LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        detLp.setMargins(0, Ui.dp(this, 6), 0, 0);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        detLp.setMargins(Ui.dp(this, 4), Ui.dp(this, 8), 0, 0);
         btnDetener.setLayoutParams(detLp);
-        col.addView(btnDetener);
+        filaBotonesServidor.addView(btnDetener);
+        col.addView(filaBotonesServidor);
 
         // Tamaño real de los datos de la app, fuera del hilo principal.
         new Thread(() -> {

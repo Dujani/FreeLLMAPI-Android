@@ -36,17 +36,17 @@ import android.graphics.drawable.StateListDrawable;
 public final class Tema {
 
     // ---- Colores vigentes (tras cargar) ----
-    public static int fondo = 0xFF05070D;
-    public static int superficie = 0xFF10141F;
-    public static int superficie2 = 0xFF1A2030;
-    public static int texto = 0xFFF2F5FA;
-    public static int tenue = 0xFF9AA6B8;
-    public static int acento = 0xFF00E5FF;
+    public static int fondo = 0xFF00031A;
+    public static int superficie = 0xFF021B3B;
+    public static int superficie2 = 0xFF000B24;
+    public static int texto = 0xFFDFE7F2;
+    public static int tenue = 0xFF7A87AA;
+    public static int acento = 0xFF3CC4EB;
     public static int sobreAcento = 0xFF000000;
-    public static int borde = 0xFF2A3247;
-    public static int exito = 0xFF34D399;
+    public static int borde = 0xFF3C5A95;
+    public static int exito = 0xFF2EE982;
     public static int aviso = 0xFFFBBF24;
-    public static int peligro = 0xFFF87171;
+    public static int peligro = 0xFFE4575C;
 
     // ---- Métricas vigentes ----
     /** Radio de esquina en dp (los Drawable lo convierten a px). */
@@ -78,7 +78,7 @@ public final class Tema {
             {0xFF0B0718, 0xFF8B5CF6}, // Aurora
             {0xFF12100A, 0xFFD4AF37}, // Mármol oro
             {0xFFEAF4FA, 0xFF0284C7}, // Hielo ártico (claro)
-            {0xFF02040A, 0xFF00E5FF}, // Futurista cristal oscuro cian violeta relieve
+            {0xFF00031A, 0xFF3CC4EB}, // Clonación 108: cristal oscuro cian/violeta/magenta
     };
 
     public static final int[] ACENTOS = {
@@ -183,7 +183,7 @@ public final class Tema {
     private static void derivarColores() {
         boolean claro = luminancia(fondo) > 0.45f;
 
-        texto = claro ? 0xFF14181F : 0xFFF2F5FA;
+        texto = claro ? 0xFF14181F : 0xFFDFE7F2;
         // Si el fondo es de un tono medio, elige el extremo con más contraste.
         if (contraste(texto, fondo) < 4.5f) {
             texto = contraste(0xFF000000, fondo) >= contraste(0xFFFFFFFF, fondo)
@@ -206,9 +206,9 @@ public final class Tema {
             aviso = 0xFFB45309;
             peligro = 0xFFB91C1C;
         } else {
-            exito = 0xFF34D399;
+            exito = 0xFF2EE982;
             aviso = 0xFFFBBF24;
-            peligro = 0xFFF87171;
+            peligro = 0xFFE4575C;
         }
     }
 
@@ -220,21 +220,28 @@ public final class Tema {
         GradientDrawable cuerpo = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 claro ? new int[]{superficie, superficie2}
-                      : new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
+                      : new int[]{0xF2021B3B, 0xF2010E2E, 0xF2000B24});
         cuerpo.setShape(GradientDrawable.RECTANGLE);
-        cuerpo.setCornerRadius(Math.max(radio, 14f) * pxPorDp);
-        cuerpo.setStroke(Math.max(1, Math.round(1.2f * Diseno.grosorBordeDp * pxPorDp)),
-                claro ? borde : Color.argb(185, 0, 229, 255));
+        cuerpo.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
+        cuerpo.setStroke(Math.max(2, Math.round(1.8f * Diseno.grosorBordeDp * pxPorDp)),
+                claro ? borde : Color.argb(230, 60, 196, 235));
         if (relieve <= 0 || claro) return cuerpo;
         GradientDrawable resplandor = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(70, 0, 229, 255), Color.argb(62, 139, 92, 246)});
+                new int[]{Color.argb(120, 60, 196, 235), Color.argb(110, 112, 64, 218),
+                        Color.argb(90, 216, 78, 150)});
         resplandor.setShape(GradientDrawable.RECTANGLE);
-        resplandor.setCornerRadius(Math.max(radio, 14f) * pxPorDp);
-        LayerDrawable capas = new LayerDrawable(new Drawable[]{resplandor, cuerpo});
-        int d = Math.round(2f * pxPorDp);
+        resplandor.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
+        GradientDrawable brillo = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(64, 255, 255, 255), Color.TRANSPARENT});
+        brillo.setShape(GradientDrawable.RECTANGLE);
+        brillo.setCornerRadius(Math.max(radio, 22f) * pxPorDp);
+        LayerDrawable capas = new LayerDrawable(new Drawable[]{resplandor, cuerpo, brillo});
+        int d = Math.round(3f * pxPorDp);
         capas.setLayerInset(0, 0, d, 0, 0);
         capas.setLayerInset(1, 0, 0, 0, d);
+        capas.setLayerInset(2, d, 0, d, Math.round(90f * pxPorDp));
         return capas;
     }
 
@@ -246,7 +253,7 @@ public final class Tema {
     public static Drawable boton(boolean primario) {
         int relleno = primario ? acento : superficie2;
         int trazo = primario ? mezclar(acento, sobreAcento, 0.25f)
-                : Color.argb(140, 0, 229, 255);
+                : Color.argb(210, 112, 64, 218);
         int presionado = primario
                 ? mezclar(acento, sobreAcento, 0.18f)
                 : mezclar(superficie2, texto, 0.12f);
@@ -259,17 +266,17 @@ public final class Tema {
         if (primario) {
             GradientDrawable grad = new GradientDrawable(
                     GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{0xFF0284C7, acento, 0xFF8B5CF6});
+                    new int[]{0xFF3CC4EB, 0xFF355DBC, 0xFF7040DA});
             grad.setShape(GradientDrawable.RECTANGLE);
-            grad.setCornerRadius(Math.max(radio, 12f) * pxPorDp);
-            grad.setStroke(Math.max(1, Math.round(Diseno.grosorBordeDp * pxPorDp)), Color.argb(190, 0, 229, 255));
+            grad.setCornerRadius(Math.max(radio, 18f) * pxPorDp);
+            grad.setStroke(Math.max(1, Math.round(Diseno.grosorBordeDp * pxPorDp)), Color.argb(235, 60, 196, 235));
             estados.addState(new int[]{}, grad);
         } else {
             GradientDrawable oscuro = new GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xF20A1A3A, 0xF2120E33});
+                    new int[]{0xF2021B3B, 0xF2000B24});
             oscuro.setShape(GradientDrawable.RECTANGLE);
-            oscuro.setCornerRadius(Math.max(radio, 12f) * pxPorDp);
+            oscuro.setCornerRadius(Math.max(radio, 18f) * pxPorDp);
             oscuro.setStroke(Math.max(1, Math.round(Diseno.grosorBordeDp * pxPorDp)), trazo);
             estados.addState(new int[]{}, oscuro);
         }
@@ -301,10 +308,10 @@ public final class Tema {
     public static Drawable barraInferior() {
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
+                new int[]{0xF2021B3B, 0xF2010E2E, 0xF2000B24});
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(26f * pxPorDp);
-        g.setStroke(Math.max(1, Math.round(1.2f * Diseno.grosorBordeDp * pxPorDp)), Color.argb(160, 0, 229, 255));
+        g.setStroke(Math.max(1, Math.round(1.2f * Diseno.grosorBordeDp * pxPorDp)), Color.argb(220, 60, 196, 235));
         return g;
     }
 

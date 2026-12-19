@@ -28,10 +28,10 @@ import android.widget.TextView;
  * barras de progreso sincronizadas. Sin imágenes de fondo.
  */
 public final class Omega {
-    public static int CIAN = 0xFF00E5FF;
-    public static int VIOLETA = 0xFF8B5CF6;
-    public static int MAGENTA = 0xFFD946EF;
-    public static final int FONDO = 0xFF02040A;
+    public static int CIAN = 0xFF3CC4EB;
+    public static int VIOLETA = 0xFF7040DA;
+    public static int MAGENTA = 0xFFD84E96;
+    public static final int FONDO = 0xFF00031A;
     public static final int ROJO_PROXIMAMENTE = 0xFFFF2D2D;
 
     private Omega() {}
@@ -104,7 +104,7 @@ public final class Omega {
             p.setStyle(Paint.Style.FILL);
             p.setShader(new LinearGradient(0, 0, w, h,
                     Color.argb(70, Color.red(color), Color.green(color), Color.blue(color)),
-                    Color.argb(24, 139, 92, 246), Shader.TileMode.CLAMP));
+                    Color.argb(24, 112, 64, 218), Shader.TileMode.CLAMP));
             cv.drawPath(hex, p);
             p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
