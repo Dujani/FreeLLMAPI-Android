@@ -1677,8 +1677,9 @@ public class MainActivity extends Activity {
         fondoContorno.setCornerRadius(Ui.dp(this, 16));
         fondoContorno.setStroke(Ui.dp(this, 2), Omega.CIAN);
         contornoChat.setBackground(fondoContorno);
+        int altoChat = (int) (getResources().getDisplayMetrics().heightPixels * 0.58);
         LinearLayout.LayoutParams lpContorno = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+                ViewGroup.LayoutParams.MATCH_PARENT, altoChat);
         lpContorno.setMargins(Ui.dp(this, 10), Ui.dp(this, 6),
                 Ui.dp(this, 10), Ui.dp(this, 6));
         contornoChat.setLayoutParams(lpContorno);
