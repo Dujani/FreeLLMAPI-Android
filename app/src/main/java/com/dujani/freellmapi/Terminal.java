@@ -209,8 +209,6 @@ public final class Terminal {
         raiz.addView(cabeceraTermux);
         raiz.addView(tarjetaAviso);
         raiz.addView(seccionDistribucion(e));
-        raiz.addView(TermuxInterno.crearComplementos(e.ctx,
-                () -> scrollA(e, e.zonaTermuxInterno)));
         raiz.addView(seccionModoAsistencia(e));
 
         // ---------- 33 / 34 / 35: asistencia según modo ----------
@@ -663,18 +661,6 @@ public final class Terminal {
 
     private static View seccionPreviewIniciar(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        LinearLayout tarjeta = tarjetaCol(e);
-        // Sin consola de vista previa duplicada: la salida vive en la
-        // consola única de arriba.
-        e.salidaPreview = Ui.tv(e.ctx,
-                "> Listo para instalar.\n◆ Selecciona una distribución y pulsa iniciar. "
-                        + "La salida se ve en la consola única de arriba.",
-                12, C_TEXTO, false);
-        e.salidaPreview.setTypeface(Typeface.MONOSPACE);
-        e.salidaPreview.setPadding(Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 8));
-        e.salidaPreview.setBackgroundColor(C_FONDO_TERM);
-        tarjeta.addView(e.salidaPreview);
-        col.addView(tarjeta);
         e.zonaIniciar = Ui.col(e.ctx);
         col.addView(e.zonaIniciar);
         col.addView(centrado(e, "🛡 FreeLLMAPI · Motor local y modelos vía API · Sin root requerido",
@@ -1393,21 +1379,9 @@ public final class Terminal {
         filaHist.addView(btnHistAbajo);
         tarjeta.addView(filaHist);
 
-        // Única fila Nueva sesión / Paquetes / Detener de la Terminal.
+        // Detener: Nueva sesión vive en Sesiones y Paquetes en la
+        // rejilla de módulos (sin botones duplicados).
         LinearLayout fila32b = Ui.row(e.ctx);
-        Button btnNuevaSesion = Ui.btn(e.ctx, "⊕ Nueva sesión", true, v -> {
-            detener(e);
-            e.salida.setText("");
-            imprimir(e, "FreeLLMAPI Terminal — nueva sesión en la consola única\n");
-            imprimirPrompt(e);
-            Ui.toast(e.ctx, "Nueva sesión en la consola única");
-        });
-        btnNuevaSesion.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila32b.addView(btnNuevaSesion);
-        Button btnPaquetes32b = Ui.btn(e.ctx, "▦ Paquetes", false,
-                v -> scrollA(e, e.zonaTermuxInterno));
-        btnPaquetes32b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        fila32b.addView(btnPaquetes32b);
         e.btnDetener = Ui.btn(e.ctx, "■ Detener", false, v -> detener(e));
         e.btnDetener.setTextColor(C_PELIGRO);
         e.btnDetener.setEnabled(false);
@@ -1479,7 +1453,8 @@ public final class Terminal {
         String[][] modulos = {
                 {"▦", "Paquetes", "pkg · apt"}, {"🗄", "Repositorios", "sources.list"},
                 {"🎨", "Estilo", "tema · fuente"}, {"</>", "API", "keys · endpoints"},
-                {"⏻", "Boot", "inicio auto"}, {"⚙", "Tasker", "automatiza"}};
+                {"⏻", "Boot", "inicio auto"}, {"⚙", "Tasker", "automatiza"},
+                {"▭", "Float", "ventana flotante"}, {"▦", "Widget", "acceso directo"}};
         LinearLayout fila = null;
         for (int i = 0; i < modulos.length; i++) {
             if (i % 3 == 0) { fila = Ui.row(e.ctx); fila.setGravity(Gravity.TOP);

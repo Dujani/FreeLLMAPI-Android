@@ -5660,37 +5660,10 @@ public class Auditoria {
     }
 
     private static View vistaTerminal(final MainActivity a) {
-        final Context c = a.ctx();
-        LinearLayout root = Ui.col(c);
-        root.addView(tenue(c, "Elige el modo de terminal. IA: asistida por el modelo. IA manual: tú escribes y la IA ayuda. Manual: terminal directa."));
-        final LinearLayout contenedor = Ui.col(c);
-        LinearLayout fila = Ui.row(c);
-        final String[][] modos = {
-                {"ia", "IA"}, {"ia-manual", "IA manual"}, {"manual", "Manual"}
-        };
-        for (final String[] modo : modos) {
-            fila.addView(botonFila(c, modo[1], new View.OnClickListener() {
-                public void onClick(View v) {
-                    contenedor.removeAllViews();
-                    View terminal = Terminal.crear(a, modo[0]);
-                    LinearLayout.LayoutParams lp = Ui.lp(MATCH, 0);
-                    lp.weight = 1f;
-                    terminal.setLayoutParams(lp);
-                    contenedor.addView(terminal);
-                }
-            }));
-        }
-        root.addView(fila);
-        LinearLayout.LayoutParams lpContenedor = Ui.lp(MATCH, 0);
-        lpContenedor.weight = 1f;
-        contenedor.setLayoutParams(lpContenedor);
-        View inicial = Terminal.crear(a, "ia");
-        LinearLayout.LayoutParams lpInicial = Ui.lp(MATCH, 0);
-        lpInicial.weight = 1f;
-        inicial.setLayoutParams(lpInicial);
-        contenedor.addView(inicial);
-        root.addView(contenedor);
-        return root;
+        // Una sola Terminal con su diseño (Sesiones, módulos 3 columnas,
+        // Distribución, 3. MODO + IA y consola única): sin selector de
+        // modo duplicado encima.
+        return Terminal.crear(a, "ia");
     }
 
     // ------------------------------------------------------------------
