@@ -482,53 +482,6 @@ public class MainActivity extends Activity {
         View estadosInicioView = estadosInicio();
 
 
-        // ---- Estadísticas (imagen Inicio futurista): datos reales ----
-        c.addView(seccionInicio("📊", Omega.CIAN, "Estadísticas",
-                accionSeccion("Hoy ⌄", v -> irA("analitica"))));
-        final TextView estPeticiones = new TextView(this);
-        final TextView estTokens = new TextView(this);
-        final TextView estModelos = new TextView(this);
-        estModelos.setText(activo && modelosCache.length() > 0 ? String.valueOf(modelosCache.length()) : "—");
-        long inicioMs = 0;
-        try { inicioMs = Long.parseLong(Prefs.get("motorInicioMs", "0")); } catch (Exception ignored) {}
-        String tiempoActivo = "—";
-        if (activo && inicioMs > 0) {
-            long min = Math.max(0, (System.currentTimeMillis() - inicioMs) / 60000);
-            tiempoActivo = (min / 60) + "h " + (min % 60) + "m";
-        }
-        final TextView estTiempo = new TextView(this);
-        estTiempo.setText(tiempoActivo);
-        LinearLayout filaEst1 = Ui.row(this);
-        filaEst1.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        filaEst1.addView(tarjetaStatInicio("↗", Omega.CIAN, "Peticiones", estPeticiones), peso());
-        filaEst1.addView(tarjetaStatInicio("⧉", Omega.VIOLETA, "Tokens", estTokens), peso());
-        c.addView(filaEst1);
-        LinearLayout filaEst2 = Ui.row(this);
-        filaEst2.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        filaEst2.addView(tarjetaStatInicio("▦", Omega.MAGENTA, "Modelos activos", estModelos), peso());
-        filaEst2.addView(tarjetaStatInicio("◷", Omega.CIAN, "Tiempo activo", estTiempo), peso());
-        c.addView(filaEst2);
-        // Núcleo 3D real (Filament + glTF dentro de la APK), relieve de la imagen.
-        LinearLayout nucleo3d = Ui.col(this);
-        nucleo3d.addView(Ui.tv(this, "Núcleo FreeLLMAPI · 3D", 13, Tema.texto, true));
-        nucleo3d.addView(Motor3D.crear(this, 132));
-        c.addView(Ui.tarjeta(this, nucleo3d));
-        LinearLayout uso = Ui.col(this);
-        uso.addView(Ui.tv(this, "Uso y límites", 15, Tema.texto, true));
-        uso.addView(Ui.tv(this, "Sin límite diario conocido en el motor: no se inventa cuota. "
-                + "Detalle real en Analítica.", 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, uso));
-        if (activo) {
-            Api.analitica(new Api.JCb() {
-                public void ok(JSONObject o) {
-                    estPeticiones.setText(o.has("totalRequests") ? fmtNum(o.optLong("totalRequests")) : "—");
-                    long tk = o.optLong("totalInputTokens") + o.optLong("totalOutputTokens");
-                    estTokens.setText(tk > 0 ? fmtNum(tk) : "—");
-                }
-                public void err(String m) { }
-            });
-        }
-
         View heroInicio = heroServidor();
 
         // ---- Tipo de servidor: 3 tarjetas en fila, pulsables ----
@@ -639,110 +592,6 @@ public class MainActivity extends Activity {
         View accesoInicio = vistaAcceso();
         View accesoRapidoInicio = vistaAccesoRapido();
 
-        // ---- Botones grandes al final, como la imagen ----
-        LinearLayout filaBotones = Ui.row(this);
-        filaBotones.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 2));
-        Button iniciar = Ui.btn(this, "▶  Iniciar servidor", true, v -> iniciarMotor());
-        iniciar.setTextSize(15 * Tema.escalaTexto);
-        iniciar.setMinHeight(Ui.dp(this, 54));
-        iniciar.setLayoutParams(pesoTarjeta());
-        filaBotones.addView(iniciar);
-        Button detener = Ui.btn(this, "■  Detener servidor", false, v -> confirmarDetenerMotor());
-        detener.setTextSize(15 * Tema.escalaTexto);
-        detener.setMinHeight(Ui.dp(this, 54));
-        detener.setTextColor(Tema.peligro);
-        detener.setBackground(fondoRojo());
-        detener.setLayoutParams(pesoTarjeta());
-        filaBotones.addView(detener);
-        c.addView(filaBotones);
-
-        // ---- Detalle conservado (no sale en la imagen): 3 servidores,
-        // híbrido, familias y logs, con el mismo estilo compacto ----
-        c.addView(seccionInicio("⧉", Omega.VIOLETA, "Servidores",
-                accionSeccion(nombreHibrido(hibrido) + " ›", v -> irA("hibrido"))));
-        c.addView(tarjetaServidor("Servidor local FreeLLMAPI",
-                activo ? "ACTIVO" : MotorService.estado,
-                "Router del repositorio dentro de la app · " + MotorService.fase,
-                activo ? "Detener" : "Iniciar", v -> { if (activo) confirmarDetenerMotor(); else iniciarMotor(); },
-                hibrido.contains("freellmapi") || hibrido.equals("los-tres")));
-        c.addView(tarjetaServidor("Servidor local online",
-                activo && online > 0 ? "ACTIVO" : "INACTIVO",
-                online > 0 ? online + " clave(s) de proveedor conectada(s)" : "Sin claves de proveedor; añade una en Claves",
-                "Claves", v -> irA("claves"), hibrido.contains("online") || hibrido.equals("los-tres")));
-        c.addView(tarjetaServidor("Servidor local Android",
-                activo && locales.length() > 0 ? "ACTIVO" : (descargandoLocal ? "DESCARGANDO" : "INACTIVO"),
-                locales.length() > 0 ? locales.length() + " modelo(s) local(es) instalado(s) desde Hugging Face"
-                        : "Sin IA local instalada; descarga una en IA local",
-                "IA local", v -> irA("ia-local"), hibrido.contains("android") || hibrido.equals("los-tres")));
-
-        LinearLayout stats = Ui.row(this);
-        stats.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        final TextView tFam = statBox("Familias", "—");
-        final TextView tEnd = statBox("Endpoints", "—");
-        final TextView tProv = statBox("Proveedores", "—");
-        stats.addView(tFam, peso()); stats.addView(tEnd, peso()); stats.addView(tProv, peso());
-        c.addView(stats);
-        Button bHibrido = Ui.btn(this, "Servidor híbrido: " + nombreHibrido(hibrido), true, v -> irA("hibrido"));
-        LinearLayout filaH = Ui.col(this);
-        filaH.setPadding(Ui.dp(this, 12), Ui.dp(this, 2), Ui.dp(this, 12), 0);
-        filaH.addView(bHibrido, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        c.addView(filaH);
-
-        if (activo) {
-            Api.modelos(new Api.ACb() {
-                public void ok(JSONArray a) {
-                    modelosCache = a;
-                    java.util.Set<String> prov = new java.util.HashSet<>();
-                    java.util.Set<String> fam = new java.util.HashSet<>();
-                    for (int i = 0; i < a.length(); i++) {
-                        JSONObject m = a.optJSONObject(i);
-                        if (m == null) continue;
-                        prov.add(m.optString("platform"));
-                        fam.add(m.optString("displayName", m.optString("modelId")));
-                    }
-                    tFam.setText("Familias\n" + fam.size());
-                    tEnd.setText("Endpoints\n" + a.length());
-                    tProv.setText("Proveedores\n" + prov.size());
-                    numEndpoints.setText(String.valueOf(a.length()));
-                    tvActivos.setText("● " + a.length() + " activos");
-                    holderBarra.removeAllViews();
-                    holderBarra.addView(new Omega.Barra(MainActivity.this, a.length() > 0 ? 100 : 0),
-                            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(MainActivity.this, 8)));
-                }
-                public void err(String m) {
-                    tFam.setText("Familias\nsin datos");
-                    tvActivos.setText("● sin datos");
-                }
-            });
-            Api.claves(new Api.ACb() {
-                public void ok(JSONArray a) {
-                    clavesCache = a;
-                    int n = clavesOnline();
-                    descOnline.setText(n > 0 ? n + " clave(s) conectada(s)" : "Sin claves conectadas");
-                    java.util.Set<String> conf = proveedoresConfigurados();
-                    numProveedores.setText(String.valueOf(conf.size()));
-                    descProveedores.setText(conf.isEmpty() ? "sin configurar" : "configurados");
-                    pintarPuntos(puntos, conf);
-                }
-                public void err(String m) { descProveedores.setText("sin datos"); }
-            });
-        } else {
-            tFam.setText("Familias\ninicia el motor");
-            tEnd.setText("Endpoints\n—");
-            tProv.setText("Proveedores\n—");
-            descProveedores.setText("sin datos · motor detenido");
-        }
-
-        LinearLayout logs = Ui.col(this);
-        logs.addView(Ui.tv(this, "Motor · estado y registros", 15, Tema.texto, true));
-        logs.addView(Ui.tv(this, "Estado: " + MotorService.estado + " · " + MotorService.fase
-                + (MotorService.ultimoError.isEmpty() ? "" : "\nÚltimo error: " + MotorService.ultimoError), 12.5f, Tema.tenue, false));
-        logs.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Ver logs", false, v -> irA("registros")),
-                Ui.btn(this, "Copiar logs", false, v -> copiar(MotorService.diagnostico())),
-                Ui.btn(this, "Probar /api/ping", false, v -> probarPing()),
-                Ui.btn(this, "Compartir endpoint", false, v -> compartirEndpoint())));
-        c.addView(tarjetaCompacta(logs));
         c.addView(estadosInicioView);
         // Conservado debajo del orden de la imagen: acceso, acceso rápido,
         // hero, tipo de servidor y familia/endpoints (sin perder funciones).
@@ -792,20 +641,6 @@ public class MainActivity extends Activity {
             t.addView(Ui.filaBotones(this,
                     Ui.btn(this, "Reintentar iniciar", true, v -> iniciarMotor()),
                     Ui.btn(this, "Ver logs", false, v -> irA("registros"))));
-            col.addView(tarjetaCompacta(t));
-        }
-        if (!"1".equals(Prefs.get("primeraConfigHecha", ""))) {
-            LinearLayout t = Ui.col(this);
-            t.addView(Ui.tv(this, "🚀 Primera configuración", 15, Tema.texto, true));
-            t.addView(Ui.tv(this, "1. Inicia el servidor.  2. Añade una clave en Claves "
-                    + "(o usa un proveedor sin clave si responde).  3. Prueba en Chat. "
-                    + "Endpoint local: http://127.0.0.1:3001/v1", 12.5f, Tema.tenue, false));
-            t.addView(Ui.filaBotones(this,
-                    Ui.btn(this, "Iniciar servidor", true, v -> iniciarMotor()),
-                    Ui.btn(this, "Ir a Claves", false, v -> irA("claves")),
-                    Ui.btn(this, "Entendido", false, v -> {
-                        Prefs.put("primeraConfigHecha", "1"); irA("inicio");
-                    })));
             col.addView(tarjetaCompacta(t));
         }
         return col;
