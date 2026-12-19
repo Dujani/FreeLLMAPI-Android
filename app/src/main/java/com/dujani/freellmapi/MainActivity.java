@@ -133,10 +133,10 @@ public class MainActivity extends Activity {
         // cian debajo + campana + perfil. Sin chip extra visible.
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
-        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 36));
+        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 44));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 19));
+        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 22));
         tituloVista = Ui.tv(this, "INICIO", 12, Omega.CIAN, true);
         tituloVista.setLetterSpacing(0.18f);
         textos.addView(tituloVista);
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
             Button b = Ui.btn(this, it[1], activo, v -> irA(it[0]));
             b.setTextSize(10.5f * Tema.escalaTexto);
             b.setLineSpacing(0, 1.05f);
-            b.setMinHeight(Ui.dp(this, 42));
+            b.setMinHeight(Ui.dp(this, 48));
             b.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
             LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             par.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
@@ -4202,12 +4202,12 @@ public class MainActivity extends Activity {
     private View cabeceraGrande(String glifo, int color, String titulo, String subtitulo, TextView chip) {
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
-        fila.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 4));
-        fila.addView(Omega.icono(this, glifo, color, 44));
+        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 8));
+        fila.addView(Omega.icono(this, glifo, color, 56));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
-        textos.addView(Omega.textoDegradado(this, titulo, 23));
-        textos.addView(Ui.tv(this, subtitulo, 12, Tema.tenue, false));
+        textos.addView(Omega.textoDegradado(this, titulo, 27));
+        textos.addView(Ui.tv(this, subtitulo, 13, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (chip != null) fila.addView(chip);
         return fila;

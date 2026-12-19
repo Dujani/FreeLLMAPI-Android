@@ -49,9 +49,9 @@ public final class Omega {
             cv.drawRect(0, 0, w, h, p);
             p.setShader(null);
             // Orbes de resplandor cian / violeta / magenta
-            orbe(cv, w * 0.88f, h * 0.06f, w * 0.42f, CIAN, 44);
-            orbe(cv, w * 0.05f, h * 0.42f, w * 0.38f, VIOLETA, 38);
-            orbe(cv, w * 0.95f, h * 0.78f, w * 0.40f, MAGENTA, 32);
+            orbe(cv, w * 0.88f, h * 0.06f, w * 0.42f, CIAN, 24);
+            orbe(cv, w * 0.05f, h * 0.42f, w * 0.38f, VIOLETA, 20);
+            orbe(cv, w * 0.95f, h * 0.78f, w * 0.40f, MAGENTA, 16);
             orbe(cv, w * 0.15f, h * 0.97f, w * 0.45f, CIAN, 18);
             // Rejilla holográfica sutil
             p.setStyle(Paint.Style.STROKE);
@@ -207,17 +207,17 @@ public final class Omega {
     /** Cabecera de sección con barra de acento, como en las referencias. */
     public static View seccion(Context c, String titulo, String accion, View.OnClickListener l) {
         LinearLayout fila = Ui.row(c);
-        fila.setPadding(Ui.dp(c, 12), Ui.dp(c, 7), Ui.dp(c, 12), Ui.dp(c, 3));
+        fila.setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 14), Ui.dp(c, 5));
         View barra = new View(c);
         barra.setBackgroundColor(CIAN);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(c, 4), Ui.dp(c, 22));
         bp.setMargins(0, 0, Ui.dp(c, 10), 0);
         barra.setLayoutParams(bp);
         fila.addView(barra);
-        TextView t = Ui.tv(c, titulo, 15, Tema.texto, true);
+        TextView t = Ui.tv(c, titulo, 17, Tema.texto, true);
         fila.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (accion != null) {
-            TextView a = Ui.tv(c, accion, 12.5f, CIAN, true);
+            TextView a = Ui.tv(c, accion, 14, CIAN, true);
             a.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4));
             if (l != null) a.setOnClickListener(l);
             fila.addView(a);
