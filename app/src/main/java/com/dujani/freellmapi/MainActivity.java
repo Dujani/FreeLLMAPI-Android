@@ -1341,10 +1341,15 @@ public class MainActivity extends Activity {
             final String id = ids.get(i);
             String[] datos = datosRapido(id);
             filaActual.addView(tarjetaRapida(datos[0], datos[1], datos[2], v -> irA(id)));
-            if (i == ids.size() - 1 && ids.size() % 2 == 1) {
-                View hueco = new View(this);
-                hueco.setLayoutParams(pesoTarjeta());
-                filaActual.addView(hueco);
+            // Rejilla de 3 columnas: completar solo la última fila parcial
+            // para que las tarjetas conserven su ancho (sin hueco si es
+            // múltiplo de 3; con 3 accesos no va ningún hueco).
+            if (i == ids.size() - 1 && ids.size() % 3 != 0) {
+                for (int h = ids.size() % 3; h < 3; h++) {
+                    View hueco = new View(this);
+                    hueco.setLayoutParams(pesoTarjeta());
+                    filaActual.addView(hueco);
+                }
             }
         }
         return col;
