@@ -56,6 +56,7 @@ public class Ui {
         Button b = new Button(c);
         b.setText(texto);
         b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
         b.setTextSize(Diseno.tamanoBotonSp * Tema.escalaTexto);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(primario ? Tema.sobreAcento : Tema.texto);
@@ -79,6 +80,27 @@ public class Ui {
         col.addView(btn(c, texto, primario, l));
         col.addView(Omega.proximamente(c));
         return col;
+    }
+
+    /** Texto de tarjeta con altura uniforme: líneas fijas y elipsis, sin
+     *  recortes ni tarjetas de distinta altura dentro de una rejilla. */
+    public static TextView uniforme(TextView tv, int lineas) {
+        tv.setMinLines(lineas);
+        tv.setMaxLines(lineas);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return tv;
+    }
+
+    /** Hueco invisible con el mismo peso: completa la última fila de una
+     *  rejilla de 3 para que ninguna tarjeta salga más ancha que otra. */
+    public static View hueco(Context c) {
+        View v = new View(c);
+        LinearLayout.LayoutParams lp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.weight = 1f;
+        lp.setMargins(dp(c, 5), dp(c, 5), dp(c, 5), dp(c, 5));
+        v.setLayoutParams(lp);
+        v.setVisibility(View.INVISIBLE);
+        return v;
     }
 
     public static LinearLayout col(Context c) {
@@ -184,7 +206,14 @@ public class Ui {
     public static View filaBotones(Context c, View... botones) {
         LinearLayout r = row(c);
         r.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        for (View b : botones) if (b != null) r.addView(b);
+        // Botones de una fila: mismo ancho (peso 1) y misma altura mínima.
+        for (View b : botones) if (b != null) {
+            LinearLayout.LayoutParams lp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.weight = 1f;
+            lp.setMargins(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+            b.setLayoutParams(lp);
+            r.addView(b);
+        }
         return r;
     }
 }

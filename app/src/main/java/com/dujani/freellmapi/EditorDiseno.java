@@ -51,11 +51,24 @@ public final class EditorDiseno {
                 tarjetaAmbito.addView(fila);
             }
             final String id = ap[0];
-            fila.addView(Ui.btn(c, ap[1], id.equals(apartadoSel), v -> {
+            android.widget.Button btnAmbito = Ui.btn(c, ap[1], id.equals(apartadoSel), v -> {
                 apartadoSel = id;
                 a.irA("editor-diseno");
-            }));
+            });
+            btnAmbito.setTextSize(11.5f * Tema.escalaTexto);
+            btnAmbito.setMinLines(2);
+            btnAmbito.setMaxLines(2);
+            btnAmbito.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lpAmbito = Ui.lp(0,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpAmbito.weight = 1f;
+            lpAmbito.setMargins(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3));
+            btnAmbito.setLayoutParams(lpAmbito);
+            fila.addView(btnAmbito);
             i++;
+        }
+        if (i % 3 != 0 && fila != null) {
+            for (int h = i % 3; h < 3; h++) fila.addView(Ui.hueco(c));
         }
         LinearLayout filaGlobal = Ui.row(c);
         filaGlobal.addView(Ui.btn(c, "Global (toda la app)", "global".equals(apartadoSel), v -> {

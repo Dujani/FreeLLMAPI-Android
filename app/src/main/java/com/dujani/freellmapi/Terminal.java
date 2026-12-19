@@ -1351,10 +1351,10 @@ public final class Terminal {
             String[] m = modulos[i];
             LinearLayout c2 = Ui.col(e.ctx);
             c2.setGravity(Gravity.CENTER_HORIZONTAL);
-            c2.addView(Omega.icono(e.ctx, m[0], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 52));
-            TextView n = Ui.tv(e.ctx, m[1], 15, Tema.texto, true);
+            c2.addView(Omega.icono(e.ctx, m[0], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
+            TextView n = Ui.uniforme(Ui.tv(e.ctx, m[1], 14, Tema.texto, true), 2);
             n.setGravity(Gravity.CENTER); c2.addView(n);
-            TextView d = Ui.tv(e.ctx, m[2], 11, Tema.tenue, false);
+            TextView d = Ui.uniforme(Ui.tv(e.ctx, m[2], 11, Tema.tenue, false), 2);
             d.setGravity(Gravity.CENTER); c2.addView(d);
             View tarjeta = Ui.tarjeta(e.ctx, c2);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1371,6 +1371,9 @@ public final class Terminal {
                 scrollA(e, destino != null ? destino : e.zonaTermuxInterno);
             });
             fila.addView(tarjeta);
+            if (i == modulos.length - 1 && modulos.length % 3 != 0) {
+                for (int h = modulos.length % 3; h < 3; h++) fila.addView(Ui.hueco(e.ctx));
+            }
         }
         return col;
     }
@@ -2668,6 +2671,7 @@ public final class Terminal {
         celda.setGravity(Gravity.CENTER_HORIZONTAL);
         celda.setBackground(Tema.boton(seleccionada));
         celda.setPadding(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 8));
+        celda.setMinimumHeight(Ui.dp(e.ctx, 132));
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.setMargins(Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3), Ui.dp(e.ctx, 3));
         celda.setLayoutParams(lp);

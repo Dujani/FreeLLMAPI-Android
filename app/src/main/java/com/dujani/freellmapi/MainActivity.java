@@ -794,8 +794,10 @@ public class MainActivity extends Activity {
         TextView n2 = Ui.tv(this, nombre2, 12.5f, color2, true);
         n2.setGravity(Gravity.CENTER);
         col.addView(n2);
-        if (proximamente) col.addView(Omega.proximamente(this));
-        if (desc != null) col.addView(desc);
+        View proxTipo = Omega.proximamente(this);
+        if (!proximamente) proxTipo.setVisibility(View.INVISIBLE);
+        col.addView(proxTipo);
+        if (desc != null) col.addView(Ui.uniforme(desc, 3));
         col.setLayoutParams(pesoTarjeta());
         col.setOnClickListener(accion);
         return col;
@@ -1219,7 +1221,7 @@ public class MainActivity extends Activity {
         TextView n = Ui.tv(this, nombre, 11, Tema.texto, true);
         n.setGravity(Gravity.CENTER);
         col.addView(n);
-        TextView e = Ui.tv(this, estado, 9, seleccionada ? Tema.exito : Tema.tenue, false);
+        TextView e = Ui.uniforme(Ui.tv(this, estado, 9, seleccionada ? Tema.exito : Tema.tenue, false), 2);
         e.setGravity(Gravity.CENTER);
         col.addView(e);
         col.setLayoutParams(pesoTarjeta());
@@ -1415,8 +1417,8 @@ public class MainActivity extends Activity {
         fila.addView(Ui.tv(this, icono, 22, Omega.CIAN, true));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Ui.tv(this, nombre, 13.5f, Tema.texto, true));
-        textos.addView(Ui.tv(this, desc, 11, Tema.tenue, false));
+        textos.addView(Ui.uniforme(Ui.tv(this, nombre, 13.5f, Tema.texto, true), 2));
+        textos.addView(Ui.uniforme(Ui.tv(this, desc, 11, Tema.tenue, false), 2));
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         fila.addView(Ui.tv(this, "›", 18, Tema.tenue, true));
         fila.setLayoutParams(pesoTarjeta());
@@ -2500,10 +2502,10 @@ public class MainActivity extends Activity {
                 col.addView(Omega.icono(this, it[1],
                         (g + i) % 3 == 0 ? Omega.CIAN
                                 : ((g + i) % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 50));
-                TextView nombre = Ui.tv(this, it[2], 14, Tema.texto, true);
+                TextView nombre = Ui.uniforme(Ui.tv(this, it[2], 14, Tema.texto, true), 2);
                 nombre.setGravity(Gravity.CENTER);
                 col.addView(nombre);
-                TextView desc = Ui.tv(this, it[3], 11, Tema.tenue, false);
+                TextView desc = Ui.uniforme(Ui.tv(this, it[3], 11, Tema.tenue, false), 2);
                 desc.setGravity(Gravity.CENTER);
                 col.addView(desc);
                 View tarjeta = Ui.tarjeta(this, col);
@@ -2542,13 +2544,17 @@ public class MainActivity extends Activity {
             boolean pendiente = h[0].equals("Vídeo") || h[0].equals("Transcripción");
             boolean seleccionada = h[0].equals(herramientaMulti);
             LinearLayout col = Ui.col(this);
-            col.addView(Omega.icono(this, h[1], i % 2 == 0 ? Omega.CIAN : Omega.MAGENTA, 52));
-            col.addView(Ui.tv(this, h[0], 17, Tema.texto, true));
-            if (pendiente) col.addView(Omega.proximamente(this));
-            col.addView(Ui.tv(this, h[2], 13, Tema.tenue, false));
+            col.addView(Omega.icono(this, h[1], i % 2 == 0 ? Omega.CIAN : Omega.MAGENTA, 50));
+            col.addView(Ui.uniforme(Ui.tv(this, h[0], 14, Tema.texto, true), 1));
+            View prox = Omega.proximamente(this);
+            if (!pendiente) prox.setVisibility(View.INVISIBLE);
+            col.addView(prox);
+            col.addView(Ui.uniforme(Ui.tv(this, h[2], 11, Tema.tenue, false), 2));
             col.addView(Omega.chipEstado(this, pendiente ? "Sin proveedor conectado"
                     : motorActivo() ? "Listo" : "Motor detenido", !pendiente && motorActivo()));
-            if (seleccionada) col.addView(Ui.tv(this, "● Seleccionada", 12, Omega.CIAN, true));
+            TextView sel = Ui.tv(this, "● Seleccionada", 12, Omega.CIAN, true);
+            if (!seleccionada) sel.setVisibility(View.INVISIBLE);
+            col.addView(sel);
             View tarjeta = Ui.tarjeta(this, col);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -3630,9 +3636,11 @@ public class MainActivity extends Activity {
             pv.setMargins(0, 0, 0, Ui.dp(this, 8));
             vistaPrevia.setLayoutParams(pv);
             col.addView(vistaPrevia);
-            col.addView(Ui.tv(this, Tema.TEMAS[idx], 14, Tema.texto, true));
-            col.addView(Ui.tv(this, descTema(idx), 11, Tema.tenue, false));
-            if (idx == Tema.indiceTema) col.addView(Omega.chipEstado(this, "✓ Activo", true));
+            col.addView(Ui.uniforme(Ui.tv(this, Tema.TEMAS[idx], 14, Tema.texto, true), 2));
+            col.addView(Ui.uniforme(Ui.tv(this, descTema(idx), 11, Tema.tenue, false), 2));
+            View chipActivo = Omega.chipEstado(this, "✓ Activo", true);
+            if (idx != Tema.indiceTema) chipActivo.setVisibility(View.INVISIBLE);
+            col.addView(chipActivo);
             View tarjeta = Ui.tarjeta(this, col);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -3640,6 +3648,9 @@ public class MainActivity extends Activity {
             tarjeta.setLayoutParams(lp);
             tarjeta.setOnClickListener(v -> { Prefs.putInt(Prefs.K_TEMA, idx); refrescar(); });
             filaActual.addView(tarjeta);
+            if (idx == Tema.TEMAS.length - 1 && Tema.TEMAS.length % 3 != 0) {
+                for (int h = Tema.TEMAS.length % 3; h < 3; h++) filaActual.addView(Ui.hueco(this));
+            }
         }
         // Vista previa con colores actuales
         LinearLayout previa = Ui.col(this);
@@ -4235,11 +4246,11 @@ public class MainActivity extends Activity {
             String id = sel.get(i);
             LinearLayout col = Ui.col(this);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(this, glifoAcceso(id), i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 54));
-            TextView nombre = Ui.tv(this, nombreAcceso(id), 15, Tema.texto, true);
+            col.addView(Omega.icono(this, glifoAcceso(id), i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
+            TextView nombre = Ui.uniforme(Ui.tv(this, nombreAcceso(id), 14, Tema.texto, true), 2);
             nombre.setGravity(Gravity.CENTER);
             col.addView(nombre);
-            TextView desc = Ui.tv(this, descAcceso(id), 11, Tema.tenue, false);
+            TextView desc = Ui.uniforme(Ui.tv(this, descAcceso(id), 11, Tema.tenue, false), 2);
             desc.setGravity(Gravity.CENTER);
             col.addView(desc);
             col.addView(Omega.chipEstado(this, String.valueOf(pos + 1), true));
@@ -4258,6 +4269,9 @@ public class MainActivity extends Activity {
             lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
             tarjeta.setLayoutParams(lp);
             filaActual.addView(tarjeta);
+            if (pos == sel.size() - 1 && sel.size() % 3 != 0 && filaActual != null) {
+                for (int h = sel.size() % 3; h < 3; h++) filaActual.addView(Ui.hueco(this));
+            }
         }
         if (sel.isEmpty()) c.addView(Ui.tarjeta(this,
                 Ui.tv(this, "Sin accesos: añade el primero con «Añadir acceso»", 14, Tema.tenue, false)));

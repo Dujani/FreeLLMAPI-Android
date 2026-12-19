@@ -260,17 +260,19 @@ public class Auditoria {
                 LinearLayout contenido = Ui.col(c);
                 contenido.setGravity(Gravity.CENTER_HORIZONTAL);
                 contenido.addView(Omega.icono(c, ICONOS[idx],
-                        idx % 3 == 0 ? Omega.CIAN : (idx % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 56));
-                TextView nombre = Ui.tv(c, SECCIONES[idx], 14, Tema.texto, true);
+                        idx % 3 == 0 ? Omega.CIAN : (idx % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 50));
+                TextView nombre = Ui.uniforme(Ui.tv(c, SECCIONES[idx], 14, Tema.texto, true), 2);
                 nombre.setGravity(Gravity.CENTER);
-                TextView desc = Ui.tv(c, DESCRIPCIONES[idx], 11, Tema.tenue, false);
+                TextView desc = Ui.uniforme(Ui.tv(c, DESCRIPCIONES[idx], 11, Tema.tenue, false), 2);
                 desc.setGravity(Gravity.CENTER);
                 contenido.addView(nombre);
-                if ("Depuración USB".equals(SECCIONES[idx])
+                View proxAud = Omega.proximamente(c);
+                if (!("Depuración USB".equals(SECCIONES[idx])
                         || "Depuración inalámbrica".equals(SECCIONES[idx])
-                        || "Conexión USB universal".equals(SECCIONES[idx])) {
-                    contenido.addView(Omega.proximamente(c));
+                        || "Conexión USB universal".equals(SECCIONES[idx]))) {
+                    proxAud.setVisibility(View.INVISIBLE);
                 }
+                contenido.addView(proxAud);
                 contenido.addView(desc);
                 LinearLayout tarjeta = Ui.tarjeta(c, contenido);
                 LinearLayout.LayoutParams lp = Ui.lp(0, WRAP);
@@ -675,17 +677,16 @@ public class Auditoria {
                 String[] it = items[pos];
                 LinearLayout contenido = Ui.col(c);
                 contenido.addView(Omega.icono(c, it[0],
-                        pos % 3 == 0 ? Omega.CIAN : (pos % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 44));
-                contenido.addView(Ui.tv(c, it[1], 14, Tema.texto, true));
-                if (it.length > 4 && "prox".equals(it[4])) {
-                    TextView p = Omega.proximamente(c);
-                    p.setGravity(Gravity.START);
-                    contenido.addView(p);
-                }
-                contenido.addView(Ui.tv(c, it[2], 11, Tema.tenue, false));
-                if (it.length > 3 && it[3].length() > 0) {
-                    contenido.addView(Ui.tv(c, it[3], 11, Omega.CIAN, true));
-                }
+                        pos % 3 == 0 ? Omega.CIAN : (pos % 3 == 1 ? Omega.VIOLETA : Omega.MAGENTA), 50));
+                contenido.addView(Ui.uniforme(Ui.tv(c, it[1], 14, Tema.texto, true), 2));
+                View p = Omega.proximamente(c);
+                if (!(it.length > 4 && "prox".equals(it[4]))) p.setVisibility(View.INVISIBLE);
+                contenido.addView(p);
+                contenido.addView(Ui.uniforme(Ui.tv(c, it[2], 11, Tema.tenue, false), 2));
+                TextView estadoMod = Ui.uniforme(Ui.tv(c,
+                        it.length > 3 ? it[3] : "", 11, Omega.CIAN, true), 1);
+                if (!(it.length > 3 && it[3].length() > 0)) estadoMod.setVisibility(View.INVISIBLE);
+                contenido.addView(estadoMod);
                 LinearLayout tarjeta = Ui.tarjeta(c, contenido);
                 tarjeta.setLayoutParams(lp);
                 if (listeners != null && pos < listeners.length && listeners[pos] != null) {
@@ -708,7 +709,7 @@ public class Auditoria {
             TextView v = Ui.tv(c, d[0], 20, Tema.texto, true);
             v.setGravity(Gravity.CENTER);
             col.addView(v);
-            TextView e = Ui.tv(c, d[1], 11, Tema.tenue, false);
+            TextView e = Ui.uniforme(Ui.tv(c, d[1], 11, Tema.tenue, false), 2);
             e.setGravity(Gravity.CENTER);
             col.addView(e);
             LinearLayout tarjeta = Ui.tarjeta(c, col);
