@@ -33,3 +33,6 @@ texto de licencia y ofrecerse el codigo fuente correspondiente. Los enlaces
 anteriores llevan a los repositorios oficiales. Si se publica la APK fuera de
 uso personal, conviene publicar tambien el codigo fuente correspondiente de
 esos componentes tal como se compilaron.
+
+Filament 1.71.6 (motor de renderizado 3D PBR) y gltfio 1.71.6
+Copyright The Filament Authors. Licencia Apache-2.0 (ver Apache-2.0.txt).

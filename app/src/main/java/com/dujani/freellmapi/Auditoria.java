@@ -113,17 +113,19 @@ public class Auditoria {
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
 
+    // Orden de la referencia 016: Android, iPhone/iOS, Red / Web/API, Linux,
+    // Windows / EXE, Código, Nube/IoT / Depuración USB, inalámbrica, USB universal.
     private static final String[] SECCIONES = {
-            "Android", "Red", "Web/API", "iPhone/iOS", "Linux", "Windows EXE",
+            "Android", "iPhone/iOS", "Red", "Web/API", "Linux", "Windows EXE",
             "Código", "Nube/IoT", "Depuración USB", "Depuración inalámbrica",
             "Conexión USB universal", "Terminal", "Hallazgos", "Plan", "Flujo"
     };
 
     private static final String[] DESCRIPCIONES = {
             "APK · ADB · Apps",
+            "IPA · Entitlements",
             "Escaneo · Puertos",
             "TLS · Cabeceras",
-            "IPA · Entitlements",
             "ELF · Hash",
             "PE · DLL · Firma",
             "Secretos · SAST",
@@ -138,7 +140,7 @@ public class Auditoria {
     };
 
     private static final String[] ICONOS = {
-            "🤖", "🌐", "</>", "🍎", "🐧", "🪟", "</>", "☁",
+            "🤖", "🍎", "🌐", "</>", "🐧", "🪟", "</>", "☁",
             "🔌", "📶", "🔱", ">_", "📄", "📋", "⚙"
     };
 
@@ -176,14 +178,16 @@ public class Auditoria {
         root.setPadding(pad, pad, pad, pad);
 
         LinearLayout cab = Ui.row(c);
-        cab.addView(Omega.icono(c, "</>", Omega.CIAN, 58));
+        cab.addView(Omega.icono(c, "</>", Omega.CIAN, 48));
         LinearLayout textos = Ui.col(c);
         textos.setPadding(Ui.dp(c, 12), 0, 0, 0);
-        textos.addView(Ui.tv(c, "AUDITORÍA", 27, Tema.texto, true));
-        textos.addView(Omega.textoDegradado(c, "PENTESTING", 22));
+        textos.addView(Ui.tv(c, "AUDITORÍA", 23, Tema.texto, true));
+        textos.addView(Omega.textoDegradado(c, "PENTESTING", 19));
         textos.addView(Ui.tv(c, "FreeLLMAPI · solo objetivos propios o autorizados", 12, Tema.tenue, false));
         cab.addView(textos, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        cab.addView(Omega.icono(c, "🛡", Omega.VIOLETA, 52));
+        LinearLayout escudo3d = Ui.col(c);
+        escudo3d.addView(Motor3D.crear(c, 76));
+        cab.addView(escudo3d, new LinearLayout.LayoutParams(Ui.dp(c, 92), Ui.dp(c, 84)));
         root.addView(cab);
         root.addView(Ui.espacio(c, 12));
 

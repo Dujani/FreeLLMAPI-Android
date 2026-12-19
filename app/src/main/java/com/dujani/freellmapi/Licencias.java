@@ -102,6 +102,11 @@ public final class Licencias {
          + "Implementación propia en FreeLLMAPI a partir de las opciones "
          + "de ese proyecto; no se incluye su código. Apache License 2.0.",
          "Apache-2.0.txt", "https://github.com/devvsid/LeafFlasher"},
+        {"Filament 1.71.6 + gltfio · Apache License 2.0",
+         "Motor de renderizado 3D PBR (el motor de SceneView) usado de verdad "
+         + "en el núcleo 3D de Inicio y Auditoría, con modelo glTF propio "
+         + "(assets/models/omega-core.glb). Apache License 2.0.",
+         "Apache-2.0.txt", "https://github.com/google/filament"},
         {"Índice de avisos (NOTICES)",
          "Resumen de componentes y licencias incluido en la APK.",
          "NOTICES.txt", ""},
@@ -110,10 +115,10 @@ public final class Licencias {
     public static View crearAcerca(MainActivity a) {
         LinearLayout c = Ui.col(a);
         c.addView(Ui.titulo(a, "Acerca de la aplicación"));
-        c.addView(Ui.subtitulo(a, "FreeLLMAPI · v1.3.4 Alfa"));
+        c.addView(Ui.subtitulo(a, "FreeLLMAPI · v1.3.6 Alfa"));
         LinearLayout propia = Ui.col(a);
         propia.addView(Ui.tv(a, "FreeLLMAPI", 20, Tema.texto, true));
-        propia.addView(Ui.tv(a, "Versión v1.3.4 Alfa · motor local, modelos, chat, "
+        propia.addView(Ui.tv(a, "Versión v1.3.6 Alfa · motor local, modelos, chat, "
                 + "claves, auditoría y Terminal Termux dentro de la aplicación.",
                 14, Tema.tenue, false));
         propia.addView(Ui.tv(a, "© 2026 Dujani · Todos los derechos reservados",

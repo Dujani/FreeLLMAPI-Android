@@ -49,14 +49,16 @@ public final class Omega {
             cv.drawRect(0, 0, w, h, p);
             p.setShader(null);
             // Orbes de resplandor cian / violeta / magenta
-            orbe(cv, w * 0.88f, h * 0.06f, w * 0.42f, CIAN, 24);
-            orbe(cv, w * 0.05f, h * 0.42f, w * 0.38f, VIOLETA, 20);
+            orbe(cv, w * 0.88f, h * 0.04f, w * 0.46f, CIAN, 44);
+            orbe(cv, w * 0.98f, h * 0.16f, w * 0.38f, MAGENTA, 34);
+            orbe(cv, w * 0.10f, h * 0.02f, w * 0.34f, VIOLETA, 30);
+            orbe(cv, w * 0.05f, h * 0.42f, w * 0.38f, VIOLETA, 30);
             orbe(cv, w * 0.95f, h * 0.78f, w * 0.40f, MAGENTA, 16);
             orbe(cv, w * 0.15f, h * 0.97f, w * 0.45f, CIAN, 18);
             // Rejilla holográfica sutil
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1f);
-            p.setColor(Color.argb(9, 0, 229, 255));
+            p.setColor(Color.argb(13, 0, 229, 255));
             float paso = Ui.dp(getContext(), 36);
             for (float x = 0; x < w; x += paso) cv.drawLine(x, 0, x, h, p);
             for (float y = 0; y < h; y += paso) cv.drawLine(0, y, w, y, p);

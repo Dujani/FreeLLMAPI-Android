@@ -85,10 +85,10 @@ public class Ui {
     public static LinearLayout tarjeta(Context c, View... hijos) {
         LinearLayout l = col(c);
         l.setBackground(Tema.tarjeta());
-        int pad = dp(c, 13);
+        int pad = dp(c, 11);
         l.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.setMargins(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
+        p.setMargins(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
         l.setLayoutParams(p);
         for (View h : hijos) if (h != null) l.addView(h);
         return l;
@@ -145,7 +145,7 @@ public class Ui {
     }
 
     public static TextView titulo(Context c, String texto) {
-        TextView t = tv(c, texto, 23, Tema.texto, true);
+        TextView t = tv(c, texto, 20, Tema.texto, true);
         t.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 2));
         return t;
     }

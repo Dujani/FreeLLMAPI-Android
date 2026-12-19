@@ -133,10 +133,10 @@ public class MainActivity extends Activity {
         // cian debajo + campana + perfil. Sin chip extra visible.
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
-        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 52));
+        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 46));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 26));
+        textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 23));
         tituloVista = Ui.tv(this, "INICIO", 12, Omega.CIAN, true);
         tituloVista.setLetterSpacing(0.32f);
         textos.addView(tituloVista);
@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
         barra.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.setMargins(Ui.dp(this, 14), Ui.dp(this, 2), Ui.dp(this, 14), Ui.dp(this, 12));
+        bp.setMargins(Ui.dp(this, 10), Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 8));
         barra.setLayoutParams(bp);
         String[][] items = {{"inicio", "⌂\nInicio"}, {"modelos", "⧉\nModelos"}, {"chat", "💬\nChat"},
                 {"claves", "🔑\nClaves"}, {"mas", "•••\nMás"}};
@@ -507,6 +507,11 @@ public class MainActivity extends Activity {
         filaEst2.addView(tarjetaStatInicio("▦", Omega.MAGENTA, "Modelos activos", estModelos), peso());
         filaEst2.addView(tarjetaStatInicio("◷", Omega.CIAN, "Tiempo activo", estTiempo), peso());
         c.addView(filaEst2);
+        // Núcleo 3D real (Filament + glTF dentro de la APK), relieve de la imagen.
+        LinearLayout nucleo3d = Ui.col(this);
+        nucleo3d.addView(Ui.tv(this, "Núcleo FreeLLMAPI · 3D", 13, Tema.texto, true));
+        nucleo3d.addView(Motor3D.crear(this, 132));
+        c.addView(Ui.tarjeta(this, nucleo3d));
         LinearLayout uso = Ui.col(this);
         uso.addView(Ui.tv(this, "Uso y límites", 15, Tema.texto, true));
         uso.addView(Ui.tv(this, "Sin límite diario conocido en el motor: no se inventa cuota. "
@@ -2603,18 +2608,31 @@ public class MainActivity extends Activity {
 
     // ---------------- MÁS ----------------
     private View vistaMas() {
+        // Referencia 005: título Más + módulos, Multimedia ancha, pares
+        // Agentes/Analítica, Registros/Auditoría, Terminal/Ajustes, Temas ancha.
         LinearLayout c = Ui.col(this);
-        c.addView(Ui.titulo(this, "Más"));
-        c.addView(Ui.subtitulo(this, "Todos los apartados de FreeLLMAPI"));
+        LinearLayout cab = Ui.row(this);
+        cab.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 2));
+        cab.addView(Omega.textoDegradado(this, "Más", 30));
+        cab.addView(Omega.chipEstado(this, "8 módulos", true));
+        c.addView(cab);
+        c.addView(Ui.subtitulo(this, "Herramientas y utilidades avanzadas de tu instancia"));
+        c.addView(tarjetaMasAncha("multimedia", "🎬", "Multimedia",
+                "Generación de imágenes, vídeo y audio · Imagen · Vídeo · Audio"));
+        c.addView(filaMas(
+                new String[]{"agentes", "🤖", "Agentes", "Autónomos y flujos multi-paso"},
+                new String[]{"analitica", "📊", "Analítica", "Uso, latencia y costos en tiempo real"}));
+        c.addView(filaMas(
+                new String[]{"registros", "📄", "Registros", "Logs de solicitudes y errores"},
+                new String[]{"auditoria", "🛡", "Auditoría / Pentesting", "Escaneos y pruebas de seguridad"}));
+        c.addView(filaMas(
+                new String[]{"terminal", ">_", "Terminal", "Consola remota y comandos"},
+                new String[]{"ajustes", "⚙", "Ajustes", "Configuración de la app"}));
+        c.addView(tarjetaMasAncha("temas", "🎨", "Temas",
+                "Personaliza el modo futurista · " + Tema.nombreTema));
+        // Resto de apartados reales, sin perder funciones, en rejilla de 3.
+        c.addView(Omega.seccion(this, "Más apartados", null, null));
         String[][] items = {
-                {"multimedia", "🎬", "Multimedia", "Imagen, voz, transcripción, embeddings y búsqueda"},
-                {"agentes", "🤖", "Agentes", "Perfiles, clientes y agentes conectados por API"},
-                {"auditoria", "🛡", "Auditoría / Pentesting", "Android, iOS, red, web, terminal y hallazgos"},
-                {"terminal", ">_", "Terminal", "IA + Terminal, IA + Manual y Manual"},
-                {"analitica", "📊", "Analítica", "Peticiones, tokens y latencia reales"},
-                {"registros", "📄", "Registros", "Motor y servidor"},
-                {"ajustes", "⚙", "Ajustes", "Temas, acceso del sistema y servidor"},
-                {"temas", "🎨", "Temas", "Apariencia y personalización"},
                 {"acceso-sistema", "🛡", "Acceso del sistema", "Root, Shizuku e identidad UID"},
                 {"hibrido", "∞", "Servidor híbrido", "FreeLLMAPI, online y Android"},
                 {"acceso-rapido", "⚡", "Acceso rápido", "Hasta 8 accesos de Inicio"},
@@ -2630,11 +2648,11 @@ public class MainActivity extends Activity {
             String[] it = items[i];
             LinearLayout col = Ui.col(this);
             col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col.addView(Omega.icono(this, it[1], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 58));
-            TextView nombre = Ui.tv(this, it[2], 16, Tema.texto, true);
+            col.addView(Omega.icono(this, it[1], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
+            TextView nombre = Ui.tv(this, it[2], 14, Tema.texto, true);
             nombre.setGravity(android.view.Gravity.CENTER);
             col.addView(nombre);
-            TextView desc = Ui.tv(this, it[3], 12, Tema.tenue, false);
+            TextView desc = Ui.tv(this, it[3], 11, Tema.tenue, false);
             desc.setGravity(android.view.Gravity.CENTER);
             col.addView(desc);
             View tarjeta = Ui.tarjeta(this, col);
@@ -2644,10 +2662,50 @@ public class MainActivity extends Activity {
             tarjeta.setOnClickListener(v -> irA(it[0]));
             filaActual.addView(tarjeta);
         }
+        LinearLayout pie = Ui.row(this);
+        pie.addView(Omega.icono(this, "AI", Omega.CIAN, 44));
+        LinearLayout pieTextos = Ui.col(this);
+        pieTextos.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        pieTextos.addView(Ui.tv(this, "Servidor local", 14, Tema.texto, true));
+        pieTextos.addView(Ui.tv(this, "127.0.0.1:3001 · " + MotorService.estado, 12, Tema.tenue, false));
+        pie.addView(pieTextos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        pie.addView(Omega.chipEstado(this, MotorService.estado, motorActivo()));
+        c.addView(Ui.tarjeta(this, pie));
         return Ui.scroll(this, c);
     }
 
+    private View tarjetaMasAncha(String destino, String glifo, String nombre, String desc) {
+        LinearLayout fila = Ui.row(this);
+        fila.addView(Omega.icono(this, glifo, Omega.CIAN, 54));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textos.addView(Ui.tv(this, nombre, 18, Tema.texto, true));
+        textos.addView(Ui.tv(this, desc, 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fila.addView(Ui.tv(this, "›", 22, Omega.CIAN, true));
+        View t = Ui.tarjeta(this, fila);
+        t.setOnClickListener(v -> irA(destino));
+        return t;
+    }
 
+    private View filaMas(String[] a, String[] b) {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(android.view.Gravity.TOP);
+        fila.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        for (String[] it : new String[][]{a, b}) {
+            LinearLayout col = Ui.col(this);
+            col.addView(Omega.icono(this, it[1], Omega.VIOLETA, 46));
+            col.addView(Ui.tv(this, it[2], 16, Tema.texto, true));
+            col.addView(Ui.tv(this, it[3], 12, Tema.tenue, false));
+            View t = Ui.tarjeta(this, col);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            t.setLayoutParams(lp);
+            t.setOnClickListener(v -> irA(it[0]));
+            fila.addView(t);
+        }
+        return fila;
+    }
 
     // ---------------- MULTIMEDIA (06) ----------------
     private View vistaMultimedia() {
@@ -3542,7 +3600,7 @@ public class MainActivity extends Activity {
         LinearLayout textosApp = Ui.col(this);
         textosApp.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosApp.addView(Ui.tv(this, "FreeLLMAPI", 17, Tema.texto, true));
-        textosApp.addView(Ui.tv(this, "v1.3.4 Alfa · Local · motor Node ARM64 dentro de la app",
+        textosApp.addView(Ui.tv(this, "v1.3.6 Alfa · Local · motor Node ARM64 dentro de la app",
                 13, Tema.tenue, false));
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
@@ -3717,7 +3775,7 @@ public class MainActivity extends Activity {
         c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
         c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
         c.addView(filaEnlace("ℹ", "Acerca de la aplicación",
-                "FreeLLMAPI v1.3.4 Alfa · © 2026 Dujani · licencias y actualizaciones",
+                "FreeLLMAPI v1.3.6 Alfa · © 2026 Dujani · licencias y actualizaciones",
                 "acerca"));
         c.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, c);
@@ -4190,7 +4248,7 @@ public class MainActivity extends Activity {
         filaEstado.addView(Omega.chipEstado(this, "FreeLLMAPI " + nombreHibrido(hibrido), motorActivo()));
         colEstado.addView(filaEstado);
         colEstado.addView(Ui.tv(this, "Servidor híbrido " + (motorActivo() ? "activo" : "detenido")
-                + " · 🤖 Android · v1.3.4 Alfa", 13, Tema.tenue, false));
+                + " · 🤖 Android · v1.3.6 Alfa", 13, Tema.tenue, false));
         LinearLayout stats = Ui.row(this);
         TextView tLatencia = statMini("LATENCIA", "—");
         TextView tPeticiones = statMini("PETICIONES", "—");
@@ -4603,11 +4661,11 @@ public class MainActivity extends Activity {
     private View cabeceraGrande(String glifo, int color, String titulo, String subtitulo, TextView chip) {
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
-        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 8));
-        fila.addView(Omega.icono(this, glifo, color, 56));
+        fila.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 4));
+        fila.addView(Omega.icono(this, glifo, color, 46));
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
-        textos.addView(Omega.textoDegradado(this, titulo, 27));
+        textos.addView(Omega.textoDegradado(this, titulo, 22));
         textos.addView(Ui.tv(this, subtitulo, 13, Tema.tenue, false));
         fila.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (chip != null) fila.addView(chip);

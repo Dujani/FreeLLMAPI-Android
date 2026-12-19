@@ -20,7 +20,7 @@ for cap in sorted(glob.glob(capdir+'/*.png')):
     ra=np.asarray(r).astype(float); ca=np.asarray(c).astype(float); dif=np.abs(ra-ca)
     mse=float((dif**2).mean())
     res[name]={'ssim':round(float(np.mean([ssim(ra[:,:,i],ca[:,:,i]) for i in range(3)])),4),
-      'psnr':round(10*math.log10(255**2/mse),2) if mse else 99,
+      'psnr':round(10*math.log10(255**2/mse),2) if mse else 99,'mae':round(float(dif.mean()),2),'rmse':round(math.sqrt(mse),2),
       'pixeles_distintos_pct':round(float((dif.max(2)>16).mean()*100),2),'strict':False}
     mag=np.clip(dif.max(2)/255,0,1); heat=np.zeros((*mag.shape,3),dtype=np.uint8)
     heat[:,:,0]=(mag*255).astype(np.uint8); heat[:,:,1]=(np.clip(mag*2-.5,0,1)*255).astype(np.uint8)

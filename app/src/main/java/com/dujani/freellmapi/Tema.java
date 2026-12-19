@@ -249,15 +249,15 @@ public final class Tema {
         GradientDrawable cuerpo = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 claro ? new int[]{superficie, superficie2}
-                      : new int[]{0xE60A1226, 0xE60D0A24, 0xE6050818});
+                      : new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
         cuerpo.setShape(GradientDrawable.RECTANGLE);
         cuerpo.setCornerRadius(Math.max(radio, 14f) * pxPorDp);
         cuerpo.setStroke(Math.max(1, Math.round(1.2f * pxPorDp)),
-                claro ? borde : Color.argb(150, 0, 229, 255));
+                claro ? borde : Color.argb(185, 0, 229, 255));
         if (relieve <= 0 || claro) return cuerpo;
         GradientDrawable resplandor = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(46, 0, 229, 255), Color.argb(40, 139, 92, 246)});
+                new int[]{Color.argb(70, 0, 229, 255), Color.argb(62, 139, 92, 246)});
         resplandor.setShape(GradientDrawable.RECTANGLE);
         resplandor.setCornerRadius(Math.max(radio, 14f) * pxPorDp);
         LayerDrawable capas = new LayerDrawable(new Drawable[]{resplandor, cuerpo});
@@ -296,7 +296,7 @@ public final class Tema {
         } else {
             GradientDrawable oscuro = new GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xE60A1226, 0xE60D0A24});
+                    new int[]{0xF20A1A3A, 0xF2120E33});
             oscuro.setShape(GradientDrawable.RECTANGLE);
             oscuro.setCornerRadius(Math.max(radio, 12f) * pxPorDp);
             oscuro.setStroke(Math.max(1, Math.round(pxPorDp)), trazo);
@@ -330,7 +330,7 @@ public final class Tema {
     public static Drawable barraInferior() {
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xF20A1226, 0xF20D0A24, 0xF2050818});
+                new int[]{0xF20A1A3A, 0xF2120E33, 0xF2060B22});
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(26f * pxPorDp);
         g.setStroke(Math.max(1, Math.round(1.2f * pxPorDp)), Color.argb(160, 0, 229, 255));
