@@ -252,7 +252,7 @@ public final class Terminal {
         textos.addView(Ui.tv(e.ctx, "TERMINAL", 26, Tema.texto, true));
         LinearLayout filaMarca = Ui.row(e.ctx);
         filaMarca.addView(Omega.textoDegradado(e.ctx, "FreeLLMAPI", 21));
-        TextView chip = Omega.chipEstado(e.ctx, "v1.3.7 Alfa", true);
+        TextView chip = Omega.chipEstado(e.ctx, "v1.3.8 Alfa", true);
         LinearLayout.LayoutParams lpChip = Ui.lp(-2, -2);
         lpChip.setMargins(Ui.dp(e.ctx, 8), 0, 0, 0);
         chip.setLayoutParams(lpChip);
@@ -277,7 +277,7 @@ public final class Terminal {
         chips.addView(chipTermux);
         View esp = new View(e.ctx);
         chips.addView(esp, new LinearLayout.LayoutParams(0, -2, 1f));
-        chips.addView(Omega.chipEstado(e.ctx, "v1.3.7 Alfa", true));
+        chips.addView(Omega.chipEstado(e.ctx, "v1.3.8 Alfa", true));
         colCab.addView(chips);
         return colCab;
     }
@@ -413,34 +413,7 @@ public final class Terminal {
         LinearLayout fila = Ui.row(e.ctx);
         fila.setGravity(Gravity.TOP);
 
-        // 3. PAQUETES
-        LinearLayout colP = Ui.col(e.ctx);
-        colP.addView(Omega.seccion(e.ctx, "PAQUETES", null, null));
-        LinearLayout tarjetaP = tarjetaCol(e);
-        LinearLayout filaCuenta = Ui.row(e.ctx);
-        e.textoPaquetesCuenta = Ui.tv(e.ctx, "", 13, C_ACENTO, true);
-        filaCuenta.addView(e.textoPaquetesCuenta,
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        Button btnTodos = Ui.btn(e.ctx, "Todos", false, v -> {
-            if (e.paquetesSel.size() >= PAQUETES.length) e.paquetesSel.clear();
-            else for (String[] p : PAQUETES) e.paquetesSel.add(p[0]);
-            guardarSelecciones(e);
-            refrescarPaquetesChips(e);
-        });
-        btnTodos.setTextSize(12);
-        filaCuenta.addView(btnTodos);
-        tarjetaP.addView(filaCuenta);
-        tarjetaP.addView(Omega.proximamente(e.ctx));
-        tarjetaP.addView(Ui.tv(e.ctx,
-                "Selección guardada. En Termux interno se instalan con apt/pkg reales "
-                        + "(sección Paquetes); el estado se comprueba abajo con «command -v».",
-                11, Tema.tenue, false));
-        e.zonaPaquetesChips = Ui.col(e.ctx);
-        tarjetaP.addView(e.zonaPaquetesChips);
-        colP.addView(tarjetaP);
-        fila.addView(colP, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        // 4. COMANDOS
+        // COMANDOS (Paquetes: una sola vez, apt real en Termux interno)
         LinearLayout colC = Ui.col(e.ctx);
         colC.addView(Omega.seccion(e.ctx, "COMANDOS", "Personalizados", null));
         LinearLayout tarjetaC = tarjetaCol(e);
@@ -471,41 +444,8 @@ public final class Terminal {
         colC.addView(tarjetaC);
         fila.addView(colC, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        refrescarPaquetesChips(e);
         refrescarComandos(e);
         return fila;
-    }
-
-    private static void refrescarPaquetesChips(Estado e) {
-        if (e.zonaPaquetesChips == null) return;
-        e.zonaPaquetesChips.removeAllViews();
-        if (e.textoPaquetesCuenta != null) {
-            e.textoPaquetesCuenta.setText(e.paquetesSel.size() + " / " + PAQUETES.length);
-        }
-        LinearLayout fila = null;
-        for (int i = 0; i < PAQUETES.length; i++) {
-            if (i % 2 == 0) {
-                fila = Ui.row(e.ctx);
-                e.zonaPaquetesChips.addView(fila);
-            }
-            String nombre = PAQUETES[i][0];
-            boolean activo = e.paquetesSel.contains(nombre);
-            TextView chip = Ui.tv(e.ctx, nombre + (activo ? "  ✓" : "  ○"), 12,
-                    activo ? Tema.sobreAcento : Tema.tenue, activo);
-            chip.setBackground(Tema.chip(activo));
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 6), Ui.dp(e.ctx, 6));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            lp.setMargins(Ui.dp(e.ctx, 2), Ui.dp(e.ctx, 2), Ui.dp(e.ctx, 2), Ui.dp(e.ctx, 2));
-            chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> {
-                if (activo) e.paquetesSel.remove(nombre);
-                else e.paquetesSel.add(nombre);
-                guardarSelecciones(e);
-                refrescarPaquetesChips(e);
-            });
-            fila.addView(chip);
-        }
     }
 
     private static final String[] COMANDOS_PREDEFINIDOS = {
@@ -1127,7 +1067,7 @@ public final class Terminal {
         LinearLayout textos = Ui.col(e.ctx);
         textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(e.ctx, "MANUAL + TERMINAL", 20));
-        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.7 Alfa · MODO LOCAL",
+        textos.addView(Ui.tv(e.ctx, "FreeLLMAPI · v1.3.8 Alfa · MODO LOCAL",
                 12, Omega.VIOLETA, true));
         cab.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(cab);
@@ -1471,7 +1411,16 @@ public final class Terminal {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
             tarjeta.setLayoutParams(lp);
-            tarjeta.setOnClickListener(v -> scrollA(e, e.zonaTermuxInterno));
+            final String nombreModulo = m[1];
+            tarjeta.setOnClickListener(v -> {
+                String tag = "Paquetes".equals(nombreModulo) ? "termux-paquetes"
+                        : "Repositorios".equals(nombreModulo) ? "termux-repos"
+                        : "Estilo".equals(nombreModulo) ? "termux-styling"
+                        : "API".equals(nombreModulo) ? "termux-api" : "termux-modulos";
+                View destino = e.zonaTermuxInterno == null ? null
+                        : e.zonaTermuxInterno.findViewWithTag(tag);
+                scrollA(e, destino != null ? destino : e.zonaTermuxInterno);
+            });
             fila.addView(tarjeta);
         }
         return col;
@@ -1520,11 +1469,6 @@ public final class Terminal {
             detenerTodo(e);
             Ui.toast(e.ctx, "Proceso detenido");
         });
-        item.accept("Estilo", () -> scrollA(e, e.zonaTermuxInterno));
-        item.accept("Elegir color", () ->
-                TermuxEstilo.mostrarSelector(e.ctx, true, () -> refrescarTermuxInterno(e)));
-        item.accept("Elegir fuente", () ->
-                TermuxEstilo.mostrarSelector(e.ctx, false, () -> refrescarTermuxInterno(e)));
         boolean pantalla = Prefs.getBool("terminal_pantalla_encendida", false);
         item.accept("Mantener pantalla encendida: " + (pantalla ? "sí ✓" : "no"), () -> {
             boolean nuevo = !pantalla;
@@ -1552,7 +1496,7 @@ public final class Terminal {
         item.accept("Ajustes", () -> e.act.irA("ajustes"));
         item.accept("Reportar problema", () -> compartirTexto(e,
                 "Reporte de problema — FreeLLMAPI Terminal",
-                "Versión: v1.3.7 Alfa\nModo: " + e.modo + "\n\n"
+                "Versión: v1.3.8 Alfa\nModo: " + e.modo + "\n\n"
                         + e.salida.getText().toString()));
         Button cerrar = Ui.btn(e.ctx, "Cerrar", false, v -> {
             if (dialogoRef[0] != null) dialogoRef[0].dismiss();
@@ -2866,19 +2810,13 @@ public final class Terminal {
 
         LinearLayout fila = Ui.row(e.ctx);
         if ("termux".equals(d.id)) {
-            Button btnTermux = Ui.btn(e.ctx,
-                    TermuxInterno.instalado(e.ctx)
-                            ? "Abrir sesiones / paquetes"
-                            : "▶ Instalar Termux interno", true, v -> {
-                        if (TermuxInterno.instalado(e.ctx)) {
-                            scrollA(e, e.zonaTermuxInterno);
-                        } else {
-                            iniciarInstalacion(e);
-                        }
-                    });
-            btnTermux.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-            fila.addView(btnTermux);
-            col.addView(fila);
+            if (!TermuxInterno.instalado(e.ctx)) {
+                Button btnTermux = Ui.btn(e.ctx, "▶ Instalar Termux interno", true,
+                        v -> iniciarInstalacion(e));
+                btnTermux.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                fila.addView(btnTermux);
+                col.addView(fila);
+            }
             col.addView(Ui.tv(e.ctx,
                     "Bootstrap oficial aarch64 de termux-packages (GPLv3), "
                             + "descarga verificada o incluido en la APK; proot enlaza "

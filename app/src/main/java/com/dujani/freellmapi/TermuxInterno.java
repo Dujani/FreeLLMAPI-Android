@@ -946,57 +946,6 @@ public final class TermuxInterno {
         return col;
     }
 
-    /**
-     * 2. COMPLEMENTOS (32b): API, Styling, Boot, Tasker, Float, Widget en
-     * rejilla 3x2 con ✓ cuando el módulo interno está activo. Pulsar lleva a
-     * su apartado real dentro de la sección Termux interno.
-     */
-    public static View crearComplementos(Context ctx, Runnable irASeccion) {
-        LinearLayout col = Ui.col(ctx);
-        col.addView(Omega.seccion(ctx, "2. COMPLEMENTOS", "Extras opcionales", null));
-        LinearLayout tarjeta = Ui.col(ctx);
-        tarjeta.setBackground(Tema.tarjeta());
-        int pad = Ui.dp(ctx, 12);
-        tarjeta.setPadding(pad, pad, pad, pad);
-        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
-        lp.setMargins(0, Ui.dp(ctx, 4), 0, Ui.dp(ctx, 8));
-        tarjeta.setLayoutParams(lp);
-
-        Object[][] complementos = {
-                {"</>", "API", TermuxApi.activo()},
-                {"🎨", "Styling", true},
-                {"⚡", "Boot", Prefs.getBool("termux_boot_activo", true)},
-                {"⚙", "Tasker", true},
-                {"▭", "Float", Settings.canDrawOverlays(ctx)},
-                {"▦", "Widget", true},
-        };
-        for (int i = 0; i < complementos.length; i += 3) {
-            LinearLayout fila = Ui.row(ctx);
-            for (int j = i; j < Math.min(i + 3, complementos.length); j++) {
-                String icono = (String) complementos[j][0];
-                String nombre = (String) complementos[j][1];
-                boolean activo = (Boolean) complementos[j][2];
-                Button b = Ui.btn(ctx,
-                        icono + " " + nombre + (activo ? "  ✓" : "  ○"), activo, v -> {
-                            if ("API".equals(nombre)) TermuxApi.iniciar(ctx);
-                            if (irASeccion != null) irASeccion.run();
-                        });
-                b.setTextSize(13);
-                b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                fila.addView(b);
-            }
-            tarjeta.addView(fila);
-        }
-        tarjeta.addView(Ui.tv(ctx,
-                "Módulos internos de FreeLLMAPI (equivalentes a termux-api, "
-                        + "termux-styling, termux-boot, termux-tasker, termux-float "
-                        + "y termux-widget), sin instalar apps extra. ✓ = activo; "
-                        + "Float necesita tu permiso de superposición.",
-                11, Tema.tenue, false));
-        col.addView(tarjeta);
-        return col;
-    }
-
     private static LinearLayout tarjetaUi(Context ctx) {
         LinearLayout col = Ui.col(ctx);
         col.setBackground(Tema.tarjeta());
@@ -1148,6 +1097,7 @@ public final class TermuxInterno {
 
         // Repos opcionales.
         LinearLayout tarjetaRepos = tarjetaUi(ctx);
+        tarjetaRepos.setTag("termux-repos");
         tarjetaRepos.addView(Ui.tv(ctx, "Repositorios termux-packages", 15, Tema.texto, true));
         tarjetaRepos.addView(Ui.tv(ctx,
                 "main: incluido en el bootstrap (packages-cf.termux.dev/apt/termux-main). "
@@ -1379,6 +1329,7 @@ public final class TermuxInterno {
 
     private static View crearModulos(Context ctx, Runnable alCambiar) {
         LinearLayout tarjeta = tarjetaUi(ctx);
+        tarjeta.setTag("termux-modulos");
         tarjeta.addView(Ui.tv(ctx, "Boot · Tasker · Float · Widget", 15, Tema.texto, true));
 
         boolean boot = Prefs.getBool("termux_boot_activo", true);

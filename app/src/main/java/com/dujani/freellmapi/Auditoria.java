@@ -229,7 +229,7 @@ public class Auditoria {
         root.addView(Omega.seccion(c, "Herramientas rápidas", "Personalizar", v -> a.irA("ajustes")));
         LinearLayout rapidas = Ui.row(c);
         String[][] rap = {{">_", "Terminal", "Shell segura"}, {"📋", "Plan", "Metodología"},
-                {"⚙", "Flujo", "Automatización"}, {"📄", "Hallazgos", "CVSS · Reporte"}};
+                {"⚙", "Flujo", "Automatización"}};
         for (String[] r : rap) {
             final String destino = r[1];
             LinearLayout col = Ui.col(c);
@@ -894,10 +894,7 @@ public class Auditoria {
             String sev = normalizarSeveridad(o.optString("severidad"));
             col.addView(filaSemaforo(c, colorSeveridad(sev), o.optString("titulo"),
                     truncar(o.optString("evidencia"), 140),
-                    sev.toUpperCase(Locale.ROOT) + " ›",
-                    new View.OnClickListener() {
-                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
-                    }));
+                    sev.toUpperCase(Locale.ROOT), null));
         }
     }
 
@@ -2962,9 +2959,7 @@ public class Auditoria {
                 {"↺", "Restauración", "Backups, unbrick y recuperación de sistema.", "SISTEMA", "prox",
                         "Restaurar exige firmware oficial exacto y modo de descarga/fastboot verificados. Aquí no se ejecuta ninguna restauración."},
                 {"🧠", "IA", "Asistente FreeLLMAPI para dudas y scripts.", "FreeLLMAPI", "",
-                        "Pregunta a la IA de FreeLLMAPI en el chat. La IA no ejecuta root ni flasheo por ti."},
-                {"🕘", "Historial", "Tus consultas, descargas e instalaciones recientes.", "LOCAL", "",
-                        "Historial real guardado en la app: hallazgos y planes. No hay descargas ni instalaciones registradas desde esta pantalla."}
+                        "Pregunta a la IA de FreeLLMAPI en el chat. La IA no ejecuta root ni flasheo por ti."}
         };
         final LinearLayout zonaModulos = Ui.col(c);
         final LinearLayout detalle = Ui.col(c);
@@ -3040,13 +3035,6 @@ public class Auditoria {
                     public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
                 }));
         root.addView(Ui.tarjeta(c, historial));
-        LinearLayout ayuda = Ui.col(c);
-        ayuda.addView(Ui.tv(c, "¿Necesitas ayuda con tu dispositivo?", 16, Tema.texto, true));
-        ayuda.addView(Ui.tv(c, "Pregunta a la IA de FreeLLMAPI", 13, Tema.tenue, false));
-        ayuda.addView(boton(c, "Consultar ahora →", new View.OnClickListener() {
-            public void onClick(View v) { a.irA("chat"); }
-        }));
-        root.addView(Ui.tarjeta(c, ayuda));
 
         root.addView(subtitulo(c, "Custom ROM: identificar archivo"));
         root.addView(tenue(c, "Sube una ROM/ZIP/IMG solo para identificarla por nombre, tamaño, SHA-256 y entradas. No se instala ni se flashea."));
@@ -3577,15 +3565,13 @@ public class Auditoria {
                 }
             }
         };
-        String[] filtrosIos = {"▦ Todos", "🔓 Jailbreak", "⬢ Firmware", "🧰 Herramientas", "✦ IA", "→ Más"};
-        final String[] clavesIos = {"", "jailbreak", "firmware", "herramientas", "ia", ""};
+        String[] filtrosIos = {"▦ Todos", "🔓 Jailbreak", "⬢ Firmware", "🧰 Herramientas", "→ Más"};
+        final String[] clavesIos = {"", "jailbreak", "firmware", "herramientas", ""};
         View.OnClickListener[] listenersIos = new View.OnClickListener[filtrosIos.length];
         for (int i = 0; i < filtrosIos.length; i++) {
             final String clave = clavesIos[i];
-            final boolean esIa = i == 4;
             listenersIos[i] = new View.OnClickListener() {
                 public void onClick(View v) {
-                    if (esIa) { a.irA("chat"); return; }
                     filtroIos[0] = clave;
                     pintarModulos.run();
                 }
@@ -3618,10 +3604,6 @@ public class Auditoria {
             JSONArray arrPlanes = Prefs.getArr("planes");
             planes = arrPlanes == null ? 0 : arrPlanes.length();
         } catch (Exception ignored) { }
-        root.addView(Omega.seccion(c, "Acceso rápido", "Historial ›",
-                new View.OnClickListener() {
-                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
-                }));
         LinearLayout historial = Ui.col(c);
         historial.addView(filaSemaforo(c, Omega.CIAN, "Historial",
                 "Tus consultas y descargas en la app (sin entradas inventadas)",
@@ -3801,7 +3783,10 @@ public class Auditoria {
         root.addView(tarjetaCve(c, "Para el objetivo escaneado: producto/versión solo si el banner los confirma."));
         LinearLayout hallazgos = Ui.col(c);
         hallazgos.addView(Omega.seccion(c, "Hallazgos de red guardados",
-                hallazgosRed.size() + " guardados", null));
+                hallazgosRed.size() + " guardados ›",
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
         anadirHallazgosOrigen(a, hallazgos, "Red", 4);
         root.addView(Ui.tarjeta(c, hallazgos));
         root.addView(boton(c, "✦ Analizar con FreeLLMAPI", new View.OnClickListener() {
@@ -4617,13 +4602,6 @@ public class Auditoria {
             root.addView(chipsFiltro(c,
                     new String[]{"Hallazgos", "👁 Secretos", "⬢ Dependencias", "⚙ Configuración"},
                     new View.OnClickListener[]{elegirListener, elegirListener, elegirListener, elegirListener}));
-            root.addView(chipsFiltro(c, new String[]{"● Todos", "● Crítica", "● Alta", "● Media", "⇅ Severidad"},
-                    new View.OnClickListener[]{
-                            new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
-                            new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
-                            new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
-                            new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } },
-                            new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Hallazgos"); } }}));
         }
 
         // Identificación del objetivo/archivo (real o no identificado)
@@ -4762,8 +4740,8 @@ public class Auditoria {
 
         root.addView(tarjetaCve(c, "Para " + titulo + " sin producto/versión confirmados con evidencia."));
         LinearLayout hallazgos = Ui.col(c);
-        hallazgos.addView(Omega.seccion(c, "Hallazgos guardados", "Ver detalle ›",
-                new View.OnClickListener() {
+        hallazgos.addView(Omega.seccion(c, "Hallazgos guardados", codigo ? null : "Ver detalle ›",
+                codigo ? null : new View.OnClickListener() {
                     public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
                 }));
         anadirHallazgosOrigen(a, hallazgos, titulo, 3);
@@ -5437,12 +5415,10 @@ public class Auditoria {
         cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "IA", "Asistente inteligente FreeLLMAPI", MotorService.estado, ""},
                 {">_", "Terminal", "Consola local (no ADB remoto)", "$ local", ""},
-                {"📖", "IA Manual", "Guía asistida paso a paso", "en el chat", ""},
                 {"📚", "Manual Terminal", "Comandos y referencia completa", "en Terminal", ""}
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } },
-                new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         root.addView(Ui.scroll(c, cabeceraCol),
                 new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
@@ -5520,11 +5496,9 @@ public class Auditoria {
         cabeceraCol.addView(modulos(c, 3, new String[][]{
                 {"🧠", "IA Terminal", "Asistente inteligente en terminal", "", ""},
                 {"📖", "IA Manual", "Guía guiada con IA", "", ""},
-                {"📄", "Manual", "Documentación FreeLLMAPI", "", ""},
                 {">_", "Terminal", "Comandos ADB y shell (local)", "", ""}
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } },
-                new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         root.addView(Ui.scroll(c, cabeceraCol),

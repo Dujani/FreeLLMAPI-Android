@@ -486,7 +486,7 @@ public class MainActivity extends Activity {
 
         // ---- Tipo de servidor: 3 tarjetas en fila, pulsables ----
         View seccionTipoInicio = seccionInicio("⧉", Omega.CIAN, "Tipo de servidor",
-                accionSeccion("Cambiar", v -> dialogoHibrido()));
+                null);
         LinearLayout filaTipo = Ui.row(this);
         filaTipo.setGravity(Gravity.TOP);
         filaTipo.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
@@ -1509,7 +1509,7 @@ public class MainActivity extends Activity {
             }
             if (filtrados.isEmpty()) lista.addView(Ui.tarjeta(this,
                     Ui.tv(this, motorActivo() ? "Sin modelos para ese filtro"
-                            : "Motor detenido: inicia el motor en Inicio para ver el catálogo real",
+                            : "Motor detenido: inicia el motor en Ajustes para ver el catálogo real",
                             14, Tema.tenue, false)));
         };
         pintarRef[0] = pintar;
@@ -1640,8 +1640,7 @@ public class MainActivity extends Activity {
         filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar("http://127.0.0.1:3001/v1")));
         col.addView(filaEnd);
         col.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Editar cadena", false, v -> dialogoModeloChat(cadena)),
-                Ui.btn(this, "Ver en Chat", false, v -> irA("chat"))));
+                Ui.btn(this, "Editar cadena", false, v -> dialogoModeloChat(cadena))));
         return Ui.tarjeta(this, col);
     }
 
@@ -1749,7 +1748,7 @@ public class MainActivity extends Activity {
         if (mensajesChat.isEmpty()) mensajes.addView(Ui.tarjeta(this,
                 Ui.tv(this, motorActivo()
                         ? "Hola, estoy listo. Puedo ayudarte a programar, auditar o ejecutar comandos en la Terminal. ¿En qué trabajamos hoy?"
-                        : "Inicia el motor en Inicio para chatear con los modelos reales.", 14, Tema.tenue, false)));
+                        : "Inicia el motor en Ajustes para chatear con los modelos reales.", 14, Tema.tenue, false)));
         c.addView(mensajes);
         android.widget.EditText entrada = Ui.input(this, "Escribir mensaje…", false);
         entrada.setSingleLine(false);
@@ -1939,7 +1938,7 @@ public class MainActivity extends Activity {
     private void enviarChat(android.widget.EditText entrada, LinearLayout mensajes, TextView deteccion) {
         String texto = entrada.getText().toString().trim();
         if (texto.isEmpty()) return;
-        if (!motorActivo()) { Ui.toast(this, "Inicia el motor en Inicio"); return; }
+        if (!motorActivo()) { Ui.toast(this, "Inicia el motor en Ajustes"); return; }
         String modo = modoChatManual.isEmpty() ? detectarModo(texto) : modoChatManual;
         mensajesChat.add(new String[]{"user", texto, horaActual()});
         mensajes.addView(burbuja("user", texto, horaActual()));
@@ -2125,13 +2124,11 @@ public class MainActivity extends Activity {
                     });
                 })));
         alta.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Añadir IA local", false, v -> irA("ia-local")),
                 Ui.btn(this, "Catálogo Hugging Face ↗", false, v -> abrirUrl(
                         "https://huggingface.co/models?library=gguf"))));
         alta.addView(Ui.tv(this, "Modelos locales y de Hugging Face sin clave", 12, Tema.tenue, false));
         c.addView(Ui.tarjeta(this, alta));
         c.addView(tarjetaDescargaSync());
-        c.addView(vistaIaLocal());
         return Ui.scroll(this, c);
     }
 
@@ -2196,8 +2193,7 @@ public class MainActivity extends Activity {
                 Ui.btn(this, "✕ Cancelar", false, v -> {
                     cancelarDescarga = true;
                     Ui.toast(this, descargandoLocal ? "Cancelando descarga…" : "Sin descarga en curso");
-                }),
-                Ui.btn(this, "🗑 Eliminar", false, v -> irA("ia-local"))));
+                })));
         return Ui.tarjeta(this, col);
     }
 
@@ -2594,7 +2590,7 @@ public class MainActivity extends Activity {
         // Panel de la herramienta seleccionada
         TextView salida = Ui.tv(this, motorActivo()
                 ? "La respuesta real del motor aparecerá aquí."
-                : "Inicia el motor en Inicio; si ningún proveedor conectado lo admite, verás el error real.",
+                : "Inicia el motor en Ajustes; si ningún proveedor conectado lo admite, verás el error real.",
                 13, Tema.texto, false);
         salida.setTextIsSelectable(true);
         final android.widget.ImageView[] imgPreviaRef = {null};
@@ -2749,7 +2745,7 @@ public class MainActivity extends Activity {
 
     private void ejecutarMultimedia(String texto, TextView salida,
             android.widget.ImageView imgPrevia, byte[][] imgBytes) {
-        if (!motorActivo()) { salida.setText("Inicia el motor en Inicio"); return; }
+        if (!motorActivo()) { salida.setText("Inicia el motor en Ajustes"); return; }
         if (texto.trim().isEmpty()) { salida.setText("Escribe primero el texto o la descripción"); return; }
         JSONObject body = new JSONObject();
         String ruta;
@@ -2949,7 +2945,6 @@ public class MainActivity extends Activity {
                         ? "Participa en el modo híbrido actual"
                         : "No participa: actívalo en Servidor híbrido", 12, Tema.tenue, false));
                 col.addView(Ui.filaBotones(this,
-                        Ui.btn(this, "Configurar origen", false, v -> irA("hibrido")),
                         Ui.btn(this, "Claves", false, v -> irA("claves"))));
                 fila.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 lista.addView(Ui.tarjeta(this, fila));
@@ -2972,8 +2967,7 @@ public class MainActivity extends Activity {
         info.addView(Ui.tv(this, "Usa el endpoint http://127.0.0.1:3001/v1 con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
                 13, Tema.tenue, false));
         info.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Copiar endpoint", false, v -> copiar("http://127.0.0.1:3001/v1")),
-                Ui.btn(this, "Añadir agente local", false, v -> irA("ia-local"))));
+                Ui.btn(this, "Copiar endpoint", false, v -> copiar("http://127.0.0.1:3001/v1"))));
         c.addView(Ui.tarjeta(this, info));
         if (motorActivo()) {
             Api.analitica(new Api.JCb() {
@@ -3055,7 +3049,7 @@ public class MainActivity extends Activity {
         fila2.addView(tLatencia, peso()); fila2.addView(tErrores, peso());
         c.addView(fila2);
         TextView detalle = Ui.tv(this, motorActivo() ? "Cargando datos reales…"
-                : "Inicia el motor en Inicio", 13, Tema.tenue, false);
+                : "Inicia el motor en Ajustes", 13, Tema.tenue, false);
         c.addView(Ui.tarjeta(this, detalle));
         // Actividad por modelo + proveedores + salud
         LinearLayout colActividad = Ui.col(this);
@@ -3446,7 +3440,7 @@ public class MainActivity extends Activity {
         LinearLayout textosApp = Ui.col(this);
         textosApp.setPadding(Ui.dp(this, 12), 0, 0, 0);
         textosApp.addView(Ui.tv(this, "FreeLLMAPI", 17, Tema.texto, true));
-        textosApp.addView(Ui.tv(this, "v1.3.7 Alfa · Local · motor Node ARM64 dentro de la app",
+        textosApp.addView(Ui.tv(this, "v1.3.8 Alfa · Local · motor Node ARM64 dentro de la app",
                 13, Tema.tenue, false));
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
@@ -3621,7 +3615,7 @@ public class MainActivity extends Activity {
         c.addView(filaEnlace("⚡", "Acceso rápido", "Elige hasta 8 accesos de Inicio", "acceso-rapido"));
         c.addView(filaEnlace("⬇", "IA local", modelosLocales().length() + " modelo(s) instalado(s)", "ia-local"));
         c.addView(filaEnlace("ℹ", "Acerca de la aplicación",
-                "FreeLLMAPI v1.3.7 Alfa · © 2026 Dujani · licencias y actualizaciones",
+                "FreeLLMAPI v1.3.8 Alfa · © 2026 Dujani · licencias y actualizaciones",
                 "acerca"));
         c.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, c);
@@ -4094,7 +4088,7 @@ public class MainActivity extends Activity {
         filaEstado.addView(Omega.chipEstado(this, "FreeLLMAPI " + nombreHibrido(hibrido), motorActivo()));
         colEstado.addView(filaEstado);
         colEstado.addView(Ui.tv(this, "Servidor híbrido " + (motorActivo() ? "activo" : "detenido")
-                + " · 🤖 Android · v1.3.7 Alfa", 13, Tema.tenue, false));
+                + " · 🤖 Android · v1.3.8 Alfa", 13, Tema.tenue, false));
         LinearLayout stats = Ui.row(this);
         TextView tLatencia = statMini("LATENCIA", "—");
         TextView tPeticiones = statMini("PETICIONES", "—");
@@ -4109,7 +4103,7 @@ public class MainActivity extends Activity {
         colEstado.addView(filaEnd);
         c.addView(Ui.tarjeta(this, colEstado));
         // Combinaciones: interruptores por origen
-        c.addView(Omega.seccion(this, "Combinaciones", "Ver todas ›", v -> dialogoHibrido()));
+        c.addView(Omega.seccion(this, "Combinaciones", null, null));
         c.addView(Ui.subtitulo(this, "Activa al menos un origen; el modo se guarda al instante."));
         c.addView(tarjetaOrigen("🤖", "FreeLLMAPI", "Android · Principal · router del repositorio",
                 "freellmapi", hibrido, motorActivo()));
