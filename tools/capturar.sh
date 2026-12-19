@@ -1,0 +1,54 @@
+#!/bin/bash
+set -u
+adb devices
+adb install -r app/build/outputs/apk/debug/*.apk || exit 1
+adb shell wm size 1008x2240
+adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
+mkdir -p capturas-adb
+cap() {
+  adb shell am force-stop com.dujani.freellmapi
+  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
+  sleep 4
+  adb exec-out screencap -p > "capturas-adb/$1.png"
+  echo "capturada $1 ($2)"
+}
+cap 01-Inicio inicio
+cap 02-Modelos modelos
+cap 03-Chat chat
+cap 04-Claves claves
+cap 05-Mas mas
+cap 06-Multimedia multimedia
+cap 07-Agentes agentes
+cap 08-Analitica analitica
+cap 09-Registros registros
+cap 10-Ajustes ajustes
+cap 11-Temas temas
+cap 12-Acceso-del-sistema acceso-sistema
+cap 13-Servidor-hibrido hibrido
+cap 14-Acceso-rapido acceso-rapido
+cap 15-IA-local ia-local
+cap 16-Auditoria auditoria
+cap 17-Android "auditoria:Android"
+cap 18-Aplicaciones-instaladas "auditoria:Aplicaciones"
+cap 19-Ecosistema-Android "auditoria:EcosistemaAndroid"
+cap 20-APK "auditoria:APK"
+cap "21-iPhone-iOS" "auditoria:iPhone/iOS"
+cap 22-Ecosistema-iPhone-iOS "auditoria:EcosistemaIos"
+cap 23-Red "auditoria:Red"
+cap "24-Web-API" "auditoria:Web/API"
+cap 25-Linux "auditoria:Linux"
+cap "26-Windows-EXE" "auditoria:Windows EXE"
+cap "27-Codigo" "auditoria:Código"
+cap "28-Nube-IoT" "auditoria:Nube/IoT"
+cap "29-Depuracion-USB" "auditoria:Depuración USB"
+cap "30-Depuracion-inalambrica" "auditoria:Depuración inalámbrica"
+cap "31-Conexion-USB-universal" "auditoria:Conexión USB universal"
+cap 32-Terminal terminal
+cap "32.5 - Terminal unificar complementos" terminal
+cap "33-IA-Terminal" "terminal:ia"
+cap "34-IA-Manual" "terminal:ia_manual"
+cap "35-Manual-Terminal" "terminal:manual"
+cap 36-Hallazgos "auditoria:Hallazgos"
+cap 37-Plan "auditoria:Plan"
+cap 38-Flujo "auditoria:Flujo"
+ls -lh capturas-adb

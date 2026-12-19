@@ -95,6 +95,13 @@ public final class Licencias {
          + "implementaciones propias dentro de FreeLLMAPI; no se reclaman "
          + "derechos sobre el código original de Termux.",
          "GPL-3.0.txt", "https://github.com/termux/termux-app"},
+        {"LeafFlasher (devvsid / sid_imp) · Apache License 2.0",
+         "Opciones de flasheo Android-a-Android por USB OTG (Fastboot/"
+         + "FastbootD, payload.bin, ADB Sideload, particiones, archivos y "
+         + "herramientas) adaptadas como botones en Ecosistema Android. "
+         + "Implementación propia en FreeLLMAPI a partir de las opciones "
+         + "de ese proyecto; no se incluye su código. Apache License 2.0.",
+         "Apache-2.0.txt", "https://github.com/devvsid/LeafFlasher"},
         {"Índice de avisos (NOTICES)",
          "Resumen de componentes y licencias incluido en la APK.",
          "NOTICES.txt", ""},

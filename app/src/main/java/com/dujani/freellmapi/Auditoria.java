@@ -2639,6 +2639,206 @@ public class Auditoria {
     // Ecosistema Android (informativo, sin ejecutar nada)
     // ------------------------------------------------------------------
 
+
+    /**
+     * Opciones de un módulo de Ecosistema Android, con las opciones de
+     * flasheo Android-a-Android por USB OTG adaptadas de LeafFlasher
+     * (Apache-2.0, devvsid/sid_imp) a cada opción compatible. Función real
+     * donde es viable; PRÓXIMAMENTE rojo debajo del nombre donde falta el
+     * protocolo verificado. Nunca se finge un flasheo.
+     */
+    private static View vistaEcoOpcion(final MainActivity a, final String[] m) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(cabecera(c, m[0], m[1].toUpperCase(), "ECOSISTEMA ANDROID",
+                m[2], m[3], "prox".equals(m[4])));
+        if ("prox".equals(m[4])) {
+            root.addView(tarjetaTextoProximamente(c, m[1],
+                    m[5] + "\nEstado: informativo / no comprobado en este dispositivo."));
+        } else {
+            root.addView(tarjetaTexto(c, m[1], m[5]));
+        }
+        root.addView(tarjetaTexto(c, "Seguridad antes de flashear",
+                "Solo un objetivo propio o autorizado, nunca este teléfono. "
+                + "Fastboot exige bootloader desbloqueado del objetivo, copia "
+                + "previa completa, batería cargada y modelo/compilación "
+                + "exactos confirmados. Flashear, formatear o borrar pedirá "
+                + "confirmación explícita cuando el protocolo esté conectado."));
+        final TextView salida = resultado(c, "Sin acción todavía.");
+        final CheckBox auth = checkAutorizacion(c,
+                "El archivo/objetivo es mío o tengo autorización para usarlo.");
+        root.addView(auth);
+
+        // nombre, tipo, motivo/destino. Tipos: prox, identificar, usb,
+        // terminal, chat, hallazgos, dispositivo.
+        String[][] botones;
+        String n = m[1];
+        if ("Custom ROM".equals(n) || "Instalación".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar ROM .zip / payload.bin / carpeta e identificarla", "identificar", ""},
+                {"Asistente de flasheo: slot A / B / A+B", "prox", "falta protocolo Fastboot/FastbootD verificado por USB OTG"},
+                {"Wipe limpio (clean) o sucio (dirty)", "prox", "falta protocolo verificado; formatear exige confirmación y copia previa"},
+                {"Añadir .img extra al flasheo", "identificar", ""},
+                {"Desactivar dm-verity / vbmeta", "prox", "falta protocolo verificado y vbmeta exacto del objetivo"},
+                {"Ver pasos del flasheo antes de ejecutar", "pasos", ""},
+                {"Reiniciar objetivo: Bootloader ↔ FastbootD", "prox", "falta cliente Fastboot verificado y objetivo autorizado conectado"},
+                {"Ejecutar script .bat / .sh de flasheo", "prox", "falta intérprete seguro de scripts con confirmación paso a paso"},
+                {"Instalar / flashear ROM", "prox", "falta bootloader/recovery verificados, copia y recuperación para el modelo exacto"}};
+        } else if ("Recovery".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar recovery.img e identificarla", "identificar", ""},
+                {"Flashear recovery.img al objetivo", "prox", "falta protocolo Fastboot verificado por USB OTG"},
+                {"Arrancar recovery sin flashear (fastboot boot)", "prox", "falta protocolo Fastboot verificado"},
+                {"Sideload de ZIP/OTA de recovery", "prox", "falta protocolo ADB sideload-host verificado"},
+                {"Copia de seguridad desde recovery", "prox", "falta recovery del objetivo conectado y verificado"}};
+        } else if ("Firmware".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar firmware / payload.bin e identificarlo", "identificar", ""},
+                {"Flashear vendor_boot / vbmeta / super_empty", "prox", "falta protocolo Fastboot verificado y particiones exactas del objetivo"},
+                {"Actualizar firmware completo (OTA payload.bin)", "prox", "falta motor payload.bin verificado; nunca con firmware de otro modelo/región"}};
+        } else if ("Kernel".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar boot / init_boot / vendor_kernel_boot / dtbo .img", "identificar", ""},
+                {"Flashear imagen de kernel al objetivo", "prox", "falta protocolo Fastboot verificado y kernel exacto del objetivo"},
+                {"Arrancar kernel sin flashear (fastboot boot)", "prox", "falta protocolo Fastboot verificado"}};
+        } else if ("Bootloader".equals(n)) {
+            botones = new String[][]{
+                {"Detectar objetivo USB OTG y su modo", "usb", ""},
+                {"Leer variables Fastboot (getvar)", "prox", "falta cliente Fastboot verificado"},
+                {"Ver / cambiar slot activo A/B", "prox", "falta cliente Fastboot verificado; cambiar slot exige confirmación"},
+                {"Reiniciar objetivo a Bootloader / FastbootD / Recovery", "prox", "falta cliente Fastboot/ADB verificado y objetivo autorizado"},
+                {"Desbloquear bootloader", "prox", "no se desbloquea desde aquí: depende del fabricante, borra datos y exige el procedimiento oficial del modelo exacto"}};
+        } else if ("Root".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar imagen parcheada Magisk/KernelSU/APatch", "identificar", ""},
+                {"Sideload de Magisk / KernelSU (ZIP)", "prox", "falta protocolo ADB sideload-host verificado"},
+                {"Flashear boot/init_boot parcheado", "prox", "falta protocolo Fastboot verificado; sin fingir root"},
+                {"Comprobar root de este teléfono", "dispositivo", ""}};
+        } else if ("Particiones".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar .img e identificar su partición", "identificar", ""},
+                {"Extraer .img de un ZIP de ROM", "prox", "falta extractor verificado con destino y hash por imagen"},
+                {"Dividir imagen sparse (sparse splitting)", "prox", "falta motor sparse verificado"},
+                {"Flashear una partición al objetivo", "prox", "falta protocolo Fastboot verificado y partición exacta"}};
+        } else if ("Sideload".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar ZIP de sideload e identificarlo", "identificar", ""},
+                {"Enviar GApps por ADB Sideload", "prox", "falta protocolo ADB sideload-host verificado"},
+                {"Enviar Magisk / KernelSU por ADB Sideload", "prox", "falta protocolo ADB sideload-host verificado"},
+                {"Enviar OTA de recovery por ADB Sideload", "prox", "falta protocolo ADB sideload-host verificado"}};
+        } else if ("Archivos".equals(n)) {
+            botones = new String[][]{
+                {"Detectar objetivo USB OTG y su modo", "usb", ""},
+                {"Explorar archivos del objetivo (ADB/Recovery/MTP)", "prox", "falta cliente ADB/MTP verificado y autorización del objetivo"},
+                {"Subir / descargar archivos host ↔ objetivo", "prox", "falta cliente ADB/MTP verificado"},
+                {"Copiar, pegar, renombrar o borrar en el objetivo", "prox", "falta cliente verificado; borrar exige confirmación explícita"}};
+        } else if ("Herramientas".equals(n)) {
+            botones = new String[][]{
+                {"Detectar modos USB OTG: MTP / ADB / Recovery / Sideload / FastbootD", "usb", ""},
+                {"Command Runner con archivo adjunto", "prox", "falta cliente ADB/Fastboot verificado con confirmación por comando"},
+                {"Abrir Terminal local de FreeLLMAPI", "terminal", ""},
+                {"Reiniciar objetivo (sistema / recovery / bootloader)", "prox", "falta cliente ADB/Fastboot verificado"},
+                {"Format Data del objetivo", "prox", "formatear borra todo: falta protocolo verificado, copia y confirmación explícita"}};
+        } else if ("Diagnóstico".equals(n) || "Historial".equals(n)) {
+            botones = new String[][]{
+                {"Diagnóstico de este dispositivo", "dispositivo", ""},
+                {"Recoger logs del objetivo en ZIP (Grab Device Logs)", "prox", "falta cliente ADB verificado y objetivo autorizado conectado"},
+                {"Ver historial y hallazgos guardados", "hallazgos", ""}};
+        } else if ("Restauración".equals(n)) {
+            botones = new String[][]{
+                {"Seleccionar firmware de restauración e identificarlo", "identificar", ""},
+                {"Restaurar / unbrick del objetivo", "prox", "falta firmware oficial exacto y modo de descarga/fastboot verificados"}};
+        } else if ("Compatibilidad".equals(n) || "Repositorios".equals(n)
+                || "Vulnerabilidades".equals(n)) {
+            botones = new String[][]{
+                {"Identificar archivo y comprobar su hash", "identificar", ""},
+                {"Preguntar a la IA de FreeLLMAPI", "chat", ""}};
+        } else {
+            botones = new String[][]{
+                {"Preguntar a la IA de FreeLLMAPI", "chat", ""}};
+        }
+
+        root.addView(Omega.seccion(c, "Opciones", botones.length + " acciones", null));
+        for (final String[] b : botones) {
+            final String nombre = b[0], tipo = b[1], motivo = b[2];
+            if ("prox".equals(tipo)) {
+                root.addView(botonProximamente(c, nombre, new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Ui.toast(c, "PRÓXIMAMENTE: " + motivo);
+                        salida.setText(nombre + "\nPRÓXIMAMENTE: " + motivo
+                                + ".\nNo se ha ejecutado nada.");
+                    }
+                }));
+            } else {
+                root.addView(boton(c, nombre, new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if ("identificar".equals(tipo)) {
+                            if (!exigirAutorizacion(c, auth)) return;
+                            a.pedirArchivo(new MainActivity.ArchivoCb() {
+                                public void ok(final Uri uri, final String nombreArchivo) {
+                                    salida.setText("Identificando " + valor(nombreArchivo) + "…");
+                                    enHilo(new Runnable() {
+                                        public void run() {
+                                            ponerTexto(salida, analizarRom(c, uri, nombreArchivo));
+                                        }
+                                    });
+                                }
+                            });
+                        } else if ("usb".equals(tipo)) {
+                            List<UsbDevice> lista = dispositivosUsb(c);
+                            if (lista.isEmpty()) {
+                                salida.setText("Sin dispositivos USB OTG visibles ahora.\n"
+                                        + "Conecta el objetivo propio/autorizado por USB OTG "
+                                        + "y vuelve a detectar. Modo (MTP/ADB/Recovery/"
+                                        + "Sideload/Bootloader/FastbootD): no comprobable "
+                                        + "sin objetivo conectado.");
+                            } else {
+                                StringBuilder sb = new StringBuilder("Dispositivos USB OTG visibles: ")
+                                        .append(lista.size()).append('\n');
+                                for (UsbDevice d : lista) {
+                                    sb.append("· VID ").append(d.getVendorId())
+                                      .append(" PID ").append(d.getProductId())
+                                      .append(" · ").append(valor(d.getProductName()))
+                                      .append(" · interfaces ").append(d.getInterfaceCount())
+                                      .append('\n');
+                                }
+                                sb.append("Modo exacto: se confirma al conectar el protocolo "
+                                        + "correspondiente; no se afirma sin evidencia.");
+                                salida.setText(sb.toString());
+                            }
+                        } else if ("pasos".equals(tipo)) {
+                            salida.setText("Vista de pasos (sin ejecutar):\n"
+                                    + "1. Identificar ROM/payload y SHA-256.\n"
+                                    + "2. Confirmar modelo/compilación exactos del objetivo.\n"
+                                    + "3. Copia previa completa y batería cargada.\n"
+                                    + "4. Objetivo en Bootloader/FastbootD, bootloader desbloqueado.\n"
+                                    + "5. Elegir slot A/B/A+B y wipe limpio/sucio.\n"
+                                    + "6. Confirmación explícita antes de flashear.\n"
+                                    + "7. Flasheo con progreso 0–100 y registro.\n"
+                                    + "8. Reinicio y comprobación. Nada de esto se ha ejecutado.");
+                        } else if ("terminal".equals(tipo)) {
+                            a.irA("terminal");
+                        } else if ("chat".equals(tipo)) {
+                            a.irA("chat");
+                        } else if ("hallazgos".equals(tipo)) {
+                            abrirSeccion(a, "Hallazgos");
+                        } else if ("dispositivo".equals(tipo)) {
+                            a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)),
+                                    "Dispositivo Android");
+                        }
+                    }
+                }));
+            }
+        }
+        root.addView(Ui.tarjeta(c, salida));
+        root.addView(botonCopiar(c, salida, "Copiar resultado"));
+        root.addView(tarjetaTexto(c, "Atribución",
+                "Opciones de flasheo adaptadas de LeafFlasher (devvsid / sid_imp), "
+                + "Apache License 2.0: https://github.com/devvsid/LeafFlasher. "
+                + "Implementación propia en FreeLLMAPI; ver Ajustes → Acerca de → Licencias."));
+        return root;
+    }
+
     private static View vistaEcosistemaAndroid(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
@@ -2683,6 +2883,12 @@ public class Auditoria {
                         "El kernel exacto no se identifica desde aquí sin privilegios. KernelSU/APatch dependen de él; verifica compatibilidad en la fuente oficial antes de cualquier paso."},
                 {"🧰", "Herramientas", "ADB, Fastboot, Platform-Tools y utilidades.", "UTILIDADES", "prox",
                         "ADB/Fastboot reales aún no conectados: falta cliente ADB en la app y autorización del otro aparato. La terminal local y el descubrimiento sí funcionan desde Auditoría."},
+                {"🧩", "Particiones", "boot, recovery, vbmeta, super_empty, sparse y extraer .img.", "SISTEMA", "prox",
+                        "Inspector de particiones adaptado de LeafFlasher: una imagen .img por partición (boot, init_boot, recovery, vendor_boot, vbmeta, super_empty), coincidencia automática por nombre, sparse splitting y extraer .img de un ZIP. Identificar archivo funciona; flashear la partición aún no está conectado."},
+                {"📲", "Sideload", "ADB Sideload: GApps, Magisk, KernelSU y OTA de recovery.", "SISTEMA", "prox",
+                        "ADB Sideload por USB OTG adaptado de LeafFlasher: ZIP de GApps, Magisk, KernelSU u OTA de recovery hacia un objetivo propio/autorizado en modo sideload. Identificar el ZIP funciona; el protocolo sideload-host aún no está conectado."},
+                {"🗂", "Archivos", "Explorador ADB/Recovery/MTP host ↔ objetivo.", "UTILIDADES", "prox",
+                        "Explorador de archivos adaptado de LeafFlasher entre este teléfono (host) y el objetivo por ADB, Recovery o MTP: copiar, pegar, renombrar, borrar, subir y descargar. Aún no conectado: falta cliente ADB/MTP verificado y autorización del objetivo."},
                 {"🗄", "Repositorios", "Fuentes, mirrors y paquetes verificados.", "DESARROLLO", "prox",
                         "Sin catálogo de repositorios verificado en la app: no se afirma ninguna fuente. Usa solo fuentes oficiales del proyecto y comprueba hashes publicados."},
                 {"⬡", "Compatibilidad", "Modelos, Android y requisitos por módulo.", "SISTEMA", "prox",
@@ -2721,13 +2927,7 @@ public class Auditoria {
                                 a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android");
                                 return;
                             }
-                            detalle.removeAllViews();
-                            if ("prox".equals(m[4])) {
-                                detalle.addView(tarjetaTextoProximamente(c, m[1],
-                                        m[5] + "\nEstado: informativo / no comprobado en este dispositivo."));
-                            } else {
-                                detalle.addView(tarjetaTexto(c, m[1], m[5]));
-                            }
+                            a.mostrar(envolver(a, m[1], vistaEcoOpcion(a, m)), m[1]);
                         }
                     });
                 }
