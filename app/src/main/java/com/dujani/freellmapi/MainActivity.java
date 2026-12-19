@@ -2200,9 +2200,9 @@ public class MainActivity extends Activity {
     }
 
     private static final String[][] CATALOGO_LOCAL = {
-            {"SmolLM2 360M Instruct Q4_K_M", "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q4_k_m.gguf", "~270 MB", "Chat ligero"},
+            {"SmolLM2 360M Instruct Q4_K_M", "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf", "~271 MB", "Chat ligero"},
             {"Qwen2.5 0.5B Instruct Q4_K_M", "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf", "~490 MB", "Chat y código ligero"},
-            {"Qwen3 0.6B Q4_K_M", "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf", "~520 MB", "Razonamiento ligero"},
+            {"Qwen3 0.6B Q4_K_M", "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf", "~397 MB", "Razonamiento ligero"},
             {"Llama 3.2 1B Instruct Q4_K_M", "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf", "~810 MB", "Chat general"}};
 
     // Pantalla propia IA local (15)
@@ -2227,7 +2227,7 @@ public class MainActivity extends Activity {
         col.addView(Omega.proximamente(this));
         col.addView(Ui.tv(this, "Descargar, cancelar, eliminar y registrar sí funcionan. La inferencia GGUF aún no: falta runtime llama.cpp ARM64 dentro de la APK.",
                 12, Tema.tenue, false));
-        col.addView(Ui.tv(this, "Catálogo Hugging Face GGUF para ARM64. Descarga con progreso 0–100 sincronizado; al terminar queda instalado y registrado.",
+        col.addView(Ui.tv(this, "Catálogo Hugging Face GGUF para ARM64. Descarga reanudable con progreso 0–100 sincronizado (bytes y MB/s reales); si se cancela o falla, el parcial se conserva y «Reanudar» continúa donde iba. El 100 % solo aparece tras verificar e instalar el archivo.",
                 12, Tema.tenue, false));
         if (modelosLocales().length() > 0) {
             boolean activoLocal = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
@@ -2352,8 +2352,19 @@ public class MainActivity extends Activity {
                 barra.setProgress(pctDescargaLocal);
                 progreso.setText(detalleDescargaLocal);
             }
+            File parcialExistente = new File(new File(getFilesDir(), "modelos-locales"),
+                    m[1].substring(m[1].lastIndexOf('/') + 1) + ".part");
+            long parcialBytes = parcialExistente.isFile() ? parcialExistente.length() : 0;
+            if (parcialBytes > 0 && !descargandoEste) {
+                progreso.setText("Parcial conservado: "
+                        + String.format(Locale.US, "%.1f", parcialBytes / 1048576.0)
+                        + " MB · pulsa Reanudar para continuar la descarga");
+            }
             col.addView(Ui.filaBotones(this,
-                    Ui.btn(this, "⬇ Descargar", true, v -> descargarLocal(m, barra, progreso)),
+                    Ui.btn(this, parcialBytes > 0
+                                    ? "▶ Reanudar (" + (parcialBytes / 1048576) + " MB)"
+                                    : "⬇ Descargar",
+                            true, v -> descargarLocal(m, barra, progreso)),
                     Ui.btn(this, descargandoEste ? "✕ Cancelar" : "✕ Cancelar (sin descarga)",
                             false, v -> {
                                 if (descargandoLocal) cancelarDescarga = true;
@@ -2374,7 +2385,7 @@ public class MainActivity extends Activity {
         if (descargandoLocal) { Ui.toast(this, "Ya hay una descarga en curso"); return; }
         long libre = getFilesDir().getUsableSpace();
         long necesita = (long) mbDe(m[2]) * 1048576L;
-        if (necesita > 0 && libre < necesita) {
+        if (necesita > 0 && libre < necesita) { // el parcial ya ocupa su parte en disco
             Ui.toast(this, "Espacio insuficiente: quedan " + (libre / 1048576)
                     + " MB y el modelo ocupa ~" + mbDe(m[2]) + " MB");
             return;
@@ -2391,31 +2402,46 @@ public class MainActivity extends Activity {
             String archivo = m[1].substring(m[1].lastIndexOf('/') + 1);
             File destino = new File(dir, archivo);
             File parcial = new File(dir, archivo + ".part");
+            long yaDescargado = parcial.isFile() ? parcial.length() : 0;
             try {
                 final long t0 = System.currentTimeMillis();
                 Red.Opciones op = new Red.Opciones();
                 op.timeoutConexionMs = 20000;
                 op.timeoutLecturaMs = 60000;
-                op.userAgent = null;
-                op.exigir200 = false;
+                op.userAgent = "FreeLLMAPI-Android";
                 op.cancelacion = () -> cancelarDescarga;
                 op.mensajeCancelacion = "cancelada";
+                op.intervaloAvisoMs = 250;
                 op.progreso = (l, total) -> handler.post(() -> {
-                    int pct = total > 0 ? (int) (l * 100 / total) : 0;
+                    // 100 solo tras verificar e instalar: en descarga, máx. 99.
+                    int pct = total > 0 ? Math.min(99, (int) (l * 100 / total)) : 0;
                     pctDescargaLocal = pct;
-                    detalleDescargaLocal = "Descargando " + m[0] + "… " + pct + " % · "
-                            + (l / 1048576) + " / " + (total > 0 ? total / 1048576 : 0) + " MB";
+                    double seg = Math.max(0.1, (System.currentTimeMillis() - t0) / 1000.0);
+                    double mbps = Math.max(0, l - yaDescargado) / 1048576.0 / seg;
+                    detalleDescargaLocal = "Descargando " + m[0] + "… " + pct + " %";
                     barra.setProgress(pct);
-                    long seg = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
-                    progreso.setText(pct + " % · " + (l / 1048576) + " / "
-                            + (total > 0 ? total / 1048576 : 0) + " MB · "
-                            + String.format(Locale.US, "%.1f", l / 1048576.0 / seg)
-                            + " MB/s");
+                    progreso.setText(pct + " % · "
+                            + String.format(Locale.US, "%.1f", l / 1048576.0) + " / "
+                            + (total > 0
+                                    ? String.format(Locale.US, "%.1f", total / 1048576.0)
+                                    : "—")
+                            + " MB · " + l + " bytes · "
+                            + String.format(Locale.US, "%.1f", mbps) + " MB/s");
                 });
-                Red.Resultado res = Red.descargarAArchivo(m[1], parcial, op);
-                long leidos = res.hechos;
-                long total = res.total;
-                if (total > 0 && leidos != total) throw new Exception("descarga incompleta");
+                Red.Resultado res = Red.descargarReanudable(m[1], parcial, op);
+                if (res.total > 0 && res.hechos != res.total) {
+                    throw new Exception("descarga incompleta: " + res.hechos
+                            + " de " + res.total + " bytes");
+                }
+                // Verificación real antes del 100: cabecera GGUF y tamaño.
+                byte[] magia = new byte[4];
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(parcial)) {
+                    if (fis.read(magia) != 4 || !"GGUF".equals(
+                            new String(magia, java.nio.charset.StandardCharsets.US_ASCII))) {
+                        throw new Exception("el archivo descargado no es un GGUF válido");
+                    }
+                }
+                if (destino.exists()) destino.delete();
                 if (!parcial.renameTo(destino)) throw new Exception("no se pudo instalar el archivo");
                 JSONArray arr = modelosLocales();
                 JSONObject o = new JSONObject();
@@ -2428,21 +2454,45 @@ public class MainActivity extends Activity {
                     pctDescargaLocal = 100;
                     detalleDescargaLocal = "Instalado y registrado · 100 %";
                     barra.setProgress(100);
-                    progreso.setText("Instalado y registrado · 100 % · " + (destino.length() / 1048576) + " MB");
+                    progreso.setText("Instalado y registrado · 100 % · "
+                            + String.format(Locale.US, "%.1f", destino.length() / 1048576.0)
+                            + " MB · " + destino.length() + " bytes");
                     descargandoLocal = false;
                     if (seccionActual.equals("claves") || seccionActual.equals("ia-local")) irA(seccionActual);
                 });
             } catch (Exception e) {
-                parcial.delete();
+                // Nunca borrar el parcial: es reanudable con Range.
+                long conservado = parcial.isFile() ? parcial.length() : 0;
+                boolean cancelada = cancelarDescarga
+                        || "cancelada".equals(e.getMessage());
+                String motivo = cancelada ? "Descarga cancelada por ti"
+                        : "Descarga fallida: " + mensajeErrorDescarga(e);
                 handler.post(() -> {
-                    detalleDescargaLocal = "Descarga cancelada o fallida: " + e.getMessage();
-                    progreso.setText("Descarga cancelada o fallida: " + e.getMessage() + " · parcial borrado");
-                    barra.setProgress(0);
-                    pctDescargaLocal = 0;
+                    detalleDescargaLocal = motivo;
+                    progreso.setText(motivo + " · parcial conservado ("
+                            + String.format(Locale.US, "%.1f", conservado / 1048576.0)
+                            + " MB): pulsa Reanudar para continuar donde iba");
                     descargandoLocal = false;
+                    if (seccionActual.equals("claves") || seccionActual.equals("ia-local")) irA(seccionActual);
                 });
             }
         }).start();
+    }
+
+    /** Motivo claro en español de un fallo de descarga. */
+    private String mensajeErrorDescarga(Exception e) {
+        String msg = e.getMessage() == null ? "" : e.getMessage();
+        if (msg.startsWith("HTTP ")) return msg;
+        if (e instanceof java.net.UnknownHostException) {
+            return "sin conexión o DNS no resuelve el servidor";
+        }
+        if (e instanceof java.net.SocketTimeoutException) {
+            return "el servidor tardó demasiado en responder";
+        }
+        if (e instanceof java.io.IOException) {
+            return "fallo de red o de escritura (" + msg + ")";
+        }
+        return msg.isEmpty() ? e.getClass().getSimpleName() : msg;
     }
 
     private void eliminarLocal(String nombre) {

@@ -209,4 +209,91 @@ public final class Red {
         descargar(url, bos, op);
         return bos.toByteArray();
     }
+
+    /**
+     * Descarga reanudable a {@code parcial}: si ya hay bytes, pide
+     * «Range: bytes=N-» y añade al final solo si el servidor responde
+     * 206; si responde 200 (ignora Range) empieza de cero truncando.
+     * 416 con parcial completo se acepta como terminado. Errores HTTP
+     * con mensaje claro en español. Nunca borra el parcial: conservarlo
+     * o borrarlo es decisión del llamante. El progreso avisa bytes
+     * totales en disco (incluido lo reanudado) y total real.
+     */
+    public static Resultado descargarReanudable(String url, File parcial, Opciones op)
+            throws Exception {
+        long ya = parcial.isFile() ? parcial.length() : 0;
+        HttpURLConnection con = abrir(url, op.timeoutConexionMs,
+                op.timeoutLecturaMs, op.userAgent);
+        try {
+            if (op.alAbrir != null) op.alAbrir.accept(con);
+            if (ya > 0) con.setRequestProperty("Range", "bytes=" + ya + "-");
+            int codigo = con.getResponseCode();
+            if (codigo == 416 && ya > 0) {
+                long total = totalDeContentRange(con.getHeaderField("Content-Range"));
+                if (total > 0 && ya >= total) return new Resultado(ya, total, codigo);
+                throw new IOException("HTTP 416: el parcial guardado ("
+                        + ya + " bytes) no encaja con el archivo del servidor");
+            }
+            if (codigo != 200 && codigo != 206) {
+                throw new IOException("HTTP " + codigo + ": "
+                        + (codigo == 404 ? "archivo no encontrado en el servidor"
+                                : codigo == 403 ? "acceso denegado por el servidor"
+                                : "el servidor rechazó la descarga"));
+            }
+            boolean reanuda = codigo == 206 && ya > 0;
+            long hechos = reanuda ? ya : 0;
+            long total;
+            if (reanuda) {
+                total = totalDeContentRange(con.getHeaderField("Content-Range"));
+                if (total <= 0) {
+                    long resto = con.getContentLengthLong();
+                    total = resto > 0 ? ya + resto : 0;
+                }
+            } else {
+                total = con.getContentLengthLong();
+            }
+            if (total <= 0 && op.totalAlternativo > 0) total = op.totalAlternativo;
+            if (op.progreso != null) op.progreso.avance(hechos, total);
+            try (InputStream in = con.getInputStream();
+                 FileOutputStream out = new FileOutputStream(parcial, reanuda)) {
+                byte[] buf = new byte[65536];
+                int n;
+                long ultimoAviso = 0;
+                while ((n = in.read(buf)) > 0) {
+                    if (op.cancelacion != null && op.cancelacion.cancelada()) {
+                        out.flush();
+                        throw new Exception(op.mensajeCancelacion);
+                    }
+                    out.write(buf, 0, n);
+                    if (op.digest != null) op.digest.update(buf, 0, n);
+                    hechos += n;
+                    if (op.progreso != null) {
+                        long ahora = System.currentTimeMillis();
+                        if (op.intervaloAvisoMs <= 0
+                                || ahora - ultimoAviso >= op.intervaloAvisoMs
+                                || hechos == total) {
+                            ultimoAviso = ahora;
+                            op.progreso.avance(hechos, total);
+                        }
+                    }
+                }
+                out.flush();
+            }
+            return new Resultado(hechos, total, codigo);
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    /** Total de «Content-Range: bytes N-M/TOTAL» (o «bytes *&#47;TOTAL»). */
+    private static long totalDeContentRange(String cr) {
+        if (cr == null) return 0;
+        int barra = cr.lastIndexOf('/');
+        if (barra < 0) return 0;
+        try {
+            return Long.parseLong(cr.substring(barra + 1).trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 }

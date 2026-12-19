@@ -1160,12 +1160,16 @@ public final class TermuxInterno {
         TextView progreso = Ui.tv(ctx, "", 12, Tema.tenue, false);
         tarjeta.addView(progreso);
 
-        LinearLayout fila = Ui.row(ctx);
+        // Acciones apt en rejilla de 3 columnas, botones del mismo tamaño.
         String[][] acciones = {
                 {"apt update", "update"}, {"Buscar", "search"},
                 {"Instalar", "install"}, {"Quitar", "remove"},
+                {"apt upgrade", "upgrade"},
         };
-        for (String[] accion : acciones) {
+        LinearLayout fila = null;
+        for (int i = 0; i < acciones.length; i++) {
+            if (i % 3 == 0) { fila = Ui.row(ctx); tarjeta.addView(fila); }
+            String[] accion = acciones[i];
             Button b = Ui.btn(ctx, accion[0], "install".equals(accion[1]), v -> {
                 String paquete = entrada.getText() == null ? ""
                         : entrada.getText().toString().trim().toLowerCase(Locale.ROOT);
@@ -1174,12 +1178,10 @@ public final class TermuxInterno {
             b.setTextSize(12);
             b.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
             fila.addView(b);
+            if (i == acciones.length - 1 && acciones.length % 3 != 0) {
+                for (int h = acciones.length % 3; h < 3; h++) fila.addView(Ui.hueco(ctx));
+            }
         }
-        tarjeta.addView(fila);
-        Button btnUpgrade = Ui.btn(ctx, "apt upgrade (actualizar todo)", false, v ->
-                ejecutarApt(ctx, "upgrade", "", barra, progreso, registro));
-        btnUpgrade.setTextSize(12);
-        tarjeta.addView(btnUpgrade);
         return tarjeta;
     }
 

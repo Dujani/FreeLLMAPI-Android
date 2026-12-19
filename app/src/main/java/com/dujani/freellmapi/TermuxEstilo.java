@@ -542,6 +542,14 @@ public final class TermuxEstilo {
                 v -> mostrarSelector(ctx, false, alCambiar));
         btnFuente.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         filaElegir.addView(btnFuente);
+        Button teclas = Ui.btn(ctx, teclasExtra() ? "Teclas extra: sí" : "Teclas extra: no",
+                teclasExtra(), v -> {
+                    Prefs.putBool(Prefs.K_TERMUX_ESTILO_TECLAS_EXTRA, !teclasExtra());
+                    if (alCambiar != null) alCambiar.run();
+                });
+        teclas.setTextSize(12);
+        teclas.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        filaElegir.addView(teclas);
         col.addView(filaElegir);
 
         LinearLayout filaTamano = Ui.row(ctx);
@@ -560,14 +568,6 @@ public final class TermuxEstilo {
         });
         mas.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         filaTamano.addView(mas);
-        Button teclas = Ui.btn(ctx, teclasExtra() ? "Teclas extra: sí" : "Teclas extra: no",
-                teclasExtra(), v -> {
-                    Prefs.putBool(Prefs.K_TERMUX_ESTILO_TECLAS_EXTRA, !teclasExtra());
-                    if (alCambiar != null) alCambiar.run();
-                });
-        teclas.setTextSize(12);
-        teclas.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        filaTamano.addView(teclas);
         col.addView(filaTamano);
         return col;
     }
