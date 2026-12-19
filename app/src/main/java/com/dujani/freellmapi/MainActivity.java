@@ -1631,28 +1631,86 @@ public class MainActivity extends Activity {
                         : "Inicia el motor en Ajustes para chatear con los modelos reales.", 14, Tema.tenue, false)));
         android.widget.ScrollView scrollMensajes = Ui.scroll(this, mensajes);
         scrollMensajes.setFillViewport(true);
-        c.addView(scrollMensajes, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        // Al abrir, la conversación se ve desde el último mensaje.
-        scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
-        android.widget.EditText entrada = Ui.input(this, "Escribir mensaje…", false);
+        // v1.5.0: sin campo «Escribir mensaje». La conversación va
+        // dentro de un contorno futurista claro y se escribe
+        // directamente dentro, como en la terminal: tocar abre el
+        // teclado, Enter o la tecla Enviar manda.
+        android.widget.EditText entrada = new android.widget.EditText(this);
+        entrada.setHint("Toca aquí y escribe directamente… Enter envía");
+        entrada.setHintTextColor(Tema.tenue);
+        entrada.setTextColor(Tema.texto);
+        entrada.setTextSize(15);
+        entrada.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        entrada.setGravity(Gravity.TOP | Gravity.START);
         entrada.setSingleLine(false);
-        entrada.setMinLines(2);
+        entrada.setMinLines(3);
+        entrada.setPadding(Ui.dp(this, 12), Ui.dp(this, 10),
+                Ui.dp(this, 12), Ui.dp(this, 10));
         entrada.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        entrada.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        Runnable enviar = () -> {
+            enviarChat(entrada, mensajes, deteccion);
+            scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
+        };
         entrada.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
-                enviarChat(entrada, mensajes, deteccion);
-                scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
+                enviar.run();
                 return true;
             }
             return false;
         });
+        entrada.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                    && (keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                    || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                enviar.run();
+                return true;
+            }
+            return false;
+        });
+        LinearLayout contornoChat = Ui.col(this);
+        GradientDrawable fondoContorno = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xE6050818, 0xE60A1226, 0xE6050818});
+        fondoContorno.setCornerRadius(Ui.dp(this, 16));
+        fondoContorno.setStroke(Ui.dp(this, 2), Omega.CIAN);
+        contornoChat.setBackground(fondoContorno);
+        LinearLayout.LayoutParams lpContorno = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        lpContorno.setMargins(Ui.dp(this, 10), Ui.dp(this, 6),
+                Ui.dp(this, 10), Ui.dp(this, 6));
+        contornoChat.setLayoutParams(lpContorno);
+        contornoChat.addView(scrollMensajes, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        View separador = new View(this);
+        separador.setBackgroundColor(Omega.CIAN);
+        contornoChat.addView(separador, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 1)));
+        contornoChat.addView(entrada);
+        View.OnClickListener tocarConversacion = v -> {
+            entrada.requestFocus();
+            entrada.setSelection(entrada.getText().length());
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(entrada,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        };
+        mensajes.setOnClickListener(tocarConversacion);
+        scrollMensajes.setOnClickListener(tocarConversacion);
+        contornoChat.setOnClickListener(tocarConversacion);
+        c.addView(contornoChat);
+        scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
         // Controles que quedan, abajo junto al campo de mensaje.
         LinearLayout filaCtl1 = Ui.row(this);
         filaCtl1.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), 0);
         filaCtl1.addView(Ui.btn(this, "📎 Adjuntar", false, v -> pedirArchivo((uri, nombre) -> {
             String texto = leerTexto(uri, 60000);
             entrada.setText(entrada.getText() + "\n[Archivo " + nombre + "]\n" + texto);
+            entrada.requestFocus();
+            entrada.setSelection(entrada.getText().length());
         })), peso());
         filaCtl1.addView(Ui.btn(this, "Ajustes", false, v -> irA("ajustes")), peso());
         filaCtl1.addView(Ui.btnProximamente(this, "🎙 Micrófono", false,
@@ -1666,12 +1724,8 @@ public class MainActivity extends Activity {
         }), peso());
         filaCtl2.addView(Ui.btn(this, "Limpiar", false,
                 v -> { mensajesChat.clear(); irA("chat"); }), peso());
+        filaCtl2.addView(Ui.hueco(this), peso());
         c.addView(filaCtl2);
-        LinearLayout filaEntrada = Ui.row(this);
-        filaEntrada.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 8));
-        filaEntrada.addView(entrada, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        c.addView(filaEntrada);
         return c;
     }
 
@@ -2099,7 +2153,7 @@ public class MainActivity extends Activity {
                     }));
         }
         final String[] familiaSel = {"Todos"};
-        final String[] ordenSel = {"Recomendados"};
+        final String[] ordenSel = {"Recomendados 50 %"};
         android.widget.EditText buscar = null;
         LinearLayout lista = Ui.col(this);
         final Runnable[] pintarRef = new Runnable[1];
@@ -2110,11 +2164,12 @@ public class MainActivity extends Activity {
             col.addView(filaChips(familias, 0, i -> { familiaSel[0] = familias[i]; pintarRef[0].run(); }));
             LinearLayout filaDisp = Ui.row(this);
             String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "—";
-            filaDisp.addView(Ui.tv(this, "Dispositivo: " + abi + " · " + ramTotalTexto()
-                    + " RAM · " + espacioLibreTexto() + " libres", 13, Omega.CIAN, true),
+            filaDisp.addView(Ui.tv(this, fichaDispositivo(), 12, Omega.CIAN, true),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             filaDisp.addView(Ui.btn(this, "Ordenar: " + ordenSel[0] + " ▾", false, v -> {
-                String[] ops = {"Recomendados", "Tamaño menor", "Tamaño mayor"};
+                String[] ops = {"Recomendados 100 %", "Recomendados 90 %",
+                    "Recomendados 80 %", "Recomendados 60 %",
+                    "Recomendados 50 %", "Tamaño menor", "Tamaño mayor"};
                 Ui.dialogo(this).setTitle("Ordenar catálogo local")
                         .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; pintarRef[0].run(); }).show();
             }));
@@ -2136,14 +2191,26 @@ public class MainActivity extends Activity {
                     if (!q.isEmpty() && !m[0].toLowerCase(Locale.US).contains(q)) continue;
                     modelos.add(m);
                 }
-                if (!"Recomendados".equals(ordenSel[0])) {
+                if (ordenSel[0].startsWith("Recomendados")) {
+                    int umbral = Integer.parseInt(
+                            ordenSel[0].replaceAll("[^0-9]", ""));
+                    modelos.removeIf(m -> compatibilidadLocal(m) < umbral);
+                    Collections.sort(modelos, (a, b) -> {
+                        int c = Integer.compare(compatibilidadLocal(b),
+                                compatibilidadLocal(a));
+                        return c != 0 ? c
+                                : Integer.compare(mbDe(a[2]), mbDe(b[2]));
+                    });
+                } else {
                     Collections.sort(modelos, (a, b) -> "Tamaño menor".equals(ordenSel[0])
                             ? Integer.compare(mbDe(a[2]), mbDe(b[2]))
                             : Integer.compare(mbDe(b[2]), mbDe(a[2])));
                 }
                 for (String[] m : modelos) lista.addView(Ui.tarjeta(this, filaModeloLocal(m)));
                 if (modelos.isEmpty()) lista.addView(Ui.tarjeta(this,
-                        Ui.tv(this, "Sin modelos GGUF para ese filtro", 14, Tema.tenue, false)));
+                        Ui.tv(this, "Ningún modelo alcanza " + ordenSel[0]
+                                + " en este dispositivo (sin inventar el 100 %)",
+                                14, Tema.tenue, false)));
             };
             pintarRef[0] = pintar;
             pintar.run();
@@ -2377,6 +2444,56 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Ficha real del dispositivo para IA local. */
+    private String fichaDispositivo() {
+        String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "—";
+        String soc = Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL != null
+                && !Build.SOC_MODEL.isEmpty() ? Build.SOC_MODEL : "procesador no declarado";
+        return Build.MANUFACTURER + " " + Build.MODEL
+                + " · Android " + Build.VERSION.RELEASE
+                + " (API " + Build.VERSION.SDK_INT + ")"
+                + " · " + soc + " · " + abi
+                + " · " + Runtime.getRuntime().availableProcessors() + " núcleos"
+                + " · " + ramTotalTexto() + " RAM · "
+                + espacioLibreTexto() + " libres";
+    }
+
+    /**
+     * Compatibilidad real 0-100 de un modelo GGUF con este teléfono.
+     * Criterios transparentes (100 solo si cumple todo al máximo):
+     * ABI arm64-v8a 25 · RAM (archivo ≤25 %: 35, ≤50 %: 25,
+     * ≤75 %: 10) · almacenamiento libre (≥2× archivo: 20, ≥1×: 10)
+     * · Android ≥12: 10 · núcleos (≥8: 10, ≥4: 5).
+     */
+    private int compatibilidadLocal(String[] m) {
+        long archivo = (long) mbDe(m[2]) * 1048576L;
+        if (archivo <= 0) return 0;
+        int puntos = 0;
+        String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "";
+        if ("arm64-v8a".equals(abi)) puntos += 25;
+        double ram = ramGb() * 1073741824.0;
+        if (ram > 0) {
+            double fraccion = archivo / ram;
+            if (fraccion <= 0.25) puntos += 35;
+            else if (fraccion <= 0.50) puntos += 25;
+            else if (fraccion <= 0.75) puntos += 10;
+        }
+        long libre = getFilesDir().getUsableSpace();
+        if (libre >= archivo * 2) puntos += 20;
+        else if (libre >= archivo) puntos += 10;
+        if (Build.VERSION.SDK_INT >= 31) puntos += 10;
+        int nucleos = Runtime.getRuntime().availableProcessors();
+        if (nucleos >= 8) puntos += 10;
+        else if (nucleos >= 4) puntos += 5;
+        return Math.min(100, puntos);
+    }
+
+    private String detalleCompatibilidad(String[] m) {
+        return "Compatibilidad " + compatibilidadLocal(m) + " % en tu "
+                + Build.MODEL + " · criterios: ABI arm64 25 + RAM 35 + "
+                + "almacenamiento 20 + Android 10 + núcleos 10";
+    }
+
     private View filaModeloLocal(String[] m) {
         JSONArray instalados = modelosLocales();
         JSONObject instaladoObj = null;
@@ -2400,6 +2517,8 @@ public class MainActivity extends Activity {
         if (instalado) detalle += " · " + (instaladoObj.optLong("bytes") / 1048576)
                 + " MB en disco · registrado";
         col.addView(Ui.tv(this, detalle, 12, Tema.tenue, false));
+        col.addView(Ui.tv(this, detalleCompatibilidad(m), 11,
+                compatibilidadLocal(m) >= 80 ? Tema.exito : Omega.CIAN, true));
         ProgressBar barra = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         barra.setMax(100);
         barra.setVisibility(View.GONE);
