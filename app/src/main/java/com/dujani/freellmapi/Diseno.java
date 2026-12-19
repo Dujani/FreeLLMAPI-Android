@@ -36,6 +36,12 @@ public final class Diseno {
     public static float padBotonVDp = 8f;
     public static float tamanoBotonSp = 14f;
     public static float grosorBordeDp = 1f;
+    /** Multiplicador de intensidad de luces PBR de Filament. */
+    public static float luz3d = 1f;
+    /** Exposición de cámara Filament (apertura). */
+    public static float exposicion3d = 16f;
+    /** Distancia de cámara Filament (profundidad). */
+    public static float profundidad3d = 3.6f;
 
     /** Token catalogado: nombre, tipo (color/numero/entero) y descripción. */
     public static final String[][] TOKENS = {
@@ -66,6 +72,9 @@ public final class Diseno {
             {"padBotonVDp", "numero", "Relleno vertical de botón (dp)"},
             {"tamanoBotonSp", "numero", "Tamaño de texto de botón (sp)"},
             {"grosorBordeDp", "numero", "Grosor de borde (dp)"},
+            {"luz3d", "numero", "Intensidad luces PBR Filament (×)"},
+            {"exposicion3d", "numero", "Exposición cámara Filament"},
+            {"profundidad3d", "numero", "Distancia cámara Filament"},
     };
 
     /** Valor vigente de un token como texto editable (#RRGGBB o número). */
@@ -98,6 +107,9 @@ public final class Diseno {
             case "padBotonVDp": return num(padBotonVDp);
             case "tamanoBotonSp": return num(tamanoBotonSp);
             case "grosorBordeDp": return num(grosorBordeDp);
+            case "luz3d": return num(luz3d);
+            case "exposicion3d": return num(exposicion3d);
+            case "profundidad3d": return num(profundidad3d);
             default: return "";
         }
     }
@@ -134,6 +146,9 @@ public final class Diseno {
                 case "padBotonVDp": padBotonVDp = Float.parseFloat(valor); return true;
                 case "tamanoBotonSp": tamanoBotonSp = Float.parseFloat(valor); return true;
                 case "grosorBordeDp": grosorBordeDp = Float.parseFloat(valor); return true;
+                case "luz3d": luz3d = Float.parseFloat(valor); return true;
+                case "exposicion3d": exposicion3d = Float.parseFloat(valor); return true;
+                case "profundidad3d": profundidad3d = Float.parseFloat(valor); return true;
                 default: return false;
             }
         } catch (Exception e) {
@@ -211,6 +226,32 @@ public final class Diseno {
             String token = it.next();
             aplicarToken(token, bloque.optString(token, ""));
         }
+    }
+
+    /**
+     * Preset futurista medido de las imágenes ejemplo f895960c (Inicio) y
+     * 2ff1c513 (Auditoría), 1008×2240: fondo dominante #000020/#001020,
+     * tarjeta #020E23/#00050F, centro #1E2A7C/#091B33, acentos saturados
+     * en clústeres #303090/#4830A8 (violeta) y cian #186090-#3090A8.
+     * Relieve alto, esquinas 18dp, borde 1.5dp y luces PBR Filament.
+     */
+    public static void aplicarPresetFuturista() {
+        guardarToken("global", "fondo", "#000818");
+        guardarToken("global", "superficie", "#020E23");
+        guardarToken("global", "superficie2", "#0A1830");
+        guardarToken("global", "acento", "#18D8F0");
+        guardarToken("global", "cian", "#18D8F0");
+        guardarToken("global", "violeta", "#6A3DF0");
+        guardarToken("global", "magenta", "#D946EF");
+        guardarToken("global", "borde", "#1E4A6A");
+        guardarToken("global", "relieve", "3");
+        guardarToken("global", "radioDp", "18");
+        guardarToken("global", "grosorBordeDp", "1.5");
+        guardarToken("global", "padTarjetaDp", "13");
+        guardarToken("global", "altoBotonDp", "48");
+        guardarToken("global", "modoFondoPantalla", "2");
+        guardarToken("global", "luz3d", "1.4");
+        guardarToken("global", "exposicion3d", "14");
     }
 
     /** JSON completo del diseño vigente: tokens, valores y sobrescrituras. */

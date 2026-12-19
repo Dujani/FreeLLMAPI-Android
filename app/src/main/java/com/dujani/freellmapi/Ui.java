@@ -66,6 +66,8 @@ public class Ui {
     public static View btnProximamente(Context c, String texto, boolean primario, View.OnClickListener l) {
         LinearLayout col = col(c);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setLayoutParams(lp(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(btn(c, texto, primario, l));
         col.addView(Omega.proximamente(c));
         return col;

@@ -137,7 +137,13 @@ public class MainActivity extends Activity {
         // cian debajo + campana + perfil. Sin chip extra visible.
         LinearLayout cabecera = Ui.row(this);
         cabecera.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 2));
-        cabecera.addView(Omega.icono(this, "F", Omega.CIAN, 46));
+        android.widget.ImageView iconoPrincipal = new android.widget.ImageView(this);
+        iconoPrincipal.setImageResource(R.drawable.ic_launcher_foreground);
+        iconoPrincipal.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        iconoPrincipal.setContentDescription("FreeLLMAPI");
+        iconoPrincipal.setLayoutParams(new LinearLayout.LayoutParams(
+                Ui.dp(this, 52), Ui.dp(this, 52)));
+        cabecera.addView(iconoPrincipal);
         LinearLayout textos = Ui.col(this);
         textos.setPadding(Ui.dp(this, 10), 0, 0, 0);
         textos.addView(Omega.textoDegradado(this, "FreeLLMAPI", 23));

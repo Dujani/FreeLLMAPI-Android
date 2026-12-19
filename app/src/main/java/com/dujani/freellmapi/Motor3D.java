@@ -209,31 +209,34 @@ public final class Motor3D {
             view = engine.createView();
             cameraEntity = EntityManager.get().create();
             camera = engine.createCamera(cameraEntity);
-            camera.setExposure(16.0f, 1.0f / 125.0f, 100.0f);
-            camera.lookAt(0.0, 0.45, 3.6, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+            camera.setExposure(Diseno.exposicion3d, 1.0f / 125.0f, 100.0f);
+            camera.lookAt(0.0, 0.45, Diseno.profundidad3d, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
             view.setScene(scene);
             view.setCamera(camera);
             view.setAntiAliasing(com.google.android.filament.View.AntiAliasing.FXAA);
 
             // Fondo opaco con el color de fondo del tema vigente.
             skybox = new Skybox.Builder()
-                    .color(0.004f, 0.016f, 0.055f, 1.0f)
+                    .color(Color.red(Tema.fondo) / 255f, Color.green(Tema.fondo) / 255f,
+                            Color.blue(Tema.fondo) / 255f, 1.0f)
                     .build(engine);
             scene.setSkybox(skybox);
 
             // Luz clave cian-blanca y relleno violeta, direccionales PBR.
             luces[0] = EntityManager.get().create();
             new LightManager.Builder(LightManager.Type.DIRECTIONAL)
-                    .color(0.85f, 0.97f, 1.0f)
-                    .intensity(100000.0f)
+                    .color(Color.red(Omega.CIAN) / 255f, Color.green(Omega.CIAN) / 255f,
+                            Color.blue(Omega.CIAN) / 255f)
+                    .intensity(100000.0f * Diseno.luz3d)
                     .direction(-0.55f, -0.8f, -0.45f)
-                    .castShadows(false)
+                    .castShadows(Tema.relieve >= 2)
                     .build(engine, luces[0]);
             scene.addEntity(luces[0]);
             luces[1] = EntityManager.get().create();
             new LightManager.Builder(LightManager.Type.DIRECTIONAL)
-                    .color(0.62f, 0.35f, 1.0f)
-                    .intensity(45000.0f)
+                    .color(Color.red(Omega.VIOLETA) / 255f, Color.green(Omega.VIOLETA) / 255f,
+                            Color.blue(Omega.VIOLETA) / 255f)
+                    .intensity(45000.0f * Diseno.luz3d)
                     .direction(0.7f, 0.25f, -0.6f)
                     .castShadows(false)
                     .build(engine, luces[1]);

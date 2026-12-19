@@ -80,6 +80,12 @@ public final class EditorDiseno {
                         Ui.toast(c, "No se pudo restablecer: " + e.getMessage());
                     }
                 })));
+        tarjetaAmbito.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Aplicar diseño futurista", true, v -> {
+                    Diseno.aplicarPresetFuturista();
+                    Ui.toast(c, "Diseño futurista aplicado en toda la app");
+                    a.refrescar();
+                })));
         col.addView(Ui.tarjeta(c, tarjetaAmbito));
 
         // Vista previa con los tokens vigentes del ámbito
@@ -92,6 +98,17 @@ public final class EditorDiseno {
                 Ui.btn(c, "Botón secundario", false, v -> Ui.toast(c, "Vista previa")),
                 Omega.chipEstado(c, "Estado", true)));
         col.addView(Ui.tarjeta(c, previa));
+
+        // Ejemplo 3D realista: Filament PBR con tokens luz/exposición/
+        // profundidad editables abajo; el resto de la UI es 2D con relieve
+        // y no se finge 3D donde no lo hay.
+        LinearLayout ejemplo3d = Ui.col(c);
+        ejemplo3d.addView(Ui.tv(c, "Ejemplo 3D realista · Filament PBR", 16, Tema.texto, true));
+        ejemplo3d.addView(Ui.tv(c, "Materiales del GLB con luces direccionales "
+                + "cian/violeta, sombras según relieve y cámara con profundidad; "
+                + "ajusta luz3d, exposicion3d y profundidad3d en los tokens.", 12.5f, Tema.tenue, false));
+        ejemplo3d.addView(Motor3D.crear(c, 200));
+        col.addView(Ui.tarjeta(c, ejemplo3d));
 
         // Tokens editables
         for (String[] t : Diseno.TOKENS) {

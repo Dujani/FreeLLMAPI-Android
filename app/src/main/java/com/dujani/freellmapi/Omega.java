@@ -44,7 +44,7 @@ public final class Omega {
             int w = getWidth(), h = getHeight();
             if (w == 0 || h == 0) return;
             p.setShader(new LinearGradient(0, 0, w, h,
-                    new int[]{0xFF02040A, 0xFF050A1E, 0xFF0B0620, 0xFF02040A},
+                    new int[]{Tema.fondo, 0xFF050A1E, 0xFF0B0620, Tema.fondo},
                     new float[]{0f, 0.4f, 0.75f, 1f}, Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, p);
             p.setShader(null);
@@ -58,18 +58,18 @@ public final class Omega {
             // Rejilla holográfica sutil
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1f);
-            p.setColor(Color.argb(13, 0, 229, 255));
+            p.setColor(Color.argb(13, Color.red(CIAN), Color.green(CIAN), Color.blue(CIAN)));
             float paso = Ui.dp(getContext(), 36);
             for (float x = 0; x < w; x += paso) cv.drawLine(x, 0, x, h, p);
             for (float y = 0; y < h; y += paso) cv.drawLine(0, y, w, y, p);
             // Diagonales de circuito
-            p.setColor(Color.argb(34, 139, 92, 246));
+            p.setColor(Color.argb(34, Color.red(VIOLETA), Color.green(VIOLETA), Color.blue(VIOLETA)));
             p.setStrokeWidth(1.4f);
             cv.drawLine(0, h * 0.30f, w * 0.35f, h * 0.18f, p);
             cv.drawLine(w, h * 0.55f, w * 0.62f, h * 0.68f, p);
             cv.drawLine(0, h * 0.88f, w * 0.4f, h * 0.80f, p);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.argb(160, 0, 229, 255));
+            p.setColor(Color.argb(160, Color.red(CIAN), Color.green(CIAN), Color.blue(CIAN)));
             cv.drawCircle(w * 0.35f, h * 0.18f, 3f, p);
             cv.drawCircle(w * 0.62f, h * 0.68f, 3f, p);
         }
