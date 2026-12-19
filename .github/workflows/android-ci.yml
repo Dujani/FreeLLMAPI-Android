@@ -10,8 +10,8 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - name: SDK Android (preinstalado en el runner)
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          SDKMANAGER=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1); echo $SDKMANAGER; yes | $SDKMANAGER --licenses > /dev/null 2>&1 || true
+          $SDKMANAGER "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Compilar APK arm64 (sin firmar)
         run: ./gradlew :app:assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
@@ -24,8 +24,8 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - name: SDK Android (preinstalado en el runner)
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          SDKMANAGER=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1); echo $SDKMANAGER; yes | $SDKMANAGER --licenses > /dev/null 2>&1 || true
+          $SDKMANAGER "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
