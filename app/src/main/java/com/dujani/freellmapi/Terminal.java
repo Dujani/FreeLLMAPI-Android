@@ -1944,6 +1944,9 @@ public final class Terminal {
                             refrescar.run();
                         }
                     });
+            chip.setTextSize(13);
+            chip.setSingleLine(true);
+            chip.setPadding(0, 0, 0, 0);
             LinearLayout.LayoutParams lpChip =
                     new LinearLayout.LayoutParams(0, Ui.dp(c, 44), 1f);
             lpChip.setMargins(Ui.dp(c, 2), Ui.dp(c, 6),
@@ -2005,7 +2008,7 @@ public final class Terminal {
         final boolean[] descargando = {false};
         final Estado[] estadoRef = {null};
         LinearLayout filaPausar = Ui.row(c);
-        Button btnPausar = Ui.btn(c, "⏸ Pausar", false,
+        Button btnPausar = Ui.btn(c, "❚❚ Pausar", false,
                 new View.OnClickListener() {
                     public void onClick(View v) {
                         if (descargando[0] && estadoRef[0] != null) {
