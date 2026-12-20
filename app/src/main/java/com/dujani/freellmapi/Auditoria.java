@@ -4167,7 +4167,6 @@ public class Auditoria {
                     }));
             root.addView(tenue(c, "Análisis seguro · sin enviar datos externos salvo el proveedor que tú configures en Claves"));
         }
-        }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
         return root;
