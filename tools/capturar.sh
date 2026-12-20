@@ -14,17 +14,7 @@ adb shell wm density
 adb install -r app/build/outputs/apk/debug/*.apk || exit 1
 adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
 mkdir -p capturas-adb
-dismiss_anr() {
-  # El ANR de Quickstep del emulador contamina capturas pese a
-  # hide_error_dialogs; si aparece, tocar "Wait" (976x2192) y esperar.
-  if timeout 10 adb shell uiautomator dump /sdcard/win.xml > /dev/null 2>&1; then
-    if timeout 10 adb shell cat /sdcard/win.xml 2>/dev/null | grep -q "Quickstep"; then
-      echo "ANR Quickstep detectado, tocando Wait"
-      adb shell input tap 340 1210
-      sleep 3
-    fi
-  fi
-}
+dismiss_anr() { :; } # dump uiautomator colgaba CI; hide_error_dialogs activo
 cap() {
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
