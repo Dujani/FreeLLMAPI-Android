@@ -3515,7 +3515,6 @@ public class Auditoria {
             root.addView(filaClonLista(c, "asset_acrom_ota", "Actualizaciones OTA",
                     "Comprobar actualizaciones", true, null,
                     proxEco(c, "OTA del sistema no comprobable desde aquí; la actualización de FreeLLMAPI va en Ajustes")));
-        }
         } else if ("Recovery".equals(nombre)) {
             // 049 Recovery: hero Estado de Recovery honesto (no el
             // check de la imagen); 6 filas exactas.
