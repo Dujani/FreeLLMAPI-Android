@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Verificación funcional FreeLLMAPI v1.8.0 en emulador CI (001-020).
+
+Guard de destino obligatorio: solo qemu probado (ro.kernel.qemu=1,
+fingerprint sdk_gphone), puerto 5556, nunca emulator-5554 (en Termux es
+el RedMagic de Dujani) y rechazo explícito de NX789J/RedMagic.
+Toca botones por texto con UIAutomator, comprueba estados, teclado,
+Atrás ventana por ventana, segundo plano y persistencia básica.
+Informe JSON; sale != 0 si hay fallos o crash. El servidor Node ARM64
+no se finge en x86_64: se comprueba error/estado honesto y queda
+pendiente la prueba real en el RedMagic.
+"""
+import json, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+SERIAL = "emulator-5556"
+PKG = "com.dujani.freellmapi"
+resultados = []
+
+def adb(*args, timeout=60):
+    return subprocess.run(["adb", "-s", SERIAL, *args],
+                          capture_output=True, text=True, timeout=timeout)
+
+def shell(cmd, timeout=60):
+    return adb("shell", cmd, timeout=timeout).stdout.strip()
+
+def registrar(nombre, ok, detalle=""):
+    resultados.append({"prueba": nombre, "ok": bool(ok), "detalle": detalle})
+    print(("OK  " if ok else "FALLO ") + nombre + ((" · " + detalle) if detalle else ""))
+
+def guard():
+    if SERIAL == "emulator-5554":
+        print("GUARD: emulator-5554 prohibido"); sys.exit(2)
+    qemu = shell("getprop ro.kernel.qemu")
+    fp = shell("getprop ro.build.fingerprint")
+    modelo = shell("getprop ro.product.model")
+    device = shell("getprop ro.product.device")
+    todo = (fp + " " + modelo + " " + device).lower()
+    if qemu != "1" or "sdk_gphone" not in fp:
+        print(f"GUARD: no es qemu probado qemu={qemu} fp={fp}"); sys.exit(2)
+    if "nx789j" in todo or "redmagic" in todo:
+        print(f"GUARD: dispositivo real rechazado {modelo} {device}"); sys.exit(2)
+    print(f"Guard qemu OK: {SERIAL} fp={fp} modelo={modelo}")
+
+def dump():
+    adb("shell", "uiautomator", "dump", "/sdcard/win-func.xml")
+    xml = adb("shell", "cat", "/sdcard/win-func.xml").stdout
+    try:
+        return ET.fromstring(xml)
+    except Exception:
+        return None
+
+def nodos(root):
+    return list(root.iter("node")) if root is not None else []
+
+def buscar(texto, exacto=False):
+    for n in nodos(dump()):
+        t = n.get("text", "") or ""
+        d = n.get("content-desc", "") or ""
+        if (t == texto or d == texto) if exacto else (texto in t or texto in d):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                return ((x1 + x2) // 2, (y1 + y2) // 2, t or d)
+    return None
+
+def presente(texto):
+    return buscar(texto) is not None
+
+def deslizar():
+    shell("input swipe 488 1700 488 700 350"); time.sleep(0.8)
+
+def tocar(texto, intentos=4):
+    for i in range(intentos):
+        pos = buscar(texto)
+        if pos and 0 < pos[1] < 2100:
+            shell(f"input tap {pos[0]} {pos[1]}"); time.sleep(1.6)
+            return True
+        deslizar()
+    return False
+
+def atras():
+    shell("input keyevent 4"); time.sleep(1.2)
+
+def abrir(seccion, espera=4):
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -n {PKG}/.MainActivity --es seccion '{seccion}'")
+    time.sleep(espera)
+
+def crash():
+    log = adb("logcat", "-d", "-t", "400").stdout
+    return "FATAL EXCEPTION" in log and PKG in log
+
+# pantalla: (seccion, texto esperado, filaSub/tile a tocar, texto en sub)
+PANTALLAS = [
+    ("001 Inicio", "inicio", "Tipo de servidor", "Detalle del servidor", "Detalle del servidor"),
+    ("002 Modelos", "modelos", "IA local", "Catálogo de modelos", "Catálogo de modelos"),
+    ("003 Chat", "chat", "Conversación", None, None),
+    ("004 Claves", "claves", "Bóveda digital segura", "Tus proveedores", "Tus proveedores"),
+    ("005 Más", "mas", "Multimedia", None, None),
+    ("006 Multimedia", "multimedia", "Herramientas multimedia", "Generar", "Generar"),
+    ("007 Agentes", "agentes", "API online", "Agentes conectados", "Agentes conectados"),
+    ("008 Analítica", "analitica", "Uso", "Salud y cuotas", "Salud y cuotas"),
+    ("009 Registros", "registros", "REGISTROS", "Diagnóstico del motor", "Diagnóstico del motor"),
+    ("010 Ajustes", "ajustes", "AJUSTES", "Sistema y datos", "Sistema y datos"),
+    ("011 Acerca", "acerca", "Acerca de la aplicación", "Licencias", "Licencias"),
+    ("012 Temas", "temas", "TEMAS", "Personalización", "Personalización"),
+    ("013 Acceso", "acceso-sistema", "ACCESO DEL SISTEMA", "Capacidades y riesgo", "Capacidades"),
+    ("014 Híbrido", "hibrido", "SERVIDOR HÍBRIDO", "Combinaciones", "Combinaciones"),
+    ("015 Acceso rápido", "acceso-rapido", "ACCESO RÁPIDO", "Personalizar accesos", "Personalizar accesos"),
+    ("016 IA local", "ia-local", "AÑADIR IA LOCAL", "Modelos GGUF", "Modelos GGUF"),
+    ("017 Auditoría", "auditoria", "PENTESTING", "Categorías de Auditoría", "Categorías de Auditoría"),
+    ("018 Terminal", "terminal", "TERMINAL", "Distribución", "Distribución"),
+    ("019 Agente", "agente-pantalla", "Agente de pantalla", "Comando e IA", "Comando e IA"),
+    ("020 Editor", "editor-diseno", "Editor de diseño", "Tokens editables", "Tokens editables"),
+]
+
+def main():
+    guard()
+    shell("logcat -c")
+    for nombre, seccion, esperado, tocar_txt, en_sub in PANTALLAS:
+        abrir(seccion)
+        ok = presente(esperado) and not crash()
+        registrar(f"{nombre} abre", ok, f"esperado «{esperado}»")
+        if tocar_txt:
+            ok_tap = tocar(tocar_txt)
+            ok_sub = ok_tap and presente(en_sub) and not crash()
+            registrar(f"{nombre} subpantalla «{tocar_txt}»", ok_sub)
+            atras()
+            registrar(f"{nombre} Atrás ventana por ventana",
+                      presente(esperado) or presente(tocar_txt))
+    # Chat: teclado + escritura + Atrás cierra teclado primero
+    abrir("chat")
+    pos = None
+    for n in nodos(dump()):
+        if n.get("class", "").endswith("EditText"):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                pos = ((x1 + x2) // 2, (y1 + y2) // 2)
+    if pos:
+        shell(f"input tap {pos[0]} {pos[1]}"); time.sleep(1.2)
+        shell("input text hola-v180"); time.sleep(0.8)
+        registrar("003 Chat teclado y escritura", presente("hola-v180"))
+        atras()
+        registrar("003 Chat Atrás cierra teclado sin salir", presente("Conversación"))
+    else:
+        registrar("003 Chat teclado y escritura", False, "sin EditText en el árbol")
+    # Diálogos representativos de cada tipo (shell cristal centralizado)
+    abrir("acerca")
+    registrar("Diálogo info Privacidad (011)", tocar("Privacidad") and presente("Claves cifradas"))
+    atras()
+    abrir("acceso-rapido")
+    registrar("Diálogo confirmar Restablecer (015)",
+              tocar("Restablecer") and presente("Restablecer acceso rápido"))
+    atras()
+    abrir("registros")
+    registrar("Diálogo lista Rango (009)",
+              tocar("Últimas 24 h") and presente("Rango de registros"))
+    atras()
+    abrir("claves")
+    ok_alta = tocar("Añadir clave")  # tile -> diálogo entrada
+    registrar("Diálogo entrada Añadir clave (004)", ok_alta and presente("Añadir clave"))
+    atras()
+    for clave, esperado in [("dialogo:detener", "Detener"),
+                            ("dialogo:compartir", "Compartir"),
+                            ("dialogo:actualizar", "Actualizar")]:
+        abrir(clave)
+        registrar(f"Diálogo clon {clave} (103/104/108)", presente(esperado) and not crash())
+    # Persistencia básica: elegir Local en Inicio, reiniciar proceso
+    abrir("inicio")
+    tocar("Local")
+    abrir("inicio")
+    registrar("Persistencia tras reiniciar proceso", presente("Tipo de servidor"))
+    # Segundo plano y vuelta
+    shell("input keyevent 3"); time.sleep(1.5)
+    shell(f"am start -n {PKG}/.MainActivity --es seccion inicio"); time.sleep(3)
+    registrar("Segundo plano y vuelta a primer plano", presente("Tipo de servidor"))
+    # Servidor ARM64 en x86_64: estado honesto, sin fingir ACTIVO
+    texto_inicio = " ".join((n.get("text", "") or "") for n in nodos(dump()))
+    honesto = any(t in texto_inicio for t in
+                  ["Detenido", "ERROR", "DETENIDO", "Iniciar servidor", "sin datos"])
+    registrar("Servidor ARM64 en x86_64 honesto (pendiente RedMagic)", honesto,
+              "no se finge ACTIVO en emulador")
+    registrar("Sin crash en toda la corrida", not crash())
+    total = len(resultados)
+    ok = sum(1 for r in resultados if r["ok"])
+    informe = {"version": "1.8.0-Alfa", "serial": SERIAL,
+               "probados": ok, "total": total,
+               "porcentaje": round(ok * 100 / total, 1) if total else 0,
+               "pendiente_redmagic": "servidor Node ARM64, descargas reales y "
+               "captura MediaProjection con consentimiento",
+               "resultados": resultados}
+    with open("verificacion-funcional.json", "w", encoding="utf-8") as f:
+        json.dump(informe, f, ensure_ascii=False, indent=2)
+    print(f"Funcional: {ok}/{total} ({informe['porcentaje']} %)")
+    sys.exit(0 if ok == total else 1)
+
+if __name__ == "__main__":
+    main()

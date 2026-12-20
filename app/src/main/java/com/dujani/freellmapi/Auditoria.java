@@ -258,8 +258,9 @@ public class Auditoria {
 
         final EditText buscador = Ui.input(c, "🔍  Buscar herramientas, técnicas, CVE…", false);
         buscador.setSingleLine(true);
-        root.addView(buscador);
-        root.addView(Ui.espacio(c, 10));
+        LinearLayout bloqueCategorias = Ui.col(c);
+        bloqueCategorias.addView(buscador);
+        bloqueCategorias.addView(Ui.espacio(c, 10));
 
         final LinearLayout grid = Ui.col(c);
         // Filtros presentes y pulsables (filtran la rejilla real)
@@ -278,9 +279,9 @@ public class Auditoria {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(filtros);
-        root.addView(hs);
-        root.addView(Omega.seccion(c, "Categorías de Auditoría", SECCIONES.length + " módulos ›", null));
-        root.addView(grid);
+        bloqueCategorias.addView(hs);
+        bloqueCategorias.addView(Omega.seccion(c, "Categorías de Auditoría", SECCIONES.length + " módulos ›", null));
+        bloqueCategorias.addView(grid);
         llenarGrid(a, grid, "");
 
         buscador.addTextChangedListener(new TextWatcher() {
@@ -292,8 +293,11 @@ public class Auditoria {
         });
 
 
-        root.addView(tenue(c, resumenHallazgosCorto()));
-        root.addView(tenue(c, "Alcance seguro: antes de escanear se exige autorización. GLOBAL CVE consulta OSV, NVD, CISA KEV, FIRST EPSS, GitHub, CIRCL y EUVD con caché offline; sin evidencia no se inventa CVE."));
+        bloqueCategorias.addView(tenue(c, resumenHallazgosCorto()));
+        bloqueCategorias.addView(tenue(c, "Alcance seguro: antes de escanear se exige autorización. GLOBAL CVE consulta OSV, NVD, CISA KEV, FIRST EPSS, GitHub, CIRCL y EUVD con caché offline; sin evidencia no se inventa CVE."));
+        root.addView(a.filaSub("Categorías de Auditoría",
+                "Buscar y filtrar los " + SECCIONES.length + " módulos",
+                "Auditoría  ›  Categorías", () -> bloqueCategorias));
         return Ui.scroll(c, root);
     }
 

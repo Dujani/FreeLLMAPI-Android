@@ -154,7 +154,7 @@ public final class EditorDiseno {
                     Ui.toast(c, "Diseño futurista aplicado en toda la app");
                     a.refrescar();
                 })));
-        col.addView(Ui.tarjeta(c, tarjetaAmbito));
+        View vistaAmbito = Ui.tarjeta(c, tarjetaAmbito);
 
         // Vista previa con los tokens vigentes del ámbito
         LinearLayout previa = Ui.col(c);
@@ -165,7 +165,10 @@ public final class EditorDiseno {
                 Ui.btn(c, "Botón primario", true, v -> Ui.toast(c, "Vista previa")),
                 Ui.btn(c, "Botón secundario", false, v -> Ui.toast(c, "Vista previa")),
                 Omega.chipEstado(c, "Estado", true)));
-        col.addView(Ui.tarjeta(c, previa));
+        View vistaPrevia = Ui.tarjeta(c, previa);
+        col.addView(a.filaSub("Ámbito y vista previa", "Global o por apartado, con previa real",
+                "Editor de diseño  ›  Ámbito y vista previa",
+                () -> a.colSub(vistaAmbito, vistaPrevia)));
 
         // Ejemplo 3D realista: Filament PBR con tokens luz/exposición/
         // profundidad editables abajo; el resto de la UI es 2D con relieve
@@ -176,9 +179,12 @@ public final class EditorDiseno {
                 + "cian/violeta, sombras según relieve y cámara con profundidad; "
                 + "ajusta luz3d, exposicion3d y profundidad3d en los tokens.", 12.5f, Tema.tenue, false));
         ejemplo3d.addView(Motor3D.crear(c, 200));
-        col.addView(Ui.tarjeta(c, ejemplo3d));
+        View vista3d = Ui.tarjeta(c, ejemplo3d);
+        col.addView(a.filaSub("Ejemplo 3D", "Filament PBR real",
+                "Editor de diseño  ›  Ejemplo 3D", () -> vista3d));
 
-        // Tokens editables
+        // Tokens editables (v1.8.0: en subpantalla del diseño nuevo)
+        LinearLayout bloqueTokens = Ui.col(c);
         for (String[] t : Diseno.TOKENS) {
             final String token = t[0];
             LinearLayout tarjeta = Ui.col(c);
@@ -203,8 +209,11 @@ public final class EditorDiseno {
                         Ui.toast(c, "Sobrescritura de " + token + " retirada en " + apartadoSel);
                         a.refrescar();
                     })));
-            col.addView(Ui.tarjeta(c, tarjeta));
+            bloqueTokens.addView(Ui.tarjeta(c, tarjeta));
         }
+        col.addView(a.filaSub("Tokens editables",
+                Diseno.TOKENS.length + " tokens con guardar y quitar sobrescritura",
+                "Editor de diseño  ›  Tokens editables", () -> bloqueTokens));
 
         // Exportar / importar / restablecer
         LinearLayout tarjetaJson = Ui.col(c);
@@ -260,7 +269,9 @@ public final class EditorDiseno {
                     Ui.toast(c, "Diseño restablecido al del tema");
                     a.refrescar();
                 })));
-        col.addView(Ui.tarjeta(c, tarjetaJson));
+        View vistaJson = Ui.tarjeta(c, tarjetaJson);
+        col.addView(a.filaSub("Código / JSON", "Exportar, importar, compartir y restablecer",
+                "Editor de diseño  ›  Código / JSON", () -> vistaJson));
         return Ui.scroll(c, col);
     }
 

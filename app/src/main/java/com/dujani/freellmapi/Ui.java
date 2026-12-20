@@ -175,16 +175,61 @@ public class Ui {
     }
 
     /**
-     * Constructor de diálogo compartido (v1.4.1): antes cada pantalla creaba
-     * su AlertDialog.Builder inline con el mismo estilo futurista.
+     * v1.8.0: TODOS los diálogos de la app pasan por aquí y salen con el
+     * mismo shell futurista cristal neón de las referencias 103 (confirmar),
+     * 100 (descargar) y 104 (compartir): ventana Clon.cristal cian/violeta,
+     * fondo atenuado, botones degradado/contorno y texto claro. Ningún
+     * diálogo viejo/genérico de Android: incluso dialogo(c,false) usa el
+     * shell nuevo (el parámetro queda solo por compatibilidad de llamadas).
+     * Los diálogos del sistema (permisos, MediaProjection, selector de
+     * archivos, desinstalar) los pinta Android y no se pueden restilar.
      */
     public static AlertDialog.Builder dialogo(Context c) {
-        return new AlertDialog.Builder(c, R.style.DialogoFuturista);
+        return new ConstructorCristal(c);
     }
 
-    /** Igual, conservando el estilo por defecto de Android donde ya se usaba. */
+    /** Igual que dialogo(c): ya no existe variante genérica. */
     public static AlertDialog.Builder dialogo(Context c, boolean futurista) {
-        return futurista ? dialogo(c) : new AlertDialog.Builder(c);
+        return dialogo(c);
+    }
+
+    private static final class ConstructorCristal extends AlertDialog.Builder {
+        private final Context ctx;
+        ConstructorCristal(Context c) {
+            super(c, R.style.DialogoFuturista);
+            ctx = c;
+        }
+        @Override public AlertDialog create() {
+            AlertDialog d = super.create();
+            d.setOnShowListener(x -> estilar(d));
+            android.view.Window w = d.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(Clon.cristal(ctx, Clon.CIAN, 22f, true));
+                w.setDimAmount(0.72f);
+                android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                lp.width = (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.94f);
+                w.setAttributes(lp);
+            }
+            return d;
+        }
+        private void estilar(AlertDialog d) {
+            int[] ids = {android.content.DialogInterface.BUTTON_POSITIVE,
+                    android.content.DialogInterface.BUTTON_NEGATIVE,
+                    android.content.DialogInterface.BUTTON_NEUTRAL};
+            for (int id : ids) {
+                Button b = d.getButton(id);
+                if (b == null) continue;
+                boolean principal = id == android.content.DialogInterface.BUTTON_POSITIVE;
+                b.setAllCaps(false);
+                b.setTypeface(Clon.fuente(true));
+                b.setTextColor(principal ? 0xFFFFFFFF
+                        : android.graphics.Color.argb(255, 255, 150, 165));
+                b.setBackground(principal
+                        ? Clon.botonRelleno(ctx, Clon.CIAN, Clon.VIOLETA, 14f)
+                        : Clon.botonContorno(ctx, Clon.MAGENTA, 14f));
+                b.setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8));
+            }
+        }
     }
 
     public static void toast(Context c, String m) {

@@ -249,10 +249,14 @@ public final class Terminal {
 
         TextView aviso = Ui.tv(e.ctx, "⚠ " + accesoResumen(e), 12, C_AVISO, false);
         raiz.addView(Ui.tarjeta(e.ctx, aviso));
-        raiz.addView(seccionDistribucion(e));
-
+        // v1.8.0: Distribución y Termux interno dentro del diseño nuevo
+        // como subpantallas; la consola y los módulos quedan en 018.
+        View bloqueDistribucion = seccionDistribucion(e);
+        raiz.addView(a.filaSub("Distribución", "Elige tu sistema Linux",
+                "Terminal  ›  Distribución", () -> bloqueDistribucion));
         e.zonaTermuxInterno = Ui.col(e.ctx);
-        raiz.addView(e.zonaTermuxInterno);
+        raiz.addView(a.filaSub("Termux interno", "apt, repos, Estilo, API y diagnóstico",
+                "Terminal  ›  Termux interno", () -> e.zonaTermuxInterno));
         refrescarTermuxInterno(e);
 
         aplicarModo(e);

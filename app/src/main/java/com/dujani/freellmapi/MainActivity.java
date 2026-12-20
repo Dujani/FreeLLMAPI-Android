@@ -735,17 +735,23 @@ public class MainActivity extends Activity {
         c.addView(filaTipo);
         c.addView(accesoRapidoInicio);
         c.addView(filaMotorInicio());
-        // Conservado debajo (no sale en imagen 001, no se pierde nada):
+        // v1.8.0: lo que no sale en la imagen 001 vive DENTRO del diseño
+        // nuevo como filas cristal que abren subpantalla; nada debajo.
         LinearLayout filaAndroid = Ui.row(this);
         filaAndroid.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         filaAndroid.addView(tarjetaAndroidInicio);
         filaAndroid.addView(Ui.hueco(this));
         filaAndroid.addView(Ui.hueco(this));
-        c.addView(filaAndroid);
-        c.addView(accesoInicio);
-        c.addView(seccionFamInicio);
-        c.addView(filaFam);
-        c.addView(detalleServidorInicio());
+        c.addView(filaSub("Servidor Android", "IA local en el dispositivo",
+                "Inicio  ›  Servidor Android", () -> filaAndroid));
+        c.addView(filaSub("Acceso", "Rutas local, red y Tailscale",
+                "Inicio  ›  Acceso", () -> accesoInicio));
+        c.addView(filaSub("Familia Endpoints", "Endpoints y proveedores reales",
+                "Inicio  ›  Familia Endpoints",
+                () -> colSub(seccionFamInicio, filaFam)));
+        c.addView(filaSub("Detalle del servidor", "CPU, RAM, endpoint y red",
+                "Inicio  ›  Detalle del servidor",
+                () -> detalleServidorInicio()));
         return Ui.scroll(this, c);
     }
 
@@ -998,6 +1004,69 @@ public class MainActivity extends Activity {
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
         fila.setPadding(Ui.dp(this, 7), 0, Ui.dp(this, 7), 0);
+        return fila;
+    }
+
+    // ---- v1.8.0: funciones fuera del diseño 108 DENTRO del diseño nuevo.
+    // Lo que antes quedaba como bloque viejo debajo de la rejilla/hero se
+    // abre en subpantalla con el mismo shell nuevo (Clon cristal, migas,
+    // Atrás ventana por ventana vía pilaNav). Nada se pierde: el contenido
+    // es el módulo real íntegro, solo cambia dónde vive.
+
+    /** Columna para agrupar bloques reales que pasan a una subpantalla. */
+    public LinearLayout colSub(View... hijos) {
+        LinearLayout col = Ui.col(this);
+        for (View h : hijos) if (h != null) col.addView(h);
+        return col;
+    }
+
+    /** Abre una subpantalla del diseño nuevo con el contenido real dado. */
+    public void abrirSub(String titulo, String migas,
+                         java.util.function.Supplier<View> contenido) {
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 16));
+        LinearLayout cab = Ui.row(this);
+        TextView atras = Ui.tv(this, "‹ Atrás", 15, Omega.CIAN, true);
+        atras.setBackground(Clon.cristal(this, Clon.acentoPantalla(seccionActual), 14f, false));
+        atras.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
+        atras.setOnClickListener(v -> retroceder());
+        Clon.animarPresion(atras);
+        cab.addView(atras);
+        TextView migasTv = Ui.tv(this, migas, 13, Omega.CIAN, true);
+        migasTv.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        cab.addView(migasTv, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        col.addView(cab);
+        col.addView(Ui.espacio(this, 10));
+        View cuerpo = contenido.get();
+        if (cuerpo != null) {
+            // Reutilizar el módulo real sin duplicarlo: se despega de su
+            // padre anterior (p. ej. al reabrir la subpantalla).
+            if (cuerpo.getParent() instanceof ViewGroup)
+                ((ViewGroup) cuerpo.getParent()).removeView(cuerpo);
+            col.addView(cuerpo);
+        }
+        mostrar(Ui.scroll(this, col), titulo);
+    }
+
+    /** Fila cristal del diseño nuevo que abre una subpantalla (›). */
+    public View filaSub(String nombre, String sub, String migas,
+                        java.util.function.Supplier<View> contenido) {
+        LinearLayout fila = Ui.row(this);
+        fila.setBackground(Clon.cristal(this, Clon.acentoPantalla(seccionActual), 18f, false));
+        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        LinearLayout textos = Ui.col(this);
+        textos.addView(Ui.tv(this, nombre, 16, Tema.texto, true));
+        if (sub != null) textos.addView(Ui.tv(this, sub, 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fila.addView(Ui.tv(this, "›", 22, Omega.CIAN, true));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(v -> abrirSub(nombre, migas, contenido));
+        Clon.animarPresion(fila);
         return fila;
     }
 
@@ -1785,10 +1854,14 @@ public class MainActivity extends Activity {
         filaGestiona.addView(textosGestiona,
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaGestiona.addView(chipDisp);
-        c.addView(Ui.tarjeta(this, filaGestiona));
-        c.addView(tarjetaEnrutamiento());
-        c.addView(tituloLista);
-        c.addView(lista);
+        View tarjetaGestiona = Ui.tarjeta(this, filaGestiona);
+        View tarjetaEnr = tarjetaEnrutamiento();
+        c.addView(filaSub("Gestiona y enrutamiento", "API local y cadena de respaldo",
+                "Modelos  ›  Gestiona y enrutamiento",
+                () -> colSub(tarjetaGestiona, tarjetaEnr)));
+        c.addView(filaSub("Catálogo de modelos", "Lista real con favoritos",
+                "Modelos  ›  Catálogo de modelos",
+                () -> colSub(tituloLista, lista)));
         pintar.run();
         if (motorActivo()) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; pintar.run(); }
@@ -3141,8 +3214,9 @@ public class MainActivity extends Activity {
         TextView verTodasTv = Ui.tv(this, "Ver todas ›", 14, Omega.CIAN, true);
         verTodasTv.setOnClickListener(v -> { verTodas[0] = !verTodas[0]; pintarRef[0].run(); });
         filaTitulo.addView(verTodasTv);
-        c.addView(filaTitulo);
-        c.addView(lista);
+        View bloqueProveedores = colSub(filaTitulo, lista);
+        c.addView(filaSub("Tus proveedores", "Claves de la bóveda, probar y eliminar",
+                "Claves  ›  Tus proveedores", () -> bloqueProveedores));
         Runnable pintar = () -> {
             lista.removeAllViews();
             int activas = 0;
@@ -3238,7 +3312,9 @@ public class MainActivity extends Activity {
                 Ui.btn(this, "Catálogo Hugging Face ↗", false, v -> abrirUrl(
                         "https://huggingface.co/models?library=gguf"))));
         alta.addView(Ui.tv(this, "Modelos locales y de Hugging Face sin clave", 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, alta));
+        View tarjetaAlta = Ui.tarjeta(this, alta);
+        c.addView(filaSub("Añadir clave", "Detección automática de proveedor",
+                "Claves  ›  Añadir clave", () -> tarjetaAlta));
         return Ui.scroll(this, c);
     }
 
@@ -3437,7 +3513,9 @@ public class MainActivity extends Activity {
             }
             c.addView(fila);
         }
-        c.addView(Ui.tarjeta(this, contenidoIaLocal(true)));
+        c.addView(filaSub("Modelos GGUF", "Descargar y gestionar IA local",
+                "IA local  ›  Modelos GGUF",
+                () -> Ui.tarjeta(this, contenidoIaLocal(true))));
         return Ui.scroll(this, c);
     }
 
@@ -4195,7 +4273,7 @@ public class MainActivity extends Activity {
         }
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, panel));
+        View tarjetaPanelMulti = Ui.tarjeta(this, panel);
         // Vista previa universal (imagen/vídeo/voz/transcripción/visión):
         // nunca se vuelca base64; la imagen real se muestra y se guarda.
         LinearLayout previa = Ui.col(this);
@@ -4217,7 +4295,10 @@ public class MainActivity extends Activity {
         Button bCopiarPrompt = Ui.btn(this, "Copiar prompt", false, v -> copiar(entrada.getText().toString()));
         bCopiarPrompt.setLayoutParams(pesoTarjeta()); filaPrevia2.addView(bCopiarPrompt);
         previa.addView(filaPrevia2);
-        c.addView(Ui.tarjeta(this, previa));
+        View tarjetaPreviaMulti = Ui.tarjeta(this, previa);
+        c.addView(filaSub("Generar", "Modelo, prompt, calidad y vista previa",
+                "Multimedia  ›  Generar",
+                () -> colSub(tarjetaPanelMulti, tarjetaPreviaMulti)));
         if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; }
             public void err(String m) { }
@@ -4773,7 +4854,7 @@ public class MainActivity extends Activity {
         colResumen.addView(tUso);
         LinearLayout barraUso = Ui.col(this);
         colResumen.addView(barraUso);
-        c.addView(Ui.tarjeta(this, colResumen));
+        View tarjetaResumenAg = Ui.tarjeta(this, colResumen);
         // Endpoint
         LinearLayout filaEnd = Ui.row(this);
         filaEnd.addView(Omega.icono(this, "🔗", Omega.CIAN, 44));
@@ -4783,7 +4864,10 @@ public class MainActivity extends Activity {
         textosEnd.addView(Ui.tv(this, Red.ENDPOINT_V1, 15, Omega.CIAN, true));
         filaEnd.addView(textosEnd, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaEnd.addView(Ui.btn(this, "Copiar", false, v -> copiar(Red.ENDPOINT_V1)));
-        c.addView(Ui.tarjeta(this, filaEnd));
+        View tarjetaEndAg = Ui.tarjeta(this, filaEnd);
+        c.addView(filaSub("Resumen y endpoint", "Peticiones, tokens y endpoint real",
+                "Agentes  ›  Resumen y endpoint",
+                () -> colSub(tarjetaResumenAg, tarjetaEndAg)));
         // Android local
         JSONArray locales = modelosLocales();
         LinearLayout colLocal = Ui.col(this);
@@ -4819,7 +4903,9 @@ public class MainActivity extends Activity {
         colLocal.addView(Ui.filaBotones(this,
                 Ui.btn(this, "Configurar ›", true, v -> irA("ia-local")),
                 Ui.btn(this, "Servidor híbrido", false, v -> irA("hibrido"))));
-        c.addView(Ui.tarjeta(this, colLocal));
+        View tarjetaLocalAg = Ui.tarjeta(this, colLocal);
+        c.addView(filaSub("Android local", "IA local e híbrido",
+                "Agentes  ›  Android local", () -> tarjetaLocalAg));
         // Agentes por origen
         final boolean[] verTodos = {false};
         LinearLayout filaTitulo = Ui.row(this);
@@ -4832,8 +4918,7 @@ public class MainActivity extends Activity {
         TextView verTodosTv = Ui.tv(this, "Ver todos los agentes ›", 14, Omega.CIAN, true);
         verTodosTv.setOnClickListener(v -> { verTodos[0] = !verTodos[0]; pintarRef[0].run(); });
         filaTitulo.addView(verTodosTv);
-        c.addView(filaTitulo);
-        c.addView(lista);
+        View bloqueListaAg = colSub(filaTitulo, lista);
         Runnable pintar = () -> {
             lista.removeAllViews();
             verTodosTv.setText(verTodos[0] ? "Ver menos ‹" : "Ver todos los agentes ›");
@@ -4863,7 +4948,7 @@ public class MainActivity extends Activity {
         };
         pintarRef[0] = pintar;
         pintar.run();
-        c.addView(Ui.btn(this, "Ir a Claves", false, v -> irA("claves")));
+        View btnIrClaves = Ui.btn(this, "Ir a Claves", false, v -> irA("claves"));
         // Actividad real por cliente
         LinearLayout conectados = Ui.col(this);
         conectados.addView(Ui.tv(this, "Actividad real por cliente", 16, Tema.texto, true));
@@ -4872,13 +4957,18 @@ public class MainActivity extends Activity {
         conectados.addView(detalle);
         LinearLayout filasCliente = Ui.col(this);
         conectados.addView(filasCliente);
-        c.addView(Ui.tarjeta(this, conectados));
+        View tarjetaConectados = Ui.tarjeta(this, conectados);
+        c.addView(filaSub("Agentes conectados", "Lista, actividad por cliente e ir a Claves",
+                "Agentes  ›  Agentes conectados",
+                () -> colSub(bloqueListaAg, btnIrClaves, tarjetaConectados)));
         LinearLayout info = Ui.col(this);
         info.addView(Ui.tv(this, "Cómo conectar un agente · 3 pasos", 16, Tema.texto, true));
         info.addView(Ui.tv(this, "1 Copia tu endpoint · 2 Añade tu agente (CLI, IDE o API) · 3 Empieza a usar: tus peticiones aparecerán aquí", 13, Tema.texto, false));
         info.addView(Ui.tv(this, "Usa el endpoint " + Red.ENDPOINT_V1 + " con la clave unificada del motor. La clave no se muestra completa aquí; se genera dentro del servidor y queda cifrada en sus datos.",
                 13, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, info));
+        View tarjetaInfoAg = Ui.tarjeta(this, info);
+        c.addView(filaSub("Cómo conectar un agente", "3 pasos con tu endpoint",
+                "Agentes  ›  Cómo conectar", () -> tarjetaInfoAg));
         if (motorActivo()) {
             Api.analitica(new Api.JCb() {
                 public void ok(JSONObject o) {
@@ -4984,7 +5074,7 @@ public class MainActivity extends Activity {
         c.addView(fila2);
         TextView detalle = Ui.tv(this, motorActivo() ? "Cargando datos reales…"
                 : "Inicia el motor en Ajustes", 13, Tema.tenue, false);
-        c.addView(Ui.tarjeta(this, detalle));
+        View tarjetaDetalleAn = Ui.tarjeta(this, detalle);
         // Actividad por modelo + proveedores + salud
         LinearLayout colActividad = Ui.col(this);
         colActividad.addView(Ui.tv(this, "Actividad por modelo", 17, Tema.texto, true));
@@ -4994,7 +5084,7 @@ public class MainActivity extends Activity {
         barrasActividad.addView(Ui.tv(this, motorActivo() ? "Cargando…" : "Sin datos: motor detenido",
                 13, Tema.tenue, false));
         colActividad.addView(barrasActividad);
-        c.addView(Ui.tarjeta(this, colActividad));
+        View tarjetaActividadAn = Ui.tarjeta(this, colActividad);
         LinearLayout colProv = Ui.col(this);
         colProv.addView(Ui.tv(this, "Proveedores", 17, Tema.texto, true));
         colProv.addView(Ui.tv(this, "Distribución de peticiones · Ver todo ›", 12, Tema.tenue, false));
@@ -5002,7 +5092,10 @@ public class MainActivity extends Activity {
         barrasProv.addView(Ui.tv(this, motorActivo() ? "Cargando…" : "Sin datos: motor detenido",
                 13, Tema.tenue, false));
         colProv.addView(barrasProv);
-        c.addView(Ui.tarjeta(this, colProv));
+        View tarjetaProvAn = Ui.tarjeta(this, colProv);
+        c.addView(filaSub("Actividad y proveedores", "Detalle, actividad por modelo y proveedor",
+                "Analítica  ›  Actividad y proveedores",
+                () -> colSub(tarjetaDetalleAn, tarjetaActividadAn, tarjetaProvAn)));
         LinearLayout colSalud = Ui.col(this);
         LinearLayout filaSalud = Ui.row(this);
         filaSalud.addView(Ui.tv(this, "Salud de la API", 17, Tema.texto, true),
@@ -5034,7 +5127,7 @@ public class MainActivity extends Activity {
         filaCola.addView(proxCola);
         filaCola.addView(Ui.tv(this, "El motor no expone la cola en vivo", 11, Tema.tenue, false));
         colSalud.addView(filaCola);
-        c.addView(Ui.tarjeta(this, colSalud));
+        View tarjetaSaludAn = Ui.tarjeta(this, colSalud);
         // Cuotas
         LinearLayout colCuotas = Ui.col(this);
         colCuotas.addView(Ui.tv(this, "Cuotas", 17, Tema.texto, true));
@@ -5046,7 +5139,10 @@ public class MainActivity extends Activity {
         colCuotas.addView(Ui.tv(this,
                 "Peticiones/tokens diarios: sin límite conocido en el motor, no se inventa cuota.",
                 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, colCuotas));
+        View tarjetaCuotasAn = Ui.tarjeta(this, colCuotas);
+        c.addView(filaSub("Salud y cuotas", "Salud de la API y límites gratuitos",
+                "Analítica  ›  Salud y cuotas",
+                () -> colSub(tarjetaSaludAn, tarjetaCuotasAn)));
         c.addView(Ui.filaBotones(this,
                 Ui.btn(this, "Actualizar", true, v -> irA("analitica")),
                 Ui.btn(this, "Ver registros", false, v -> irA("registros"))));
@@ -5245,7 +5341,9 @@ public class MainActivity extends Activity {
         TextView diag = Ui.tv(this, MotorService.diagnostico(), 12, Tema.texto, false);
         diag.setTextIsSelectable(true);
         motor.addView(diag);
-        c.addView(Ui.tarjeta(this, motor));
+        View tarjetaMotorReg = Ui.tarjeta(this, motor);
+        c.addView(filaSub("Diagnóstico del motor", "Estado y diagnóstico real",
+                "Registros  ›  Diagnóstico del motor", () -> tarjetaMotorReg));
         Runnable pintar = () -> {
             lista.removeAllViews();
             JSONArray e = entradas[0];
@@ -5457,7 +5555,8 @@ public class MainActivity extends Activity {
         filaApp.addView(textosApp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaApp.addView(Omega.chipEstado(this, "Local", true));
         c.addView(Ui.tarjeta(this, filaApp));
-        c.addView(Omega.seccion(this, "Servidor y seguridad", null, null));
+        LinearLayout bloqueServSeg = Ui.col(this);
+        bloqueServSeg.addView(Omega.seccion(this, "Servidor y seguridad", null, null));
         // Servidor
         LinearLayout servidor = Ui.col(this);
         LinearLayout filaServ = Ui.row(this);
@@ -5489,7 +5588,7 @@ public class MainActivity extends Activity {
                         v -> { if (motorActivo()) confirmarDetenerMotor(); else iniciarMotor(); }),
                 Ui.btn(this, "Copiar endpoint", false, v -> copiar(Red.ENDPOINT_V1)),
                 Ui.btn(this, "Probar /api/ping", false, v -> medirPing(tLatencia, "Latencia"))));
-        c.addView(Ui.tarjeta(this, servidor));
+        bloqueServSeg.addView(Ui.tarjeta(this, servidor));
         if (motorActivo()) medirPing(tLatencia, "Latencia");
         // Seguridad
         LinearLayout seguridad = Ui.col(this);
@@ -5527,8 +5626,11 @@ public class MainActivity extends Activity {
                         public void err(String m) { Ui.toast(MainActivity.this, m); }
                     });
                 })));
-        c.addView(Ui.tarjeta(this, seguridad));
-        c.addView(Omega.seccion(this, "Sistema y datos", null, null));
+        bloqueServSeg.addView(Ui.tarjeta(this, seguridad));
+        c.addView(filaSub("Servidor y seguridad", "Endpoint, autenticación y clave unificada",
+                "Ajustes  ›  Servidor y seguridad", () -> bloqueServSeg));
+        LinearLayout bloqueSistema = Ui.col(this);
+        bloqueSistema.addView(Omega.seccion(this, "Sistema y datos", null, null));
         // Batería real
         int bateria = bateriaPorcentaje();
         LinearLayout colBateria = Ui.col(this);
@@ -5552,7 +5654,7 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             } catch (Exception e) { Ui.toast(this, "No se pudo abrir: " + e.getMessage()); }
         }));
-        c.addView(Ui.tarjeta(this, colBateria));
+        bloqueSistema.addView(Ui.tarjeta(this, colBateria));
         // Copias locales reales (sin secretos)
         LinearLayout copias = Ui.col(this);
         LinearLayout filaCopias = Ui.row(this);
@@ -5575,7 +5677,7 @@ public class MainActivity extends Activity {
         copias.addView(Ui.filaBotones(this,
                 Ui.btn(this, "Guardar copia", true, v -> guardarCopiaAjustes()),
                 Ui.btn(this, "Restaurar copia", false, v -> restaurarCopiaAjustes())));
-        c.addView(Ui.tarjeta(this, copias));
+        bloqueSistema.addView(Ui.tarjeta(this, copias));
         // Acceso del sistema resumen
         LinearLayout acceso = Ui.col(this);
         acceso.addView(Ui.tv(this, "Permisos", 17, Tema.texto, true));
@@ -5589,8 +5691,10 @@ public class MainActivity extends Activity {
                 v -> Ui.toast(this, bateriaSinOptimizar()
                         ? "Sin restricción de batería: el motor puede seguir en segundo plano"
                         : "Restringido por optimización de batería de Android")));
-        c.addView(Ui.tarjeta(this, acceso));
-        c.addView(Actualizador.crearTarjetaRepo(this));
+        bloqueSistema.addView(Ui.tarjeta(this, acceso));
+        bloqueSistema.addView(Actualizador.crearTarjetaRepo(this));
+        c.addView(filaSub("Sistema y datos", "Batería, copias, acceso y actualización",
+                "Ajustes  ›  Sistema y datos", () -> bloqueSistema));
         return Ui.scroll(this, c);
     }
 
@@ -5751,7 +5855,9 @@ public class MainActivity extends Activity {
         previa.addView(Ui.tv(this, "Así se verá tu app · " + Tema.nombreTema, 13, Tema.tenue, false));
         previa.addView(Ui.btn(this, "Botón de ejemplo", true, v -> Ui.toast(this, "Vista previa del tema actual")));
         c.addView(Ui.tarjeta(this, previa));
-        c.addView(Ui.tarjeta(this, vistaTemasControles()));
+        c.addView(filaSub("Personalización", "Colores, relieve, esquinas, texto y densidad",
+                "Temas  ›  Personalización",
+                () -> Ui.tarjeta(this, vistaTemasControles())));
         LinearLayout aplicar = Ui.col(this);
         aplicar.setGravity(Gravity.CENTER_HORIZONTAL);
         aplicar.addView(Ui.btn(this, "✓ Aplicar tema", true, v -> {
@@ -5982,13 +6088,14 @@ public class MainActivity extends Activity {
                 Uri.parse("package:" + getPackageName())));
         c.addView(Ui.tarjeta(this, filaPerm));
         String actual = Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno");
-        c.addView(tarjetaAccesoSistema("👑", "Root",
+        LinearLayout bloqueModoAcceso = Ui.col(this);
+        bloqueModoAcceso.addView(tarjetaAccesoSistema("👑", "Root",
                 "Acceso total al sistema mediante Magisk / KernelSU. Ideal para control completo.",
                 "root", actual, false));
-        c.addView(tarjetaAccesoSistema("🛡", "Shizuku",
+        bloqueModoAcceso.addView(tarjetaAccesoSistema("🛡", "Shizuku",
                 "Usa la API de Shizuku para permisos elevados sin root. Más seguro y compatible.",
                 "shizuku", actual, true));
-        c.addView(tarjetaAccesoSistema("📱", "Sin root ni Shizuku",
+        bloqueModoAcceso.addView(tarjetaAccesoSistema("📱", "Sin root ni Shizuku",
                 "Modo básico. Solo funciones estándar de Android, sin privilegios especiales.",
                 "ninguno", actual, false));
         boolean deteccionAuto = Prefs.getBool(Prefs.K_DETECCION_ACCESO_AUTO, true);
@@ -5996,11 +6103,14 @@ public class MainActivity extends Activity {
                 : "○ Detección automática desactivada", 13, Omega.CIAN, true);
         notaDet.setGravity(Gravity.END);
         notaDet.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4));
-        c.addView(notaDet);
-        c.addView(Ui.tv(this, "Root da uid 0 si el teléfono está rooteado. Shizuku da shell uid 2000, sin root ni red cruda completa. Sin acceso, identidad de app. La detección es honesta: si no está disponible, las funciones que lo necesitan mostrarán el motivo.",
+        bloqueModoAcceso.addView(notaDet);
+        bloqueModoAcceso.addView(Ui.tv(this, "Root da uid 0 si el teléfono está rooteado. Shizuku da shell uid 2000, sin root ni red cruda completa. Sin acceso, identidad de app. La detección es honesta: si no está disponible, las funciones que lo necesitan mostrarán el motivo.",
                 12, Tema.tenue, false));
         // Identidad UID real
-        c.addView(Omega.seccion(this, "Identidad UID", "VER", v -> irA("acceso-sistema")));
+        c.addView(filaSub("Modo de acceso", "Root, Shizuku o sin privilegios",
+                "Acceso del sistema  ›  Modo de acceso", () -> bloqueModoAcceso));
+        LinearLayout bloqueUid = Ui.col(this);
+        bloqueUid.addView(Omega.seccion(this, "Identidad UID", null, null));
         LinearLayout colUid = Ui.col(this);
         int uid = android.os.Process.myUid();
         String usuario = "u0_a" + (uid % 100000);
@@ -6022,7 +6132,9 @@ public class MainActivity extends Activity {
         filaDatos.addView(statMini("Android ID", androidId == null || androidId.length() < 4
                 ? "—" : "••••" + androidId.substring(androidId.length() - 4)), peso());
         colUid.addView(filaDatos);
-        c.addView(Ui.tarjeta(this, colUid));
+        bloqueUid.addView(Ui.tarjeta(this, colUid));
+        c.addView(filaSub("Identidad UID", "Usuario, grupo y Android ID",
+                "Acceso del sistema  ›  Identidad UID", () -> bloqueUid));
         // Filas de capacidades
         LinearLayout capacidades = Ui.col(this);
         capacidades.addView(filaCapacidad(">_", "Terminal",
@@ -6033,12 +6145,20 @@ public class MainActivity extends Activity {
                 "ConnectivityManager · " + (ip != null ? "IP local " + ip : "sin IP local detectada"),
                 ip != null ? "Conectada" : "Sin red local", ip != null, v -> irA("auditoria"), false));
         capacidades.addView(filaCapacidad("📷", "Captura",
-                "Permiso de captura de pantalla y grabación", "Requiere permiso", false,
-                v -> Ui.toast(this, "PRÓXIMAMENTE: captura MediaProjection sin conectar"), true));
+                "Captura MediaProjection real con tu consentimiento", "Disponible", true,
+                v -> pedirCaptura(new CapturaService.Resultado() {
+                    public void ok(String ruta, long bytes) {
+                        Ui.toast(MainActivity.this,
+                                "Captura guardada: " + ruta + " (" + bytes + " bytes)");
+                    }
+                    public void err(String mensaje) {
+                        Ui.toast(MainActivity.this, "Captura no realizada: " + mensaje);
+                    }
+                }), false));
         capacidades.addView(filaCapacidad("🛡", "Riesgo y detección automática",
                 "Analiza root, hooks, emulador y entorno", "Escaneo auto", deteccionAuto,
                 v -> irA("acceso-sistema"), false));
-        c.addView(Ui.tarjeta(this, capacidades));
+        View tarjetaCapacidades = Ui.tarjeta(this, capacidades);
         // Nivel de riesgo con detecciones reales
         boolean root = rootDetectado();
         boolean emulador = esEmulador();
@@ -6077,7 +6197,10 @@ public class MainActivity extends Activity {
             irA("acceso-sistema");
         }));
         colRiesgo.addView(filaAuto);
-        c.addView(Ui.tarjeta(this, colRiesgo));
+        View tarjetaRiesgo = Ui.tarjeta(this, colRiesgo);
+        c.addView(filaSub("Capacidades y riesgo", "Terminal, red, captura y detección",
+                "Acceso del sistema  ›  Capacidades y riesgo",
+                () -> colSub(tarjetaCapacidades, tarjetaRiesgo)));
         return Ui.scroll(this, c);
     }
 
@@ -6267,11 +6390,12 @@ public class MainActivity extends Activity {
         colEstado.addView(filaEnd);
         c.addView(Ui.tarjeta(this, colEstado));
         // Combinaciones: interruptores por origen
-        c.addView(Omega.seccion(this, "Combinaciones", null, null));
-        c.addView(Ui.subtitulo(this, "Activa al menos un origen; el modo se guarda al instante."));
-        c.addView(tarjetaOrigen("🤖", "FreeLLMAPI", "Android · Principal · router del repositorio",
+        LinearLayout bloqueCombinaciones = Ui.col(this);
+        bloqueCombinaciones.addView(Omega.seccion(this, "Combinaciones", null, null));
+        bloqueCombinaciones.addView(Ui.subtitulo(this, "Activa al menos un origen; el modo se guarda al instante."));
+        bloqueCombinaciones.addView(tarjetaOrigen("🤖", "FreeLLMAPI", "Android · Principal · router del repositorio",
                 "freellmapi", hibrido, motorActivo()));
-        c.addView(tarjetaOrigen("🌐", "API online", "Android · Secundario (respaldo) · claves de proveedor",
+        bloqueCombinaciones.addView(tarjetaOrigen("🌐", "API online", "Android · Secundario (respaldo) · claves de proveedor",
                 "online", hibrido, clavesOnline() > 0));
         java.util.Set<String> provs = new java.util.TreeSet<>();
         for (int i = 0; i < clavesCache.length(); i++) {
@@ -6288,9 +6412,9 @@ public class MainActivity extends Activity {
             }
             if (provs.size() > 4) filaProv.addView(Omega.chipEstado(this,
                     "+" + (provs.size() - 4) + " más", true));
-            c.addView(filaProv);
+            bloqueCombinaciones.addView(filaProv);
         }
-        c.addView(tarjetaOrigen("⬇", "IA local Android", "Hugging Face GGUF · "
+        bloqueCombinaciones.addView(tarjetaOrigen("⬇", "IA local Android", "Hugging Face GGUF · "
                 + modelosLocales().length() + " modelo(s) instalado(s)",
                 "android", hibrido, modelosLocales().length() > 0));
         // Agentes activos por origen (conteo real de la lista de agentes)
@@ -6314,13 +6438,17 @@ public class MainActivity extends Activity {
             colAgentes.addView(barraProgreso(AGENTES.length > 0
                     ? conteos[i] * 100 / AGENTES.length : 0));
         }
-        c.addView(Ui.tarjeta(this, colAgentes));
+        bloqueCombinaciones.addView(Ui.tarjeta(this, colAgentes));
+        c.addView(filaSub("Combinaciones", "Orígenes y agentes activos por origen",
+                "Servidor híbrido  ›  Combinaciones", () -> bloqueCombinaciones));
         // Pestañas Familia / Endpoints / Proveedores
         String[] pestanas = {"Familia", "Endpoints", "Proveedores"};
         int selPestana = Math.max(0, java.util.Arrays.asList(pestanas).indexOf(pestanaHibrido));
-        c.addView(filaChips(pestanas, selPestana, i -> { pestanaHibrido = pestanas[i]; irA("hibrido"); }));
+        View chipsPestanas = filaChips(pestanas, selPestana, i -> { pestanaHibrido = pestanas[i]; irA("hibrido"); });
         LinearLayout contenidoPestana = Ui.col(this);
-        c.addView(contenidoPestana);
+        c.addView(filaSub("Familia, endpoints y proveedores", "Pestañas del servidor híbrido",
+                "Servidor híbrido  ›  Familia y endpoints",
+                () -> colSub(chipsPestanas, contenidoPestana)));
         pintarPestanaHibrido(contenidoPestana);
         if (motorActivo()) {
             medirPing(tLatencia, "LATENCIA");
@@ -6541,14 +6669,15 @@ public class MainActivity extends Activity {
         colModo.addView(Ui.tv(this, "Toca ✕ para quitar · ↑ ↓ para reordenar"
                 + (sel.size() >= 8 ? " · Límite alcanzado" : ""), 13, Tema.tenue, false));
         colModo.addView(barraProgreso(sel.size() * 100 / 8));
-        c.addView(Ui.tarjeta(this, colModo));
+        LinearLayout bloqueEdicionRapido = Ui.col(this);
+        bloqueEdicionRapido.addView(Ui.tarjeta(this, colModo));
         LinearLayout filaActual = null;
         for (int i = 0; i < sel.size(); i++) {
             if (i % 3 == 0) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-                c.addView(filaActual);
+                bloqueEdicionRapido.addView(filaActual);
             }
             final int pos = i;
             String id = sel.get(i);
@@ -6581,10 +6710,12 @@ public class MainActivity extends Activity {
                 for (int h = sel.size() % 3; h < 3; h++) filaActual.addView(Ui.hueco(this));
             }
         }
-        if (sel.isEmpty()) c.addView(Ui.tarjeta(this,
+        if (sel.isEmpty()) bloqueEdicionRapido.addView(Ui.tarjeta(this,
                 Ui.tv(this, "Sin accesos: añade el primero con «Añadir acceso»", 14, Tema.tenue, false)));
-        c.addView(Ui.filaBotones(this,
+        bloqueEdicionRapido.addView(Ui.filaBotones(this,
                 Ui.btn(this, "＋ Añadir acceso", true, v -> dialogoAnadirAcceso())));
+        c.addView(filaSub("Personalizar accesos", "Quitar, reordenar y añadir accesos",
+                "Acceso rápido  ›  Personalizar accesos", () -> bloqueEdicionRapido));
         LinearLayout previa = Ui.col(this);
         previa.addView(Ui.tv(this, "👁 Vista previa · así se verá en Inicio", 15, Tema.texto, true));
         LinearLayout filaPrevia = null;

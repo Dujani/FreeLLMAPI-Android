@@ -127,7 +127,7 @@ public final class Licencias {
         String[][] tilesAce = {
                 {"asset_ace_version", "Versión", Ui.version(a)},
                 {"asset_ace_desarrollador", "Desarrollador", "Dujani"},
-                {"asset_ace_licencia", "Licencia", "Ver abajo"},
+                {"asset_ace_licencia", "Licencia", "Ver licencias"},
                 {"asset_ace_repositorio", "Repositorio", "Código fuente"},
                 {"asset_ace_creditos", "Créditos", "Comunidad"},
                 {"asset_ace_actualizaciones", "Actualizaciones", "Buscar ahora"},
@@ -142,13 +142,13 @@ public final class Licencias {
                 switch (i) {
                     case 0: accion = v -> Ui.toast(a, "FreeLLMAPI " + Ui.version(a)); break;
                     case 1: accion = v -> Ui.toast(a, "Desarrollador: Dujani"); break;
-                    case 2: accion = v -> Ui.toast(a, "Licencias completas abajo, sin conexión"); break;
+                    case 2: accion = v -> abrirLicencias(a); break;
                     case 3: accion = v -> {
                         try { a.startActivity(new Intent(Intent.ACTION_VIEW,
                                 Uri.parse("https://github.com/Dujani/FreeLLMAPI-Android"))); }
                         catch (Exception e) { Ui.toast(a, "No se pudo abrir: " + e.getMessage()); }
                     }; break;
-                    case 4: accion = v -> Ui.toast(a, "Créditos y licencias de terceros abajo"); break;
+                    case 4: accion = v -> abrirLicencias(a); break;
                     case 5: accion = v -> Actualizador.comprobar(a, true, null); break;
                     case 6: accion = v -> Ui.dialogo(a).setTitle("Privacidad")
                             .setMessage("Claves cifradas en el teléfono; el motor escucha solo "
@@ -181,6 +181,17 @@ public final class Licencias {
                 + "aplicación Android derivada/adaptada del servidor FreeLLMAPI "
                 + "(MIT), no una bifurcación de GitHub.", 13, Tema.tenue, false));
         c.addView(Ui.tarjeta(a, propia));
+        c.addView(a.filaSub("Licencias", "Componentes de terceros y obligaciones GPL/LGPL",
+                "Acerca de  ›  Licencias", () -> bloqueLicencias(a)));
+        return Ui.scroll(a, c);
+    }
+
+    private static void abrirLicencias(MainActivity a) {
+        a.abrirSub("Licencias", "Acerca de  ›  Licencias", () -> bloqueLicencias(a));
+    }
+
+    private static View bloqueLicencias(MainActivity a) {
+        LinearLayout c = Ui.col(a);
         c.addView(Ui.titulo(a, "Licencias"));
         c.addView(Ui.subtitulo(a, "Toca cada componente para leer su licencia completa "
                 + "dentro de la aplicación, sin conexión."));
@@ -206,7 +217,7 @@ public final class Licencias {
                 + "los componentes GPL/LGPL tal como se compilaron; esta pantalla "
                 + "no finge que eso ya esté hecho.", 13, Tema.tenue, false));
         c.addView(Ui.tarjeta(a, gpl));
-        return Ui.scroll(a, c);
+        return c;
     }
 
     private static View crearDetalle(MainActivity a, String[] e) {

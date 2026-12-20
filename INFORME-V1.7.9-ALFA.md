@@ -44,3 +44,19 @@ presentes, capturas 125–128 mapeadas, `comparar.py` compila y
 `capturar.sh` sintaxis OK. Honesto: clase E esperada, no 1:1.
 Con esta tanda el bucle de las 108 imágenes queda cerrado
 001–108; tabla resumen en la entrega.
+
+## Entrega (cierre 2026-12-20)
+Push main 42ad373 (incluye informe v1.7.8 cerrado), CI verde
+50633996366 (pruebas CVE, compilar y emulador ADB), capturas
+125–128 limpias (125 revisada visualmente, sin diálogo del
+emulador). Firmada Termux CN=Dujani v3 (certificado
+49348fd3…fc8a, contraseña no leída ni mostrada),
+104.092.971 bytes, SHA-256
+adc5eb3e6316ae41d1cedbe67282ee5ee9b5311cc6e2183674a7644af6e39e25.
+APK your_files/FreeLLMAPI v1.7.9 Alfa.apk + captura real 105.
+Instalable encima de v1.7.8 deteniendo servidor 3001. Sin
+release/instalar/Shizuku.
+SSIM/PSNR/DeltaE (strict, pad, crop_ref 64; captura 976×2192):
+105 0,3516/12,47/22,23 · 106 0,3091/11,84/24,47 ·
+107 0,3261/12,35/22,69 · 108 0,2905/11,36/25,10. Clase E,
+no 1:1. Bucle 108/108 cerrado (001–108).

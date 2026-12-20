@@ -123,7 +123,7 @@ public final class AgentePantalla {
                 Ui.btn(c, "Ejecutar", true, v -> ejecutar(a, entrada.getText().toString(), salida)),
                 Ui.btn(c, "Describir pantalla", false, v -> describir(a, salida)),
                 Ui.btn(c, "Mapear toda la app", false, v -> mapear(a, salida))));
-        col.addView(Ui.tarjeta(c, tarjetaComando));
+        View vistaComando = Ui.tarjeta(c, tarjetaComando);
 
         // IA seleccionable para analizar el mapeo
         LinearLayout tarjetaIa = Ui.col(c);
@@ -158,7 +158,10 @@ public final class AgentePantalla {
                     }
                 }),
                 Ui.btn(c, "Editor de diseño", false, v -> a.irA("editor-diseno"))));
-        col.addView(Ui.tarjeta(c, tarjetaIa));
+        View vistaIa = Ui.tarjeta(c, tarjetaIa);
+        col.addView(a.filaSub("Comando e IA", "Ejecutar, describir, mapear y analizar",
+                "Agente de pantalla  ›  Comando e IA",
+                () -> a.colSub(vistaComando, vistaIa)));
 
         // Accesibilidad + captura (permisos que activa Dujani)
         LinearLayout tarjetaAcceso = Ui.col(c);
@@ -205,7 +208,9 @@ public final class AgentePantalla {
                         "PRÓXIMAMENTE: falta envío multimodal verificado al proveedor")),
                 Ui.btnProximamente(c, "Shizuku/ADB", false, v -> Ui.toast(c,
                         "PRÓXIMAMENTE: integración Shizuku/ADB del agente sin SDK en la APK"))));
-        col.addView(Ui.tarjeta(c, tarjetaAcceso));
+        View vistaAcceso = Ui.tarjeta(c, tarjetaAcceso);
+        col.addView(a.filaSub("Accesibilidad y captura", "Permisos, ventana activa y captura real",
+                "Agente de pantalla  ›  Accesibilidad y captura", () -> vistaAcceso));
 
         // Pruebas internas automáticas
         LinearLayout tarjetaPruebas = Ui.col(c);
@@ -214,7 +219,9 @@ public final class AgentePantalla {
                 Ui.btn(c, "Probar micrófono", true, v -> probarMicrofono(a, salida)),
                 Ui.btn(c, "Probar cámara/sensores", false, v -> probarSensores(a, salida)),
                 Ui.btn(c, "Estado de permisos", false, v -> estadoPermisos(a, salida))));
-        col.addView(Ui.tarjeta(c, tarjetaPruebas));
+        View vistaPruebas = Ui.tarjeta(c, tarjetaPruebas);
+        col.addView(a.filaSub("Pruebas internas", "Micrófono, cámara, sensores y permisos",
+                "Agente de pantalla  ›  Pruebas internas", () -> vistaPruebas));
 
         LinearLayout tarjetaSalida = Ui.col(c);
         tarjetaSalida.addView(Ui.tv(c, "Resultado", 16, Tema.texto, true));

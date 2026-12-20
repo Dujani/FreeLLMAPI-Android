@@ -350,14 +350,12 @@ public final class TermuxEstilo {
     /** Diálogo futurista cristal oscuro (nunca panel blanco/gris de Android). */
     public static AlertDialog crearDialogo(Context ctx, View contenido) {
         LinearLayout marco = Ui.col(ctx);
-        marco.setBackground(Tema.tarjeta());
+        marco.setBackground(Clon.cristal(ctx, Clon.VIOLETA, 20f, false));
         int pad = Ui.dp(ctx, 14);
         marco.setPadding(pad, pad, pad, pad);
         marco.addView(contenido);
-        AlertDialog d = Ui.dialogo(ctx).setView(marco).create();
-        Window w = d.getWindow();
-        if (w != null) w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        return d;
+        // v1.8.0: mismo shell cristal neón centralizado en Ui.dialogo.
+        return Ui.dialogo(ctx).setView(marco).create();
     }
 
     private static String formatoBytes(long n) {
