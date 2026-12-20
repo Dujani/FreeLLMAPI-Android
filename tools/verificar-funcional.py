@@ -17,11 +17,14 @@ SERIAL = "emulator-5556"
 PKG = "com.dujani.freellmapi"
 resultados = []
 
-def adb(*args, timeout=20):
-    return subprocess.run(["adb", "-s", SERIAL, *args],
-                          capture_output=True, text=True, timeout=timeout)
+def adb(*args, timeout=8):
+    try:
+        return subprocess.run(["adb", "-s", SERIAL, *args],
+                              capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 124, '', 'timeout')
 
-def shell(cmd, timeout=20):
+def shell(cmd, timeout=8):
     return adb("shell", cmd, timeout=timeout).stdout.strip()
 
 def registrar(nombre, ok, detalle=""):
