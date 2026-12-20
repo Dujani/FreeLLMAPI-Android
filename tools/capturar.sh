@@ -114,6 +114,10 @@ cap 65-Auditoria-Android-Ecosistema-Root "auditoria:Root"
 cap 66-Auditoria-Android-Ecosistema-Bootloader "auditoria:Bootloader"
 cap 67-Auditoria-Android-Ecosistema-Vulnerabilidades "auditoria:Vulnerabilidades"
 cap 68-Auditoria-Android-Ecosistema-CustomROM "auditoria:CustomROM"
+cap 69-Auditoria-Android-Ecosistema-Recovery "auditoria:Recovery"
+cap 70-Auditoria-Android-Ecosistema-Firmware "auditoria:Firmware"
+cap 71-Auditoria-Android-Ecosistema-Kernel "auditoria:Kernel"
+cap 72-Auditoria-Android-Ecosistema-Herramientas "auditoria:Herramientas"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

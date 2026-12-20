@@ -376,6 +376,14 @@ public class Auditoria {
                 abrirEcoClon(a, "Vulnerabilidades"); break;
             case "CustomROM":
                 abrirEcoClon(a, "Custom ROM"); break;
+            case "Recovery":
+                abrirEcoClon(a, "Recovery"); break;
+            case "Firmware":
+                abrirEcoClon(a, "Firmware"); break;
+            case "Kernel":
+                abrirEcoClon(a, "Kernel"); break;
+            case "Herramientas":
+                abrirEcoClon(a, "Herramientas"); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -3034,7 +3042,7 @@ public class Auditoria {
 
 
     // ------------------------------------------------------------------
-    // 045-048 clonadas: hero + 7 filas exactas de cada imagen sobre el
+    // 045-052 clonadas: hero + filas exactas de cada imagen sobre el
     // modulo real existente (vistaEcoOpcion), conservado debajo integro.
     // Datos reales en el hero; PRÓXIMAMENTE rojo bajo el nombre con
     // motivo donde no hay capacidad. Nunca se ejecuta root, no se
@@ -3062,9 +3070,21 @@ public class Auditoria {
         if ("Vulnerabilidades".equals(nombre)) return new String[]{"⚠", "Vulnerabilidades",
                 "CVEs, parches de seguridad y análisis de riesgos.", "SEGURIDAD", "",
                 "GLOBAL CVE evalúa este dispositivo con OSV/NVD/KEV/EPSS/GitHub/CIRCL/EUVD y caché offline; el parche real consta en el perfil de arriba y el semáforo en Hallazgos."};
-        return new String[]{"🤖", "Custom ROM",
+        if ("Custom ROM".equals(nombre)) return new String[]{"🤖", "Custom ROM",
                 "LineageOS, crDroid, EvolutionX, InfinityX y más.", "DESARROLLO", "prox",
                 "Sistemas alternativos por dispositivo. Estado aquí: informativo. Antes de cualquier cambio: copia completa, imagen de vuelta a stock, batería y guía oficial del modelo exacto. Abajo puedes subir una ROM solo para identificarla; instalar/flashear aún no está conectado."};
+        if ("Recovery".equals(nombre)) return new String[]{"↻", "Recovery",
+                "TWRP, OrangeFox, backups y flasheo.", "SISTEMA", "prox",
+                "Recovery para copias e instalación de ZIP. Estado aquí: no comprobable sin reiniciar a recovery. Debe ser la imagen exacta del dispositivo. Abajo puedes identificar una recovery.img; flashearla aún no está conectado."};
+        if ("Firmware".equals(nombre)) return new String[]{"⬢", "Firmware",
+                "Stock ROM, drivers y versiones oficiales.", "SISTEMA", "prox",
+                "Firmware oficial solo del fabricante para el modelo y región exactos. Aquí no se descarga ni se flashea firmware; la compilación actual consta arriba. Abajo puedes identificar un firmware/payload.bin."};
+        if ("Kernel".equals(nombre)) return new String[]{"⚛", "Kernel",
+                "Compilación, módulos, overclock y tuning.", "DESARROLLO", "prox",
+                "La versión observable consta arriba; el kernel exacto y su configuración no siempre son legibles sin privilegios. KernelSU/APatch dependen de él. Abajo puedes identificar una imagen boot/init_boot."};
+        return new String[]{"🧰", "Herramientas",
+                "ADB, Fastboot, Platform-Tools y utilidades.", "UTILIDADES", "prox",
+                "ADB/Fastboot reales aún no conectados: falta cliente ADB/Fastboot en la app y autorización del otro aparato. La terminal local y la detección USB de abajo sí funcionan."};
     }
 
     private static LinearLayout tituloClonEco(Context c, String titulo) {
@@ -3256,7 +3276,7 @@ public class Auditoria {
                     new View.OnClickListener() {
                         public void onClick(View v) { abrirSeccion(a, "Plan"); }
                     }));
-        } else {
+        } else if ("Custom ROM".equals(nombre)) {
             // 048 Custom ROM: hero ROM actual con compilación real,
             // no «Oficial» fijo de la imagen; 7 filas exactas.
             root.addView(heroClon(c, "asset_acrom_hero", "ROM actual",
@@ -3284,6 +3304,153 @@ public class Auditoria {
             root.addView(filaClonLista(c, "asset_acrom_ota", "Actualizaciones OTA",
                     "Comprobar actualizaciones", true, null,
                     proxEco(c, "OTA del sistema no comprobable desde aquí; la actualización de FreeLLMAPI va en Ajustes")));
+        }
+        } else if ("Recovery".equals(nombre)) {
+            // 049 Recovery: hero Estado de Recovery honesto (no el
+            // check de la imagen); 6 filas exactas.
+            root.addView(heroClon(c, "asset_arec_hero", "Estado de Recovery",
+                    "Comprobar antes de modificar",
+                    "No comprobable sin reiniciar a recovery · compilación real: "
+                            + valor(Build.DISPLAY)));
+            root.addView(filaClonLista(c, "asset_arec_actual", "Recovery actual",
+                    "Tipo y versión detectados", true, null,
+                    proxEco(c, "tipo/versión del recovery no legibles sin reiniciar a recovery ni privilegios; identificar una recovery.img sí, abajo")));
+            root.addView(filaClonLista(c, "asset_arec_copia", "Copia de seguridad",
+                    "Crear copia completa", true, null,
+                    proxEco(c, "copia completa exige recovery con privilegios conectado y verificado; no se afirma ninguna copia")));
+            root.addView(filaClonLista(c, "asset_arec_restaurar", "Restaurar copia",
+                    "Recuperar una copia guardada", true, null,
+                    proxEco(c, "restaurar exige recovery verificado y copia previa comprobada; no se restaura nada")));
+            root.addView(filaClonLista(c, "asset_arec_zip", "Instalar ZIP",
+                    "Elegir archivo para instalar", true, null,
+                    proxEco(c, "falta protocolo ADB sideload-host/recovery verificado; identificar el ZIP sí, abajo. No se instala nada")));
+            root.addView(filaClonLista(c, "asset_arec_cache", "Borrar caché",
+                    "Limpiar caché del sistema", true, null,
+                    proxEco(c, "la caché del sistema no es borrable sin privilegios/recovery; no se borra nada")));
+            root.addView(filaClonLista(c, "asset_arec_reiniciar", "Reiniciar en Recovery",
+                    "Entrar en modo recuperación", true, null,
+                    proxEco(c, "reiniciar a recovery exige privilegios o ADB autorizado; no se reinicia este teléfono")));
+        } else if ("Firmware".equals(nombre)) {
+            // 050 Firmware: hero Versión instalada real; 6 filas.
+            String parcheFw = Build.VERSION.SDK_INT >= 23
+                    ? valor(Build.VERSION.SECURITY_PATCH) : "no comprobable";
+            root.addView(heroClon(c, "asset_afirm_hero", "Versión instalada",
+                    "Comprobar el firmware actual",
+                    "Compilación real: " + valor(Build.DISPLAY) + " · parche " + parcheFw));
+            root.addView(filaClonLista(c, "asset_afirm_buscar", "Buscar actualización",
+                    "Comprobar versión nueva", true, null,
+                    proxEco(c, "OTA del sistema no comprobable desde aquí; la actualización de FreeLLMAPI va en Ajustes")));
+            root.addView(filaClonLista(c, "asset_afirm_descargar", "Descargar firmware",
+                    "Obtener paquete oficial", true, null,
+                    proxEco(c, "sin catálogo oficial verificado para el modelo/región exactos; no se descarga firmware")));
+            root.addView(filaClonLista(c, "asset_afirm_verificar", "Verificar firma",
+                    "Comprobar integridad y firma", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Identifica el firmware/payload.bin y su hash "
+                                    + "en el módulo de abajo; la firma OTA no se "
+                                    + "valida sin la clave del fabricante");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_afirm_copia", "Copia previa",
+                    "Guardar copia antes de instalar", true, null,
+                    proxEco(c, "copia completa previa no conectada sin privilegios/recovery; no se afirma ninguna copia")));
+            root.addView(filaClonLista(c, "asset_afirm_instalar", "Instalar firmware",
+                    "Aplicar el paquete elegido", true, null,
+                    proxEco(c, "falta motor payload.bin/Fastboot verificado y firmware exacto del modelo; no se instala nada")));
+            root.addView(filaClonLista(c, "asset_afirm_historial", "Historial",
+                    "Versiones instaladas", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
+        } else if ("Kernel".equals(nombre)) {
+            // 051 Kernel: hero Versión del kernel real (os.version).
+            final String kern = System.getProperty("os.version", "");
+            root.addView(heroClon(c, "asset_akern_hero", "Versión del kernel",
+                    "Núcleo detectado en el dispositivo",
+                    kern.length() == 0 ? "Kernel no comprobable desde aquí"
+                            : "Kernel observable: " + kern));
+            root.addView(filaClonLista(c, "asset_akern_configuracion", "Configuración",
+                    "Opciones compiladas del núcleo", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            boolean cfg = new File("/proc/config.gz").canRead();
+                            Ui.toast(c, cfg
+                                    ? "/proc/config.gz legible en este dispositivo"
+                                    : "Configuración del kernel no legible sin privilegios (/proc/config.gz no accesible)");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_akern_modulos", "Módulos",
+                    "Módulos cargados y disponibles", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, new File("/proc/modules").canRead()
+                                    ? "/proc/modules legible en este dispositivo"
+                                    : "Módulos del kernel no enumerables sin privilegios (/proc/modules no accesible)");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_akern_registro", "Registro del kernel",
+                    "Mensajes recientes del sistema", true, null,
+                    proxEco(c, "dmesg/registro del kernel no accesible sin privilegios; no se inventa ningún mensaje")));
+            root.addView(filaClonLista(c, "asset_akern_rendimiento", "Rendimiento",
+                    "Frecuencias y gobernador", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Núcleos reales: "
+                                    + Runtime.getRuntime().availableProcessors()
+                                    + " · frecuencias/gobernador no legibles sin privilegios en la mayoría de dispositivos");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_akern_seguridad", "Seguridad",
+                    "Protecciones del núcleo", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "SELinux real: " + (selinuxActivado()
+                                    ? (selinuxEnforcing() ? "activado y enforcing"
+                                            : "activado pero NO enforcing")
+                                    : "no activado"));
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_akern_diagnostico", "Diagnóstico",
+                    "Comprobar estado y errores", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(envolver(a, "Dispositivo Android",
+                                    vistaDispositivo(a)), "Dispositivo Android");
+                        }
+                    }));
+        } else {
+            // 052 Herramientas: hero + 6 filas exactas.
+            root.addView(heroClon(c, "asset_aherr_hero", "Herramientas de Android",
+                    "Utilidades del ecosistema",
+                    "Terminal local y detección USB reales · ADB/Fastboot aún no conectados"));
+            root.addView(filaClonLista(c, "asset_aherr_adb", "ADB y Fastboot",
+                    "Conexión y comandos del dispositivo", true, null,
+                    proxEco(c, "falta cliente ADB/Fastboot verificado y objetivo autorizado; detectar USB OTG sí, abajo")));
+            root.addView(filaClonLista(c, "asset_aherr_copia", "Copia y restauración",
+                    "Guardar y recuperar datos", true, null,
+                    proxEco(c, "copia/restauración completa no conectada sin privilegios/recovery; no se afirma ninguna copia")));
+            root.addView(filaClonLista(c, "asset_aherr_explorador", "Explorador de archivos",
+                    "Revisar almacenamiento y carpetas", true, null,
+                    proxEco(c, "falta cliente ADB/MTP verificado y autorización del objetivo; identificar archivos sí en los módulos")));
+            root.addView(filaClonLista(c, "asset_aherr_terminal", "Terminal",
+                    "Consola de comandos", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { a.irA("terminal"); }
+                    }));
+            root.addView(filaClonLista(c, "asset_aherr_diagnostico", "Diagnóstico",
+                    "Comprobar estado del dispositivo", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(envolver(a, "Dispositivo Android",
+                                    vistaDispositivo(a)), "Dispositivo Android");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_aherr_registros", "Registros",
+                    "Ver registros y errores", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
         }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
@@ -3510,10 +3677,10 @@ public class Auditoria {
                 v -> abrirEcoClon(a, "Bootloader"),
                 v -> abrirEcoClon(a, "Vulnerabilidades"),
                 v -> abrirEcoClon(a, "Custom ROM"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: recovery no comprobable sin reiniciar a recovery; detalle del módulo abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: no se descarga ni flashea firmware; compilación actual real abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: kernel exacto no identificable sin privilegios; detalle abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/Fastboot en la app y autorización del otro aparato; terminal local sí"),
+                v -> abrirEcoClon(a, "Recovery"),
+                v -> abrirEcoClon(a, "Firmware"),
+                v -> abrirEcoClon(a, "Kernel"),
+                v -> abrirEcoClon(a, "Herramientas"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: flashear particiones no conectado; identificar .img sí en el módulo de abajo"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: protocolo ADB sideload-host no conectado; identificar el ZIP sí abajo"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/MTP verificado y autorización del objetivo"),
@@ -3603,7 +3770,11 @@ public class Auditoria {
                             }
                             if ("Root".equals(m[1]) || "Bootloader".equals(m[1])
                                     || "Vulnerabilidades".equals(m[1])
-                                    || "Custom ROM".equals(m[1])) {
+                                    || "Custom ROM".equals(m[1])
+                                    || "Recovery".equals(m[1])
+                                    || "Firmware".equals(m[1])
+                                    || "Kernel".equals(m[1])
+                                    || "Herramientas".equals(m[1])) {
                                 abrirEcoClon(a, m[1]);
                                 return;
                             }
