@@ -188,6 +188,74 @@ public class Auditoria {
         root.addView(cab);
         root.addView(Ui.espacio(c, 12));
 
+        // 017 Auditoría: rejilla 3x5 exacta de la imagen; cada tile abre
+        // el módulo real existente (abrirSeccion). Windows (AD ·
+        // Credenciales) no tiene módulo propio: PRÓXIMAMENTE rojo; EXE
+        // abre el analizador PE real («Windows EXE»). Depuración USB,
+        // inalámbrica y Conexión USB universal conservan el
+        // PRÓXIMAMENTE parcial que ya marcaba la rejilla anterior.
+        String[][] tilesAud = {
+                {"asset_aud_android", "Android", "APK · ADB · Frida", "Android"},
+                {"asset_aud_iphone", "iPhone / iOS", "IPA · Jailbreak · Sideload", "iPhone/iOS"},
+                {"asset_aud_red", "Red", "Escaneo · Nmap · MITM", "Red"},
+                {"asset_aud_web", "Web / API", "XSS · SQLi · Burp", "Web/API"},
+                {"asset_aud_linux", "Linux", "Exploits · PrivEsc", "Linux"},
+                {"asset_aud_windows", "Windows", "AD · Credenciales", null},
+                {"asset_aud_exe", "EXE", "Análisis · Malware", "Windows EXE"},
+                {"asset_aud_codigo", "Código", "Revisión · SAST", "Código"},
+                {"asset_aud_nube", "Nube / IoT", "AWS · Azure · MQTT", "Nube/IoT"},
+                {"asset_aud_dep_usb", "Depuración\nUSB", "ADB · Fastboot", "Depuración USB"},
+                {"asset_aud_dep_inalambrica", "Depuración\ninalámbrica", "Wi-Fi ADB · BLE", "Depuración inalámbrica"},
+                {"asset_aud_usb_universal", "Conexión USB\nuniversal", "BadUSB · Ducky", "Conexión USB universal"},
+                {"asset_aud_hallazgos", "Hallazgos", "CVSS · Reporte", "Hallazgos"},
+                {"asset_aud_plan", "Plan", "Metodología", "Plan"},
+                {"asset_aud_flujo", "Flujo", "Automatización", "Flujo"}};
+        int[] acentosAud = {Tema.exito, Omega.CIAN, Omega.CIAN,
+                Omega.VIOLETA, Omega.CIAN, Omega.CIAN,
+                Omega.VIOLETA, Omega.VIOLETA, Omega.CIAN,
+                Omega.CIAN, Omega.VIOLETA, Omega.CIAN,
+                Tema.peligro, Omega.VIOLETA, Omega.VIOLETA};
+        for (int f = 0; f < 5; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                final String destino = tilesAud[i][3];
+                boolean proxAud = destino == null
+                        || "Depuración USB".equals(destino)
+                        || "Depuración inalámbrica".equals(destino)
+                        || "Conexión USB universal".equals(destino);
+                View.OnClickListener accion = destino == null
+                        ? v -> Ui.toast(c, "PRÓXIMAMENTE: auditoría Windows "
+                                + "AD · Credenciales aún sin módulo propio; "
+                                + "el análisis PE real está en EXE")
+                        : v -> abrirSeccion(a, destino);
+                fila.addView(a.tileClon(tilesAud[i][0], tilesAud[i][1],
+                        tilesAud[i][2], acentosAud[i], false, accion,
+                        146, 54, proxAud));
+            }
+            root.addView(fila);
+        }
+        // Tarjeta ancha de la imagen 017: FreeLLMAPI con estado real
+        // del motor (MotorService.estado), sin fingir «Activo».
+        boolean motorActivoAud = "ACTIVO".equals(MotorService.estado);
+        LinearLayout filaIa = Ui.row(c);
+        filaIa.addView(Clon.asset(c, "asset_aud_freellmapi", 48));
+        LinearLayout textosIa = Ui.col(c);
+        textosIa.setPadding(Ui.dp(c, 12), 0, 0, 0);
+        textosIa.addView(Ui.tv(c, "FreeLLMAPI", 16, Tema.texto, true));
+        textosIa.addView(Ui.tv(c, motorActivoAud
+                ? "IA conectada · Modelos gratuitos"
+                : "IA sin conectar · motor " + MotorService.estado,
+                12, Tema.tenue, false));
+        filaIa.addView(textosIa, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        filaIa.addView(Omega.chipEstado(c, motorActivoAud ? "Activo"
+                : MotorService.estado, motorActivoAud));
+        filaIa.addView(Ui.tv(c, "  ›", 20, Omega.CIAN, true));
+        filaIa.setOnClickListener(v -> a.irA("inicio"));
+        root.addView(Ui.tarjeta(c, filaIa));
+        root.addView(Ui.espacio(c, 10));
+
         final EditText buscador = Ui.input(c, "🔍  Buscar herramientas, técnicas, CVE…", false);
         buscador.setSingleLine(true);
         root.addView(buscador);

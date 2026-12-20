@@ -198,8 +198,8 @@ public final class Terminal {
         //    Activar. Fuera Modo de asistencia, Nivel, Comandos, Progreso,
         //    Iniciar instalación, Estado de paquetes, Comandos manuales,
         //    IA en espera/pregunta y el apartado Termux interno.
-        raiz.addView(Omega.seccion(e.ctx, "ICONOS Y OPCIONES", "3 columnas", null));
-        // v1.5.0: fuera los botones de Sesiones.
+        // v1.5.0: fuera los botones de Sesiones. 018: cabecera
+        // «Módulos» 3x2 con assets exactos sobre la consola.
         raiz.addView(seccionModulos(e));
 
         raiz.addView(Omega.seccion(e.ctx, "TERMINAL", "toca y escribe · Enter ejecuta", null));
@@ -526,37 +526,35 @@ public final class Terminal {
      */
     private static View seccionModulos(Estado e) {
         LinearLayout col = Ui.col(e.ctx);
-        col.addView(Omega.seccion(e.ctx, "Módulos Termux", "toca y actúa", null));
+        col.addView(Omega.seccion(e.ctx, "Módulos", "Terminal", null));
         boolean boot = Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
         boolean tasker = Prefs.getBool(Prefs.K_TERMUX_TASKER_ACTIVO, true);
         boolean api = Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false)
                 && TermuxApi.activo();
+        // 018 Terminal: rejilla 3x2 exacta de la imagen (asset, nombre
+        // y subtítulo tal cual); la acción es la directa ya existente
+        // (accionModulo) y el estado real de API/Boot/Tasker se marca
+        // con el tile seleccionado, sin duplicar función.
         String[][] modulos = {
-                {"🎨", "Estilo", TermuxEstilo.nombreVisible(TermuxEstilo.colorActual())},
-                {"</>", "API", api ? "● activada" : "○ activar"},
-                {"⏻", "Boot", boot ? "● activado" : "○ desactivado"},
-                {"⚙", "Tasker", tasker ? "● activado" : "○ desactivado"},
-                {"▭", "Float", "ventana flotante"},
-                {"▦", "Widget", "añadir a inicio"}};
-        LinearLayout fila = null;
-        for (int i = 0; i < modulos.length; i++) {
-            if (i % 3 == 0) { fila = Ui.row(e.ctx); fila.setGravity(Gravity.TOP);
-                fila.setPadding(Ui.dp(e.ctx, 6), 0, Ui.dp(e.ctx, 6), 0); col.addView(fila); }
-            String[] m = modulos[i];
-            LinearLayout c2 = Ui.col(e.ctx);
-            c2.setGravity(Gravity.CENTER_HORIZONTAL);
-            c2.addView(Omega.icono(e.ctx, m[0], i % 2 == 0 ? Omega.CIAN : Omega.VIOLETA, 50));
-            TextView n = Ui.uniforme(Ui.tv(e.ctx, m[1], 14, Tema.texto, true), 2);
-            n.setGravity(Gravity.CENTER); c2.addView(n);
-            TextView d = Ui.uniforme(Ui.tv(e.ctx, m[2], 11, Tema.tenue, false), 2);
-            d.setGravity(Gravity.CENTER); c2.addView(d);
-            View tarjeta = Ui.tarjeta(e.ctx, c2);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            lp.setMargins(Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4), Ui.dp(e.ctx, 4));
-            tarjeta.setLayoutParams(lp);
-            final String nombreModulo = m[1];
-            tarjeta.setOnClickListener(v -> accionModulo(e, nombreModulo));
-            fila.addView(tarjeta);
+                {"asset_ter_estilo", "Estilo", "tema · fuente"},
+                {"asset_ter_api", "API", "keys · endpoints"},
+                {"asset_ter_boot", "Boot", "inicio auto"},
+                {"asset_ter_tasker", "Tasker", "automatiza"},
+                {"asset_ter_float", "Float", "ventana flotante"},
+                {"asset_ter_widget", "Widget", "acceso rápido"}};
+        boolean[] activos = {false, api, boot, tasker, false, false};
+        int[] acentosTer = {Omega.VIOLETA, Omega.CIAN, Omega.VIOLETA,
+                Omega.CIAN, Omega.VIOLETA, Omega.CIAN};
+        for (int f = 0; f < 2; f++) {
+            LinearLayout fila = e.act.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                final String nombreModulo = modulos[i][1];
+                fila.addView(e.act.tileClon(modulos[i][0], modulos[i][1],
+                        modulos[i][2], acentosTer[i], activos[i],
+                        v -> accionModulo(e, nombreModulo), 146, 54, false));
+            }
+            col.addView(fila);
         }
         return col;
     }

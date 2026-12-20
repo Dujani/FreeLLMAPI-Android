@@ -72,6 +72,8 @@ cap "35-Manual-Terminal" "terminal:manual"
 cap 36-Hallazgos "auditoria:Hallazgos"
 cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
+cap 39-Agente-de-pantalla agente-pantalla
+cap 40-Editor-de-diseno editor-diseno
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

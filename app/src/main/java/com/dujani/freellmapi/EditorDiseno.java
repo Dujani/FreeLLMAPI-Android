@@ -39,6 +39,61 @@ public final class EditorDiseno {
         final TextView estado = Ui.tv(c, "Ámbito: " + apartadoSel
                 + " · sobrescrituras guardadas: " + contarOverrides(), 13, Tema.tenue, false);
 
+        // 020 Editor de diseño: rejilla 3x3 alta exacta de la imagen,
+        // solo nombre; cada tile abre los tokens reales de su grupo
+        // en el ámbito elegido (mismo guardar/aplicar de abajo).
+        // Iconos PRÓXIMAMENTE rojo: no existe token de juego de
+        // iconos (su brillo cian/violeta se edita en Colores).
+        String[][] tilesEdi = {
+                {"asset_edi_colores", "Colores"},
+                {"asset_edi_tipografia", "Tipografía"},
+                {"asset_edi_relieve", "Relieve"},
+                {"asset_edi_bordes", "Bordes"},
+                {"asset_edi_iconos", "Iconos"},
+                {"asset_edi_fondo", "Fondo"},
+                {"asset_edi_barra_inferior", "Barra\ninferior"},
+                {"asset_edi_vista_previa", "Vista previa"},
+                {"asset_edi_guardar", "Guardar\ndiseño"}};
+        int[] acentosEdi = {Omega.VIOLETA, Omega.CIAN, Omega.VIOLETA,
+                Omega.CIAN, Omega.VIOLETA, Omega.CIAN,
+                Omega.CIAN, Omega.CIAN, Omega.VIOLETA};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> dialogoTokens(a, "Colores",
+                            new String[]{"fondo", "superficie", "superficie2",
+                                    "texto", "tenue", "acento", "sobreAcento",
+                                    "exito", "aviso", "peligro", "cian",
+                                    "violeta", "magenta"}); break;
+                    case 1: accion = v -> dialogoTokens(a, "Tipografía",
+                            new String[]{"escalaTexto", "tamanoBotonSp",
+                                    "densidad"}); break;
+                    case 2: accion = v -> dialogoTokens(a, "Relieve",
+                            new String[]{"relieve", "luz3d", "exposicion3d",
+                                    "profundidad3d"}); break;
+                    case 3: accion = v -> dialogoTokens(a, "Bordes",
+                            new String[]{"borde", "grosorBordeDp", "radioDp",
+                                    "padTarjetaDp", "margenTarjetaDp"}); break;
+                    case 4: accion = v -> Ui.toast(c,
+                            "PRÓXIMAMENTE: no existe token de juego de "
+                                    + "iconos; el brillo cian/violeta de los "
+                                    + "iconos se edita en Colores"); break;
+                    case 5: accion = v -> dialogoTokens(a, "Fondo",
+                            new String[]{"fondo", "modoFondoPantalla"}); break;
+                    case 6: accion = v -> dialogoTokens(a, "Barra inferior",
+                            new String[]{"barra"}); break;
+                    case 7: accion = v -> dialogoPrevia(a); break;
+                    default: accion = v -> guardarDiseno(a);
+                }
+                fila.addView(a.tileClon(tilesEdi[i][0], tilesEdi[i][1], null,
+                        acentosEdi[i], false, accion, 210, 110, i == 4));
+            }
+            col.addView(fila);
+        }
+
         // Selector de ámbito: global + rutas
         LinearLayout tarjetaAmbito = Ui.col(c);
         tarjetaAmbito.addView(Ui.tv(c, "Ámbito del diseño", 16, Tema.texto, true));
@@ -207,6 +262,87 @@ public final class EditorDiseno {
                 })));
         col.addView(Ui.tarjeta(c, tarjetaJson));
         return Ui.scroll(c, col);
+    }
+
+
+    /** Diálogo de tokens de un grupo (020): mismo aplicar/guardar
+     *  por ámbito que las tarjetas de tokens de abajo. */
+    private static void dialogoTokens(final MainActivity a, String titulo,
+                                      final String[] tokens) {
+        Context c = a.ctx();
+        LinearLayout col = Ui.col(c);
+        col.addView(Ui.tv(c, titulo + " · ámbito " + apartadoSel,
+                16, Tema.texto, true));
+        final EditText[] campos = new EditText[tokens.length];
+        for (int i = 0; i < tokens.length; i++) {
+            String desc = tokens[i];
+            for (String[] t : Diseno.TOKENS)
+                if (t[0].equals(tokens[i])) desc = t[0] + " · " + t[2]
+                        + " (" + t[1] + ")";
+            col.addView(Ui.tv(c, desc, 13, Tema.texto, true));
+            campos[i] = Ui.input(c, "Valor: " + Diseno.valorActual(tokens[i]),
+                    false);
+            campos[i].setText(Diseno.valorActual(tokens[i]));
+            col.addView(campos[i]);
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
+        scroll.addView(col);
+        Ui.dialogo(c).setTitle(titulo).setView(scroll)
+                .setPositiveButton("Guardar y aplicar", (d, w) -> {
+                    int guardados = 0;
+                    String invalidos = "";
+                    for (int i = 0; i < tokens.length; i++) {
+                        String valor = campos[i].getText().toString().trim();
+                        if (valor.equals(Diseno.valorActual(tokens[i])))
+                            continue;
+                        if (!Diseno.aplicarToken(tokens[i], valor)) {
+                            invalidos += " " + tokens[i];
+                            continue;
+                        }
+                        Diseno.guardarToken(apartadoSel, tokens[i], valor);
+                        guardados++;
+                    }
+                    Ui.toast(c, guardados + " token(s) guardados en "
+                            + apartadoSel + (invalidos.isEmpty() ? ""
+                            : " · no válidos:" + invalidos));
+                    if (guardados > 0) a.refrescar();
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    /** Vista previa real con los tokens vigentes (020). */
+    private static void dialogoPrevia(final MainActivity a) {
+        Context c = a.ctx();
+        LinearLayout col = Ui.col(c);
+        col.addView(Ui.tv(c, "Vista previa · " + apartadoSel,
+                16, Tema.texto, true));
+        col.addView(Ui.tv(c, "Texto principal y texto secundario con la "
+                + "tipografía y densidad vigentes. Sobrescrituras "
+                + "guardadas: " + contarOverrides() + ".",
+                13, Tema.tenue, false));
+        col.addView(Ui.filaBotones(c,
+                Ui.btn(c, "Botón primario", true,
+                        v -> Ui.toast(c, "Vista previa")),
+                Ui.btn(c, "Botón secundario", false,
+                        v -> Ui.toast(c, "Vista previa")),
+                Omega.chipEstado(c, "Estado", true)));
+        Ui.dialogo(c).setTitle("Vista previa").setView(col)
+                .setPositiveButton("Cerrar", null).show();
+    }
+
+    /** Guardar diseño (020): exporta el JSON completo al portapapeles,
+     *  igual que «Exportar (copiar)» de abajo. */
+    private static void guardarDiseno(final MainActivity a) {
+        Context c = a.ctx();
+        try {
+            String s = Diseno.exportar().toString(2);
+            AgentePantalla.copiar(c, s);
+            Ui.toast(c, "Diseño guardado y copiado (" + s.length()
+                    + " caracteres · " + contarOverrides()
+                    + " sobrescrituras)");
+        } catch (Exception e) {
+            Ui.toast(c, "No se pudo guardar: " + e.getMessage());
+        }
     }
 
     private static int contarOverrides() {

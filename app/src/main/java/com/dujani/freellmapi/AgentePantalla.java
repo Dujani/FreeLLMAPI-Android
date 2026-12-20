@@ -49,6 +49,73 @@ public final class AgentePantalla {
                 + " · mapea · diseño", 13, Tema.texto, false);
         salida.setTextIsSelectable(true);
 
+        // 019 Agente de pantalla: rejilla 3x3 alta exacta de la
+        // imagen, solo nombre; acciones reales ya existentes debajo
+        // (accesibilidad, captura MediaProjection, pruebas internas,
+        // micrófono, cámara y sensores). Visión OCR, Shizuku y ADB
+        // PRÓXIMAMENTE rojo: sin motor OCR ni SDK Shizuku/ADB en la APK.
+        String[][] tilesAge = {
+                {"asset_age_accesibilidad", "Accesibilidad"},
+                {"asset_age_captura", "Captura\npantalla"},
+                {"asset_age_vision_ocr", "Visión\nOCR"},
+                {"asset_age_shizuku", "Shizuku"},
+                {"asset_age_adb", "ADB"},
+                {"asset_age_pruebas", "Pruebas\ninternas"},
+                {"asset_age_microfono", "Micrófono"},
+                {"asset_age_camara", "Cámara"},
+                {"asset_age_sensores", "Sensores"}};
+        int[] acentosAge = {Omega.CIAN, Omega.CIAN, Omega.VIOLETA,
+                Omega.VIOLETA, Omega.CIAN, Omega.CIAN,
+                Omega.CIAN, Omega.CIAN, Omega.VIOLETA};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> {
+                        try {
+                            c.startActivity(new android.content.Intent(
+                                    android.provider.Settings
+                                            .ACTION_ACCESSIBILITY_SETTINGS));
+                        } catch (Exception ex) {
+                            Ui.toast(c, "No se pudo abrir Ajustes: "
+                                    + ex.getMessage());
+                        }
+                    }; break;
+                    case 1: accion = v -> a.pedirCaptura(
+                            new CapturaService.Resultado() {
+                                public void ok(String ruta, long bytes) {
+                                    salida.setText("Captura guardada: " + ruta
+                                            + " (" + bytes + " bytes)");
+                                }
+                                public void err(String mensaje) {
+                                    salida.setText("Captura no realizada: "
+                                            + mensaje);
+                                }
+                            }); break;
+                    case 2: accion = v -> Ui.toast(c,
+                            "PRÓXIMAMENTE: falta motor OCR y envío "
+                                    + "multimodal verificado en la APK; "
+                                    + "la captura PNG sí es real"); break;
+                    case 3: accion = v -> Ui.toast(c,
+                            "PRÓXIMAMENTE: integración Shizuku del agente "
+                                    + "sin SDK en la APK"); break;
+                    case 4: accion = v -> Ui.toast(c,
+                            "PRÓXIMAMENTE: integración ADB del agente "
+                                    + "sin SDK en la APK"); break;
+                    case 5: accion = v -> estadoPermisos(a, salida); break;
+                    case 6: accion = v -> probarMicrofono(a, salida); break;
+                    case 7: accion = v -> salida.setText(textoCamara(a)); break;
+                    default: accion = v -> probarSensores(a, salida);
+                }
+                fila.addView(a.tileClon(tilesAge[i][0], tilesAge[i][1], null,
+                        acentosAge[i], i == 0 && AgenteAccesibilidad.activo(),
+                        accion, 210, 110, i >= 2 && i <= 4));
+            }
+            col.addView(fila);
+        }
+
         LinearLayout tarjetaComando = Ui.col(c);
         final EditText entrada = Ui.input(c, "Comando del agente…", false);
         tarjetaComando.addView(entrada);
@@ -352,20 +419,25 @@ public final class AgentePantalla {
         }, "prueba-microfono").start();
     }
 
-    private static void probarSensores(MainActivity a, TextView salida) {
-        StringBuilder sb = new StringBuilder();
+    /** Cámaras reales del dispositivo y permiso (tile Cámara 019). */
+    private static String textoCamara(MainActivity a) {
         try {
             android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager)
                     a.getSystemService(Context.CAMERA_SERVICE);
-            sb.append("Cámaras: ").append(cm.getCameraIdList().length)
-                    .append(" ").append(java.util.Arrays.toString(cm.getCameraIdList()))
-                    .append(" · permiso cámara: ")
-                    .append(a.checkSelfPermission(android.Manifest.permission.CAMERA)
+            return "Cámaras: " + cm.getCameraIdList().length
+                    + " " + java.util.Arrays.toString(cm.getCameraIdList())
+                    + " · permiso cámara: "
+                    + (a.checkSelfPermission(android.Manifest.permission.CAMERA)
                             == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            ? "concedido" : "sin conceder").append('\n');
+                            ? "concedido" : "sin conceder") + "\n";
         } catch (Exception e) {
-            sb.append("Cámara no comprobable: ").append(e.getMessage()).append('\n');
+            return "Cámara no comprobable: " + e.getMessage() + "\n";
         }
+    }
+
+    private static void probarSensores(MainActivity a, TextView salida) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(textoCamara(a));
         android.hardware.SensorManager sm = (android.hardware.SensorManager)
                 a.getSystemService(Context.SENSOR_SERVICE);
         java.util.List<android.hardware.Sensor> sensores =
