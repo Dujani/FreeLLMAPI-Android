@@ -2607,6 +2607,103 @@ public class MainActivity extends Activity {
         c.addView(cabeceraGrande("⬇", Omega.VIOLETA, "AÑADIR IA LOCAL",
                 "🤗 Catálogo Hugging Face · Modelos GGUF para ARM64 · sin nube",
                 Omega.chipEstado(this, abi.toUpperCase(Locale.US) + " COMPATIBLE", true)));
+        // 016 IA local: rejilla 3x3 exacta de la imagen; catálogo, descarga
+        // y activación reales, RAM/almacenamiento reales; Inferencia
+        // PRÓXIMAMENTE rojo (falta runtime llama.cpp ARM64).
+        boolean iaActiva16 = Prefs.getBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false)
+                && modelosLocales().length() > 0;
+        String modeloActivo16 = modelosLocales().length() > 0
+                ? modelosLocales().optJSONObject(0) != null
+                        ? modelosLocales().optJSONObject(0).optString("nombre", "—") : "—"
+                : "Ninguno descargado";
+        int mejorCompat16 = 0;
+        for (String[] m : CATALOGO_LOCAL)
+            mejorCompat16 = Math.max(mejorCompat16, compatibilidadLocal(m));
+        String[][] tilesIal = {
+                {"asset_ial_catalogo", "Catálogo GGUF",
+                        CATALOGO_LOCAL.length + " modelos"},
+                {"asset_ial_descargar", "Descargar modelo", "Reanudable 0–100"},
+                {"asset_ial_modeloactivo", "Modelo activo", modeloActivo16},
+                {"asset_ial_activar", "Activar", iaActiva16 ? "Activo ●" : "Servidor local"},
+                {"asset_ial_desactivar", "Desactivar", iaActiva16 ? "Activo ahora" : "Inactivo"},
+                {"asset_ial_compatibilidad", "Compatibilidad",
+                        "Mejor " + mejorCompat16 + " % aquí"},
+                {"asset_ial_ram", "RAM", ramDetalle()},
+                {"asset_ial_almacenamiento", "Almacenamiento",
+                        espacioLibreTexto() + " libres"},
+                {"asset_ial_inferencia", "Inferencia", "GGUF en el teléfono"}};
+        int[] acentosIal = {Omega.CIAN, Omega.CIAN, Tema.exito, Omega.CIAN,
+                Tema.peligro, Omega.CIAN, Omega.CIAN, Omega.CIAN, Omega.VIOLETA};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> {
+                            StringBuilder sb = new StringBuilder();
+                            for (String[] m : CATALOGO_LOCAL)
+                                sb.append("• ").append(m[0]).append(" · ").append(m[2])
+                                        .append(" · compatibilidad ")
+                                        .append(compatibilidadLocal(m)).append(" %\n");
+                            Ui.dialogo(this).setTitle("Catálogo GGUF")
+                                    .setMessage(sb.toString().trim())
+                                    .setPositiveButton("Cerrar", null).show();
+                        }; break;
+                    case 1: accion = v -> Ui.toast(this,
+                            "Elige el modelo en el catálogo de abajo y pulsa "
+                                    + "Descargar: progreso real 0–100 y reanudable"); break;
+                    case 2: accion = v -> Ui.dialogo(this).setTitle("Modelo activo")
+                            .setMessage(modelosLocales().length() == 0
+                                    ? "Ningún modelo GGUF descargado todavía."
+                                    : modeloActivo16 + " · " + modelosLocales().length()
+                                            + " modelo(s) descargado(s) · servidor local "
+                                            + (iaActiva16 ? "ACTIVO" : "DESACTIVADO"))
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    case 3: accion = v -> {
+                            if (modelosLocales().length() == 0) {
+                                Ui.toast(this, "Descarga primero un modelo GGUF "
+                                        + "del catálogo de abajo");
+                            } else {
+                                Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, true);
+                                Prefs.put(Prefs.K_HIBRIDO, "android");
+                                Ui.toast(this, "Servidor local Android activado");
+                                irA("ia-local");
+                            }
+                        }; break;
+                    case 4: accion = v -> {
+                            Prefs.putBool(Prefs.K_SERVIDOR_LOCAL_ANDROID_ACTIVO, false);
+                            if ("android".equals(Prefs.get(Prefs.K_HIBRIDO, "freellmapi")))
+                                Prefs.put(Prefs.K_HIBRIDO, "freellmapi");
+                            Ui.toast(this, "Servidor local Android desactivado");
+                            irA("ia-local");
+                        }; break;
+                    case 5: accion = v -> {
+                            StringBuilder sb = new StringBuilder(fichaDispositivo())
+                                    .append("\n\n");
+                            for (String[] m : CATALOGO_LOCAL)
+                                sb.append(detalleCompatibilidad(m)).append("\n");
+                            Ui.dialogo(this).setTitle("Compatibilidad")
+                                    .setMessage(sb.toString().trim())
+                                    .setPositiveButton("Cerrar", null).show();
+                        }; break;
+                    case 6: accion = v -> Ui.dialogo(this).setTitle("RAM")
+                            .setMessage("En uso: " + ramDetalle() + " (" + ramPorcentaje()
+                                    + " %) · total " + ramTotalTexto())
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    case 7: accion = v -> Ui.dialogo(this).setTitle("Almacenamiento")
+                            .setMessage(espacioLibreTexto() + " libres · datos de la app: "
+                                    + tamanoAppTexto())
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    default: accion = v -> Ui.toast(this,
+                            "PRÓXIMAMENTE: inferencia GGUF sin runtime llama.cpp ARM64 "
+                                    + "dentro de la APK");
+                }
+                fila.addView(tileClon(tilesIal[i][0], tilesIal[i][1], tilesIal[i][2],
+                        acentosIal[i], i == 3 && iaActiva16, accion, 178, 84, i == 8));
+            }
+            c.addView(fila);
+        }
         c.addView(Ui.tarjeta(this, contenidoIaLocal(true)));
         return Ui.scroll(this, c);
     }
@@ -4685,11 +4782,107 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- ACCESO DEL SISTEMA (12) ----------------
+    /** Abre un ajuste real del sistema; si el teléfono no lo ofrece, lo dice. */
+    private void abrirAjustesSistema(String accion, Uri datos) {
+        try {
+            Intent i = new Intent(accion);
+            if (datos != null) i.setData(datos);
+            startActivity(i);
+        } catch (Exception e) {
+            Ui.toast(this, "Este teléfono no ofrece ese ajuste: " + e.getMessage());
+        }
+    }
+
     private View vistaAccesoSistemaPantalla() {
         LinearLayout c = Ui.col(this);
         c.addView(cabeceraGrande("🛡", Omega.CIAN, "ACCESO DEL SISTEMA",
                 "Elige cómo FreeLLMAPI accede al sistema para funciones avanzadas.",
                 Omega.chipEstado(this, Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno").toUpperCase(Locale.US), true)));
+        // 013 Acceso del sistema: rejilla 3x3 exacta de la imagen, estados
+        // y acciones reales (permisos/ajustes del sistema); Ubicación
+        // PRÓXIMAMENTE porque la app no declara ese permiso.
+        boolean camOk = checkSelfPermission(Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+        int batPct = bateriaPorcentaje();
+        String[][] tilesAcs = {
+                {"asset_acs_accesibilidad", "Accesibilidad", "Agente de pantalla"},
+                {"asset_acs_notificaciones", "Notificaciones",
+                        notificacionesPermitidas() ? "Activadas" : "No permitidas"},
+                {"asset_acs_bateria", "Batería", (batPct >= 0 ? batPct + " % · " : "")
+                        + (bateriaSinOptimizar() ? "sin optimizar" : "optimizada")},
+                {"asset_acs_almacenamiento", "Almacenamiento",
+                        espacioLibreTexto() + " libres"},
+                {"asset_acs_camara", "Cámara", camOk ? "Permitida" : "Sin permiso"},
+                {"asset_acs_microfono", "Micrófono", micOk ? "Permitido" : "Sin permiso"},
+                {"asset_acs_ubicacion", "Ubicación", "Sin permiso declarado"},
+                {"asset_acs_superposicion", "Superposición",
+                        android.provider.Settings.canDrawOverlays(this)
+                                ? "Permitida" : "Sin permiso"},
+                {"asset_acs_arranque", "Arranque", "Al encender"}};
+        int[] acentosAcs = {Omega.CIAN, Omega.CIAN, Tema.exito, Omega.VIOLETA,
+                Omega.CIAN, Omega.VIOLETA, Tema.peligro, Omega.CIAN, Omega.CIAN};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> abrirAjustesSistema(
+                            android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS, null); break;
+                    case 1: accion = v -> pedirNotificaciones(); break;
+                    case 2: accion = v -> abrirAjustesSistema(
+                            android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                            null); break;
+                    case 3: accion = v -> abrirAjustesSistema(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName())); break;
+                    case 4: accion = v -> {
+                        if (checkSelfPermission(Manifest.permission.CAMERA)
+                                == PackageManager.PERMISSION_GRANTED)
+                            Ui.toast(this, "Cámara permitida");
+                        else requestPermissions(
+                                new String[]{Manifest.permission.CAMERA}, 41);
+                    }; break;
+                    case 5: accion = v -> {
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                                == PackageManager.PERMISSION_GRANTED)
+                            Ui.toast(this, "Micrófono permitido");
+                        else requestPermissions(
+                                new String[]{Manifest.permission.RECORD_AUDIO}, 42);
+                    }; break;
+                    case 6: accion = v -> Ui.toast(this,
+                            "PRÓXIMAMENTE: la app no declara permiso de ubicación"); break;
+                    case 7: accion = v -> abrirAjustesSistema(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + getPackageName())); break;
+                    default: accion = v -> Ui.dialogo(this).setTitle("Arranque")
+                            .setMessage("FreeLLMAPI declara RECEIVE_BOOT_COMPLETED: "
+                                    + "al encender el teléfono puede restaurar sus "
+                                    + "servicios. El motor no se inicia solo sin tu orden.")
+                            .setPositiveButton("Cerrar", null).show();
+                }
+                fila.addView(tileClon(tilesAcs[i][0], tilesAcs[i][1], tilesAcs[i][2],
+                        acentosAcs[i], false, accion, 178, 84, i == 6));
+            }
+            c.addView(fila);
+        }
+        // Tarjeta ancha de la imagen 013: Permisos del sistema.
+        LinearLayout filaPerm = Ui.row(this);
+        filaPerm.addView(Clon.asset(this, "asset_acs_permisos", 48));
+        LinearLayout textosPerm = Ui.col(this);
+        textosPerm.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textosPerm.addView(Ui.tv(this, "Permisos del sistema", 16, Tema.texto, true));
+        textosPerm.addView(Ui.tv(this, "Gestiona los accesos de FreeLLMAPI",
+                12, Tema.tenue, false));
+        filaPerm.addView(textosPerm,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaPerm.addView(Ui.tv(this, "›", 20, Omega.CIAN, true));
+        filaPerm.setOnClickListener(v -> abrirAjustesSistema(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
+        c.addView(Ui.tarjeta(this, filaPerm));
         String actual = Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno");
         c.addView(tarjetaAccesoSistema("👑", "Root",
                 "Acceso total al sistema mediante Magisk / KernelSU. Ideal para control completo.",
@@ -4876,6 +5069,83 @@ public class MainActivity extends Activity {
         c.addView(cabeceraGrande("∞", Omega.CIAN, "SERVIDOR HÍBRIDO",
                 "Combina FreeLLMAPI, API online e IA local Android",
                 Omega.chipEstado(this, motorActivo() ? "Online" : MotorService.estado, motorActivo())));
+        // 014 Servidor híbrido: rejilla 3x3 exacta de la imagen; modos y
+        // acciones reales (orígenes guardados, ping real, motor real).
+        String[][] tilesHib = {
+                {"asset_hib_local", "Local", "Puerto " + Red.PUERTO_MOTOR},
+                {"asset_hib_nube", "Nube", clavesOnline() + " clave(s) online"},
+                {"asset_hib_hibrido", "Híbrido", nombreHibrido(hibrido)},
+                {"asset_hib_sincronizar", "Sincronizar", "Modelos y claves"},
+                {"asset_hib_estado", "Estado", motorActivo() ? "Activo" : MotorService.estado},
+                {"asset_hib_latencia", "Latencia", "Medir /api/ping"},
+                {"asset_hib_respaldo", "Respaldo", "Copia de ajustes"},
+                {"asset_hib_conectar", "Conectar", "Iniciar servidor"},
+                {"asset_hib_desconectar", "Desconectar", "Detener servidor"}};
+        int[] acentosHib = {Omega.CIAN, Omega.CIAN, Omega.VIOLETA, Omega.CIAN,
+                Tema.exito, Omega.VIOLETA, Omega.CIAN, Omega.CIAN, Tema.peligro};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> { Prefs.put(Prefs.K_HIBRIDO, "freellmapi");
+                            Ui.toast(this, "Servidor híbrido: Solo FreeLLMAPI (local)");
+                            irA("hibrido"); }; break;
+                    case 1: accion = v -> {
+                            if (clavesOnline() == 0) {
+                                Ui.toast(this, "Sin claves online: añade una en Claves "
+                                        + "para usar solo Nube");
+                                irA("claves");
+                            } else {
+                                Prefs.put(Prefs.K_HIBRIDO, "online");
+                                Ui.toast(this, "Servidor híbrido: Solo Online (nube)");
+                                irA("hibrido");
+                            }
+                        }; break;
+                    case 2: accion = v -> { Prefs.put(Prefs.K_HIBRIDO, "los-tres");
+                            Ui.toast(this, "Servidor híbrido: Los tres orígenes");
+                            irA("hibrido"); }; break;
+                    case 3: accion = v -> {
+                            if (!motorActivo()) {
+                                Ui.toast(this, "Motor detenido: inicia el servidor "
+                                        + "para sincronizar modelos y claves");
+                            } else {
+                                Api.modelos(new Api.ACb() {
+                                    public void ok(JSONArray a) { modelosCache = a; }
+                                    public void err(String m) { }
+                                });
+                                Api.claves(new Api.ACb() {
+                                    public void ok(JSONArray a) { clavesCache = a; }
+                                    public void err(String m) { }
+                                });
+                                Ui.toast(this, "Sincronizando modelos y claves…");
+                                irA("hibrido");
+                            }
+                        }; break;
+                    case 4: accion = v -> Ui.dialogo(this).setTitle("Estado del servidor")
+                            .setMessage(MotorService.diagnostico())
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    case 5: accion = v -> new Thread(() -> {
+                            long t0 = System.currentTimeMillis();
+                            boolean ok = Api.motorActivo();
+                            long ms = System.currentTimeMillis() - t0;
+                            handler.post(() -> Ui.toast(this, ok
+                                    ? "Latencia /api/ping: " + ms + " ms"
+                                    : "/api/ping sin respuesta (motor detenido)"));
+                        }).start(); break;
+                    case 6: accion = v -> guardarCopiaAjustes(); break;
+                    case 7: accion = v -> iniciarMotor(); break;
+                    default: accion = v -> confirmarDetenerMotor();
+                }
+                boolean selHib = (i == 0 && "freellmapi".equals(hibrido))
+                        || (i == 1 && "online".equals(hibrido))
+                        || (i == 2 && "los-tres".equals(hibrido));
+                fila.addView(tileClon(tilesHib[i][0], tilesHib[i][1], tilesHib[i][2],
+                        acentosHib[i], selHib, accion, 178, 84, false));
+            }
+            c.addView(fila);
+        }
         LinearLayout colEstado = Ui.col(this);
         LinearLayout filaEstado = Ui.row(this);
         filaEstado.addView(Ui.tv(this, motorActivo() ? "● Online" : "○ " + MotorService.estado,
@@ -5130,6 +5400,44 @@ public class MainActivity extends Activity {
         c.addView(cabeceraGrande("⚡", Omega.CIAN, "ACCESO RÁPIDO PERSONALIZABLE",
                 "Elige, añade, quita y reordena tus accesos directos. Hasta 8 en tu pantalla principal.",
                 Omega.chipEstado(this, sel.size() + " / 8 ACCESOS", sel.size() < 8)));
+        // 015 Acceso rápido: rejilla 3x3 exacta de la imagen; cada tile
+        // ejecuta/navega de verdad. El editor personalizable sigue debajo.
+        String[][] tilesRap = {
+                {"asset_rap_iniciar", "Iniciar servidor",
+                        motorActivo() ? "Ya activo" : "Puerto " + Red.PUERTO_MOTOR},
+                {"asset_rap_detener", "Detener servidor",
+                        motorActivo() ? "Activo ahora" : "Detenido"},
+                {"asset_rap_chat", "Chat rápido", "Conversar"},
+                {"asset_rap_modelos", "Modelos", modelosCache.length() + " cargados"},
+                {"asset_rap_claves", "Claves", clavesOnline() + " online"},
+                {"asset_rap_terminal", "Terminal", "Consola"},
+                {"asset_rap_ialocal", "IA local",
+                        modelosLocales().length() + " modelo(s) GGUF"},
+                {"asset_rap_auditoria", "Auditoría", "Escaneos y CVE"},
+                {"asset_rap_ajustes", "Ajustes", "Configuración"}};
+        int[] acentosRap = {Omega.CIAN, Tema.peligro, Omega.VIOLETA, Omega.VIOLETA,
+                Omega.CIAN, Omega.CIAN, Omega.CIAN, Omega.CIAN, Omega.CIAN};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> iniciarMotor(); break;
+                    case 1: accion = v -> confirmarDetenerMotor(); break;
+                    case 2: accion = v -> irA("chat"); break;
+                    case 3: accion = v -> irA("modelos"); break;
+                    case 4: accion = v -> irA("claves"); break;
+                    case 5: accion = v -> irA("terminal"); break;
+                    case 6: accion = v -> irA("ia-local"); break;
+                    case 7: accion = v -> irA("auditoria"); break;
+                    default: accion = v -> irA("ajustes");
+                }
+                fila.addView(tileClon(tilesRap[i][0], tilesRap[i][1], tilesRap[i][2],
+                        acentosRap[i], false, accion, 178, 84, false));
+            }
+            c.addView(fila);
+        }
         LinearLayout colModo = Ui.col(this);
         colModo.addView(Ui.tv(this, "Modo edición activado", 16, Tema.texto, true));
         colModo.addView(Ui.tv(this, "Toca ✕ para quitar · ↑ ↓ para reordenar"
