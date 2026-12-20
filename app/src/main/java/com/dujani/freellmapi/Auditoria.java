@@ -1117,17 +1117,118 @@ public class Auditoria {
         t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
         col.addView(t);
         int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        boolean conSub = false;
+        for (String[] tile : tiles) if (tile.length > 3 && tile[3] != null) conSub = true;
         for (int f = 0; f < 3; f++) {
             LinearLayout fila = a.filaTiles();
             for (int colI = 0; colI < 3; colI++) {
                 int i = f * 3 + colI;
-                fila.addView(a.tileClon(tiles[i][0], tiles[i][1], null,
-                        acentos[colI], false, acciones[i], 196, 96,
+                fila.addView(a.tileClon(tiles[i][0], tiles[i][1],
+                        tiles[i].length > 3 ? tiles[i][3] : null,
+                        acentos[colI], false, acciones[i], conSub ? 214 : 196, 96,
                         tiles[i][2].equals("prox")));
             }
             col.addView(fila);
         }
         return col;
+    }
+
+
+    /** 033-036 clonadas: lista de filas exacta de la imagen (asset
+     *  recortado, nombre, subtítulo, flecha) + botón grande degradado.
+     *  Sin capacidad real: PRÓXIMAMENTE rojo bajo el nombre y motivo
+     *  al pulsar. Los módulos reales se conservan debajo. */
+    private static View filaClonLista(Context c, String asset, String nombre,
+            String sub, boolean prox, String derecha,
+            View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(c);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(c, Clon.CIAN, 18f, false));
+        fila.setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        if (Clon.hayAsset(c, asset)) fila.addView(Clon.asset(c, asset, 64));
+        LinearLayout textos = Ui.col(c);
+        textos.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        textos.addView(Ui.tv(c, nombre, 17, Tema.texto, true));
+        if (prox) {
+            TextView p = Omega.proximamente(c);
+            p.setGravity(Gravity.START);
+            textos.addView(p);
+        }
+        if (sub != null) textos.addView(Ui.tv(c, sub, 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        fila.addView(Ui.tv(c, derecha != null ? derecha : "›", 18,
+                derecha != null ? Tema.exito : Omega.CIAN, true));
+        LinearLayout.LayoutParams lp = Ui.lp(MATCH, Ui.dp(c, prox ? 104 : 92));
+        lp.setMargins(Ui.dp(c, 2), Ui.dp(c, 5), Ui.dp(c, 2), Ui.dp(c, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
+    }
+
+    private static View botonGrandeClon(Context c, String texto,
+            View.OnClickListener accion) {
+        Button b = Ui.btn(c, texto, true, accion);
+        b.setTextSize(17);
+        b.setBackground(Clon.botonRelleno(c, Clon.CIAN, Clon.VIOLETA, 18f));
+        LinearLayout.LayoutParams lp = Ui.lp(MATCH, Ui.dp(c, 64));
+        lp.setMargins(Ui.dp(c, 2), Ui.dp(c, 10), Ui.dp(c, 2), Ui.dp(c, 10));
+        b.setLayoutParams(lp);
+        Clon.animarPresion(b);
+        return b;
+    }
+
+    private static LinearLayout tituloClon(Context c, String titulo,
+            String subtitulo) {
+        LinearLayout col = Ui.col(c);
+        TextView migas = Ui.tv(c, "Más  ›  Auditoría  ›  " + titulo, 13,
+                Omega.CIAN, true);
+        migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(migas);
+        TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(t);
+        if (subtitulo != null) {
+            TextView s = Ui.tv(c, subtitulo, 13, Tema.tenue, false);
+            s.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 8));
+            col.addView(s);
+        }
+        return col;
+    }
+
+    private static View cabeceraLista(final MainActivity a, String titulo,
+            String subtitulo, String[][] filas,
+            View.OnClickListener[] acciones, String botonTexto,
+            View.OnClickListener botonAccion) {
+        Context c = a.ctx();
+        LinearLayout col = tituloClon(c, titulo, subtitulo);
+        for (int i = 0; i < filas.length; i++) {
+            col.addView(filaClonLista(c, filas[i][0], filas[i][1], filas[i][2],
+                    "prox".equals(filas[i][3]),
+                    filas[i].length > 4 ? filas[i][4] : null, acciones[i]));
+        }
+        if (botonTexto != null) col.addView(botonGrandeClon(c, botonTexto, botonAccion));
+        return col;
+    }
+
+    /** Hero 037-040: asset recortado grande + título/subtítulo/estado real. */
+    private static View heroClon(Context c, String asset, String titulo,
+            String subtitulo, String estado) {
+        LinearLayout fila = Ui.row(c);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(c, Clon.VIOLETA, 20f, false));
+        fila.setPadding(Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 12));
+        if (Clon.hayAsset(c, asset)) fila.addView(Clon.asset(c, asset, 96));
+        LinearLayout textos = Ui.col(c);
+        textos.setPadding(Ui.dp(c, 14), 0, 0, 0);
+        textos.addView(Ui.tv(c, titulo, 24, Tema.texto, true));
+        if (subtitulo != null) textos.addView(Ui.tv(c, subtitulo, 13, Tema.tenue, false));
+        if (estado != null) textos.addView(Ui.tv(c, estado, 12, Tema.exito, true));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        LinearLayout.LayoutParams lp = Ui.lp(MATCH, WRAP);
+        lp.setMargins(Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6));
+        fila.setLayoutParams(lp);
+        return fila;
     }
 
     private static View vistaAndroid(final MainActivity a) {
@@ -3697,9 +3798,28 @@ public class Auditoria {
     private static View vistaRed(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "◎", "RED", "Auditoría · FreeLLMAPI",
-                "Auditoría de red · Escáner ético · solo objetivos propios o autorizados",
-                "LOCAL", true));
+        // 029 Red clonada: rejilla 3x3 exacta sobre el escáner real de abajo.
+        root.addView(cabeceraRejilla(a, "Red", new String[][]{
+                {"asset_ared_escanear", "Escanear red", ""},
+                {"asset_ared_dispositivos", "Dispositivos", ""},
+                {"asset_ared_puertos", "Puertos", ""},
+                {"asset_ared_wifi", "Wi-Fi", "prox"},
+                {"asset_ared_dns", "DNS", ""},
+                {"asset_ared_ping", "Ping", "prox"},
+                {"asset_ared_traceroute", "Traceroute", "prox"},
+                {"asset_ared_latencia", "Latencia", "prox"},
+                {"asset_ared_hallazgos", "Hallazgos", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Escaneo real abajo: escribe host/IP autorizado, confirma autorización y pulsa Iniciar / re-escanear"),
+                v -> Ui.toast(c, "Interfaces, rutas, DNS y puerta de enlace reales abajo en Dispositivos; no se inventan dispositivos de la LAN"),
+                v -> Ui.toast(c, "Puertos TCP reales abajo: lista editable y tabla Puerto/Estado/Servicio tras escanear"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: SSID/banda/cifrado Wi-Fi no comprobables sin permiso de ubicación; lo observable está en Dispositivos"),
+                v -> Ui.toast(c, "DNS real abajo: escribe el host y pulsa Resolver host (DNS)"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: ping ICMP no disponible sin privilegios de red cruda; la alcanzabilidad TCP se comprueba escaneando puertos"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: traceroute exige sockets crudos/TTL no disponibles sin privilegios"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: sin medición de latencia dedicada; no se inventa una cifra"),
+                v -> abrirSeccion(a, "Hallazgos")}));
+        root.addView(tenue(c, "Escáner ético: solo objetivos propios o autorizados. Los módulos reales siguen debajo."));
         List<JSONObject> hallazgosRed = hallazgosDeOrigen("Red");
         root.addView(estadisticas(c, new String[][]{
                 {"0", "Objetivos escaneados"},
@@ -4166,9 +4286,29 @@ public class Auditoria {
     private static View vistaWeb(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "🌐", "FreeLLMAPI", "WEB / API AUDITORÍA",
-                "Auditoría de seguridad web y API · petición real solo a tu URL autorizada",
-                "Motor " + MotorService.estado, "ACTIVO".equals(MotorService.estado)));
+        // 030 Web/API clonada: rejilla 3x3 exacta con subtítulos de la
+        // imagen sobre la petición real de abajo.
+        root.addView(cabeceraRejilla(a, "Web/API", new String[][]{
+                {"asset_aweb_escanear", "Escanear URL", "", "Objetivo · Cobertura"},
+                {"asset_aweb_endpoints", "Endpoints", "prox", "Rutas · Métodos"},
+                {"asset_aweb_cabeceras", "Cabeceras", "", "HTTP · Seguridad"},
+                {"asset_aweb_tls", "TLS/SSL", "", "Certificado · Cifrado"},
+                {"asset_aweb_cors", "CORS", "", "Orígenes · Políticas"},
+                {"asset_aweb_autenticacion", "Autenticación", "prox", "Tokens · Sesiones"},
+                {"asset_aweb_vulnerabilidades", "Vulnerabilidades", "", "Fallos · Riesgos"},
+                {"asset_aweb_respuestas", "Respuestas", "", "Códigos · Cuerpo"},
+                {"asset_aweb_hallazgos", "Hallazgos", "", "Informe · CVSS"}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Petición real abajo: escribe tu URL autorizada, confirma autorización e Iniciar auditoría"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: sin inventario ni descubrimiento de endpoints; solo se prueba la URL que escribas"),
+                v -> Ui.toast(c, "Cabeceras de seguridad reales en el informe de abajo tras la petición"),
+                v -> Ui.toast(c, "TLS real en el informe si la URL es HTTPS: certificado, emisor y caducidad"),
+                v -> Ui.toast(c, "CORS real en el informe: Access-Control-Allow-Origin/Credentials de la respuesta"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta módulo de autenticación/IDOR con cuentas de prueba autorizadas; no se prueba acceso ajeno"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "Respuesta real en el informe de abajo: código, cabeceras y evidencia"),
+                v -> abrirSeccion(a, "Hallazgos")}));
+        root.addView(tenue(c, "Petición real solo a tu URL autorizada. El panel completo sigue debajo."));
 
         final EditText url = Ui.input(c, "🔗  URL autorizada (https://ejemplo.tuyo/ruta)", false);
         url.setSingleLine(true);
@@ -4616,10 +4756,53 @@ public class Auditoria {
                 : windows ? "Análisis estático y evidencia forense · sin ejecutar"
                 : codigo ? "Auditoría de seguridad del archivo elegido"
                 : "Infraestructura Nube + IoT · configuración/firmware elegido";
-        root.addView(cabecera(c, icono, titulo1, titulo2, subtitulo,
-                linux ? "SISTEMA: archivo local" : windows ? "EXE · MSI · DLL"
-                        : codigo ? "archivo local" : "IA " + MotorService.estado,
-                true));
+        if (linux) {
+            // 031 Linux clonada: rejilla 3x3 exacta sobre el analizador
+            // de archivo real de abajo (sin sistema Linux conectado).
+            root.addView(cabeceraRejilla(a, "Linux", new String[][]{
+                    {"asset_alinux_sistema", "Sistema", "prox"},
+                    {"asset_alinux_kernel", "Kernel", "prox"},
+                    {"asset_alinux_paquetes", "Paquetes", "prox"},
+                    {"asset_alinux_servicios", "Servicios", "prox"},
+                    {"asset_alinux_permisos", "Permisos", ""},
+                    {"asset_alinux_puertos", "Puertos", ""},
+                    {"asset_alinux_registros", "Registros", ""},
+                    {"asset_alinux_vulnerabilidades", "Vulnerabilidades", ""},
+                    {"asset_alinux_herramientas", "Herramientas", ""}},
+                    new View.OnClickListener[]{
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: sin un sistema Linux conectado no se identifica distro/host; abajo se analiza el archivo elegido (ELF, hash, bibliotecas)"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: kernel no comprobable sin sistema Linux conectado"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: falta conexión autorizada a un sistema Linux para consultar su gestor de paquetes"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: falta conexión autorizada a un sistema Linux (SSH/agente) para listar servicios reales"),
+                    v -> Ui.toast(c, "Permisos parciales en el análisis de abajo si eliges configuración/texto (SUID, world-writable, SSH)"),
+                    v -> abrirSeccion(a, "Red"),
+                    v -> Ui.toast(c, "Evidencia e informe copiable con SHA-256 abajo tras analizar el archivo"),
+                    v -> abrirSeccion(a, "Hallazgos"),
+                    v -> abrirSeccion(a, "Terminal")}));
+        } else if (windows) {
+            // 032 Windows EXE clonada: rejilla 3x3 exacta sobre el
+            // analizador PE real de abajo (sin ejecutar el binario).
+            root.addView(cabeceraRejilla(a, "Windows EXE", new String[][]{
+                    {"asset_awinexe_analizar", "Analizar EXE", ""},
+                    {"asset_awinexe_firmas", "Firmas", ""},
+                    {"asset_awinexe_dll", "DLL", ""},
+                    {"asset_awinexe_permisos", "Permisos", "prox"},
+                    {"asset_awinexe_servicios", "Servicios", "prox"},
+                    {"asset_awinexe_registro", "Registro", "prox"},
+                    {"asset_awinexe_red", "Red", ""},
+                    {"asset_awinexe_vulnerabilidades", "Vulnerabilidades", ""},
+                    {"asset_awinexe_hallazgos", "Hallazgos", ""}},
+                    new View.OnClickListener[]{
+                    v -> Ui.toast(c, "Análisis PE real abajo: confirma autorización y Seleccionar EXE / DLL (nunca se ejecuta)"),
+                    v -> Ui.toast(c, "Tabla de firma PE en el informe de abajo si consta en el archivo"),
+                    v -> Ui.toast(c, "DLL referenciadas (importaciones/cadenas) en el informe de abajo tras analizar"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: permisos NTFS/ACL no comprobables desde el archivo en Android"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: servicios no comprobables sin un Windows conectado"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: registro de Windows no analizado; falta hive autorizado y parser"),
+                    v -> abrirSeccion(a, "Red"),
+                    v -> abrirSeccion(a, "Hallazgos"),
+                    v -> abrirSeccion(a, "Hallazgos")}));
+        }
         root.addView(tenue(c, descripcion));
 
         final CheckBox auth = checkAutorizacion(c, "El archivo es mío o tengo autorización para analizarlo.");
@@ -5380,14 +5563,14 @@ public class Auditoria {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
         LinearLayout cabeceraCol = Ui.col(c);
-        cabeceraCol.addView(cabecera(c, "🔌", "DEPURACIÓN", "USB",
-                "Control vía ADB · Sin root requerido · descriptores reales abajo",
-                dispositivosUsb(c).isEmpty() ? "SIN OTG VISIBLE" : "OTG VISIBLE",
-                !dispositivosUsb(c).isEmpty()));
         int adb = 0;
         try {
             adb = Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);
         } catch (Exception ignored) { }
+        cabeceraCol.addView(cabecera(c, "🔌", "DEPURACIÓN", "USB",
+                "Control vía ADB · Sin root requerido · descriptores reales abajo",
+                dispositivosUsb(c).isEmpty() ? "SIN OTG VISIBLE" : "OTG VISIBLE",
+                !dispositivosUsb(c).isEmpty()));
         LinearLayout filaOtgAuth = Ui.row(c);
         filaOtgAuth.setGravity(Gravity.TOP);
         LinearLayout otg = Ui.tarjeta(c,

@@ -64,7 +64,9 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "41-Multimedia-Imagen": "021", "42-Multimedia-Video": "022",
         "43-Multimedia-Texto-a-voz": "023", "44-Multimedia-Transcripcion": "024",
         "45-Multimedia-Embeddings": "025", "46-Multimedia-Busqueda-web": "026",
-        "47-Auditoria-Android": "027", "48-Auditoria-iPhone-iOS": "028"}
+        "47-Auditoria-Android": "027", "48-Auditoria-iPhone-iOS": "028",
+        "49-Auditoria-Red": "029", "50-Auditoria-Web-API": "030",
+        "51-Auditoria-Linux": "031", "52-Auditoria-Windows-EXE": "032"}
 EXTS = (".webp", ".png")
 
 

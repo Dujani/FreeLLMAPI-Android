@@ -82,6 +82,10 @@ cap 45-Multimedia-Embeddings "multimedia:Embeddings"
 cap 46-Multimedia-Busqueda-web "multimedia:Búsqueda web"
 cap 47-Auditoria-Android "auditoria:Android"
 cap 48-Auditoria-iPhone-iOS "auditoria:iPhone/iOS"
+cap 49-Auditoria-Red "auditoria:Red"
+cap "50-Auditoria-Web-API" "auditoria:Web/API"
+cap 51-Auditoria-Linux "auditoria:Linux"
+cap "52-Auditoria-Windows-EXE" "auditoria:Windows EXE"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
