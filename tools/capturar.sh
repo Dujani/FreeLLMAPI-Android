@@ -136,6 +136,10 @@ cap 85-Auditoria-iPhone-Ecosistema-Vulnerabilidades "auditoria:VulnerabilidadesI
 cap 86-Auditoria-iPhone-Ecosistema-Firmware-IPSW "auditoria:FirmwareIpsw"
 cap 87-Auditoria-iPhone-Ecosistema-Herramientas "auditoria:HerramientasIos"
 cap 88-Auditoria-iPhone-Ecosistema-Repositorios "auditoria:RepositoriosIos"
+cap 89-Auditoria-iPhone-Ecosistema-Compatibilidad "auditoria:CompatibilidadIos"
+cap 90-Auditoria-iPhone-Ecosistema-Diagnostico "auditoria:DiagnosticoIos"
+cap 91-Auditoria-iPhone-Ecosistema-Instalacion "auditoria:InstalacionIos"
+cap 92-Auditoria-iPhone-Ecosistema-Restauracion "auditoria:RestauracionIos"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

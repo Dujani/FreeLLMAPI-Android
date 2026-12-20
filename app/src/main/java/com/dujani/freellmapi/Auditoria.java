@@ -416,6 +416,14 @@ public class Auditoria {
                 abrirHerramientasIosClon(a); break;
             case "RepositoriosIos":
                 abrirRepositoriosIosClon(a); break;
+            case "CompatibilidadIos":
+                abrirCompatibilidadIosClon(a); break;
+            case "DiagnosticoIos":
+                abrirDiagnosticoIosClon(a); break;
+            case "InstalacionIos":
+                abrirInstalacionIosClon(a); break;
+            case "RestauracionIos":
+                abrirRestauracionIosClon(a); break;
             default:
                 abrirSeccion(a, clave); break;
         }
@@ -599,7 +607,11 @@ public class Auditoria {
                 && !titulo.equals("Root") && !titulo.equals("Bootloader")
                 && !titulo.equals("Vulnerabilidades") && !titulo.equals("Custom ROM")
                 && !titulo.equals("Firmware IPSW") && !titulo.equals("Herramientas iOS")
-                && !titulo.equals("Repositorios iOS")) {
+                && !titulo.equals("Repositorios iOS")
+                && !titulo.equals("Compatibilidad iOS")
+                && !titulo.equals("Diagnóstico iOS")
+                && !titulo.equals("Instalación iOS")
+                && !titulo.equals("Restauración iOS")) {
             root.addView(titulo(c, titulo));
         }
         if ("Depuración USB".equals(titulo) || "Depuración inalámbrica".equals(titulo)) {
@@ -1241,7 +1253,25 @@ public class Auditoria {
 
     private static View botonGrandeClon(Context c, String texto,
             View.OnClickListener accion) {
+        return botonGrandeClon(c, texto, null, accion);
+    }
+
+    private static View botonGrandeClon(Context c, String texto,
+            String asset, View.OnClickListener accion) {
         Button b = Ui.btn(c, texto, true, accion);
+        if (asset != null && Clon.hayAsset(c, asset)) {
+            int id = c.getResources().getIdentifier(asset, "drawable",
+                    c.getPackageName());
+            if (id != 0) {
+                android.graphics.drawable.Drawable d = c.getDrawable(id);
+                if (d != null) {
+                    int tam = Ui.dp(c, 28);
+                    d.setBounds(0, 0, tam, tam);
+                    b.setCompoundDrawables(d, null, null, null);
+                    b.setCompoundDrawablePadding(Ui.dp(c, 10));
+                }
+            }
+        }
         b.setTextSize(17);
         b.setBackground(Clon.botonRelleno(c, Clon.CIAN, Clon.VIOLETA, 18f));
         LinearLayout.LayoutParams lp = Ui.lp(MATCH, Ui.dp(c, 64));
@@ -3515,7 +3545,6 @@ public class Auditoria {
             root.addView(filaClonLista(c, "asset_acrom_ota", "Actualizaciones OTA",
                     "Comprobar actualizaciones", true, null,
                     proxEco(c, "OTA del sistema no comprobable desde aquí; la actualización de FreeLLMAPI va en Ajustes")));
-        }
         } else if ("Recovery".equals(nombre)) {
             // 049 Recovery: hero Estado de Recovery honesto (no el
             // check de la imagen); 6 filas exactas.
@@ -4178,7 +4207,6 @@ public class Auditoria {
                     }));
             root.addView(tenue(c, "Análisis seguro · sin enviar datos externos salvo el proveedor que tú configures en Claves"));
         }
-        }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
         return root;
@@ -4670,8 +4698,8 @@ public class Auditoria {
                 v -> abrirFirmwareIpswClon(a),
                 v -> abrirHerramientasIosClon(a),
                 v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: diagnóstico sin un iPhone conectado no es comprobable"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: compatibilidad sin iPhone conectado ni versión confirmada no se afirma")}));
+                v -> abrirDiagnosticoIosClon(a),
+                v -> abrirCompatibilidadIosClon(a)}));
         root.addView(tenue(c, "Sin un iPhone conectado no se afirma jailbreak, versión ni compatibilidad."));
 
         List<JSONObject> hallazgosIos = hallazgosDeOrigen("iPhone/iOS");
@@ -5488,6 +5516,306 @@ public class Auditoria {
         return root;
     }
 
+    private static void abrirCompatibilidadIosClon(final MainActivity a) {
+        abrirIosClon(a, "Compatibilidad iOS", vistaCompatibilidadIosClon(a));
+    }
+
+    private static void abrirDiagnosticoIosClon(final MainActivity a) {
+        abrirIosClon(a, "Diagnóstico iOS", vistaDiagnosticoIosClon(a));
+    }
+
+    private static void abrirInstalacionIosClon(final MainActivity a) {
+        abrirIosClon(a, "Instalación iOS", vistaInstalacionIosClon(a));
+    }
+
+    private static void abrirRestauracionIosClon(final MainActivity a) {
+        abrirIosClon(a, "Restauración iOS", vistaRestauracionIosClon(a));
+    }
+
+    /** Tarjeta de progreso 070-072 tal cual la imagen: 0% real, sin
+     *  proceso en curso; PRÓXIMAMENTE rojo bajo el título. */
+    private static View progresoClonIos(Context c, String asset,
+            String titulo, String estado) {
+        LinearLayout col = Ui.col(c);
+        LinearLayout fila = Ui.row(c);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, asset)) fila.addView(Clon.asset(c, asset, 44));
+        LinearLayout textos = Ui.col(c);
+        textos.setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 8), 0);
+        textos.addView(Ui.tv(c, titulo, 16, Tema.texto, true));
+        TextView p = Omega.proximamente(c);
+        p.setGravity(Gravity.START);
+        textos.addView(p);
+        fila.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        fila.addView(Ui.tv(c, "0%", 20, Omega.CIAN, true));
+        col.addView(fila);
+        View barraFondo = new View(c);
+        barraFondo.setBackground(Clon.cristal(c, Clon.CIAN, 8f, false));
+        LinearLayout.LayoutParams lpBarra = Ui.lp(MATCH, Ui.dp(c, 14));
+        lpBarra.setMargins(0, Ui.dp(c, 8), 0, Ui.dp(c, 4));
+        barraFondo.setLayoutParams(lpBarra);
+        col.addView(barraFondo);
+        col.addView(Ui.tv(c, estado, 12, Tema.tenue, false));
+        return Ui.tarjeta(c, col);
+    }
+
+    /** 069 Compatibilidad iOS clonada: hero + 5 filas + botón exactos
+     *  sobre el módulo real conservado debajo. Sin iPhone conectado no
+     *  se afirma versión ni modelo; arquitectura y espacio son los
+     *  reales de este teléfono. */
+    private static View vistaCompatibilidadIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Compatibilidad", "Compatibilidad"));
+        String motivoCompat = "sin un iPhone/iPad conectado e identificado (modelo, chip y versión exacta de iOS) no es comprobable; no se afirma compatibilidad";
+        root.addView(heroClon(c, "asset_acompatios_hero", "Compatibilidad",
+                "Sin verificar · pendiente",
+                "Se verificará al conectar el dispositivo · "
+                        + dispositivosUsb(c).size()
+                        + " dispositivo(s) USB visibles en este teléfono"));
+        root.addView(filaClonLista(c, "asset_acompatios_version",
+                "Versión de iOS",
+                "Pendiente · comprobar en el iPhone conectado", true, null,
+                proxEco(c, motivoCompat)));
+        root.addView(filaClonLista(c, "asset_acompatios_modelo",
+                "Modelo del dispositivo",
+                "Pendiente · comprobar en el iPhone conectado", true, null,
+                proxEco(c, motivoCompat)));
+        String abi = Build.SUPPORTED_ABIS != null
+                && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+        root.addView(filaClonLista(c, "asset_acompatios_arquitectura",
+                "Arquitectura",
+                abi + " · de este teléfono (Android), no del iPhone",
+                false, "● LISTO",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "Dispositivo",
+                                vistaDispositivo(a)), "Dispositivo");
+                    }
+                }));
+        root.addView(filaClonLista(c, "asset_acompatios_firma",
+                "Firma y certificados",
+                "Revisar en el IPA elegido (provisión y entitlements)",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                    }
+                }));
+        int pct = almacenamientoUsadoPct();
+        root.addView(filaClonLista(c, "asset_acompatios_espacio",
+                "Espacio disponible",
+                textoAlmacenamiento() + " · el del iPhone no comprobable",
+                false, pct < 0 ? null : pct + "% usado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "Dispositivo",
+                                vistaDispositivo(a)), "Dispositivo");
+                    }
+                }));
+        root.addView(botonGrandeClon(c, "COMPROBAR COMPATIBILIDAD",
+                "asset_acompatios_comprobar", proxEco(c, motivoCompat)));
+        root.addView(tenue(c, "Sin datos inventados: se lee del dispositivo conectado."));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTextoProximamente(c, "Compatibilidad",
+                "Compatibilidad no comprobable sin identificar el dispositivo, chip y versión exacta de iOS. checkm8/BootROM solo aplica a chips antiguos concretos; no se ejecuta ninguna explotación."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        return root;
+    }
+
+    /** 070 Diagnóstico iOS clonada: hero + progreso 0% + 5 filas +
+     *  Ejecutar/Ver registros exactos sobre los hallazgos reales
+     *  conservados debajo. Sin iPhone conectado no se ejecuta ningún
+     *  diagnóstico del iPhone ni se afirma «REVISAR» de la imagen. */
+    private static View vistaDiagnosticoIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Diagnóstico", "Diagnóstico"));
+        String motivoDiag = "sin un iPhone/iPad conectado y autorizado no hay diagnóstico del dispositivo iOS; no se ejecuta nada sobre él";
+        List<JSONObject> hallazgosIos = hallazgosDeOrigen("iPhone/iOS");
+        int criticas = 0, altas = 0;
+        for (JSONObject o : hallazgosIos) {
+            String sev = normalizarSeveridad(o.optString("severidad"));
+            if ("Crítica".equals(sev)) criticas++;
+            else if ("Alta".equals(sev)) altas++;
+        }
+        root.addView(heroClon(c, "asset_adiagios_hero",
+                "Diagnóstico del dispositivo",
+                "Ecosistema iOS · iPhone/iOS · módulo iOS",
+                "Sin ejecutar · sin iPhone conectado"));
+        root.addView(progresoClonIos(c, "asset_adiagios_hero", "Progreso",
+                "0 · sin ejecutar · 100 al completar un diagnóstico real"));
+        root.addView(filaClonLista(c, "asset_adiagios_conexion",
+                "Conexión con el dispositivo",
+                "USB · Confianza · Sincronización · "
+                        + dispositivosUsb(c).size()
+                        + " USB visibles en este teléfono", true, null,
+                proxEco(c, motivoDiag)));
+        root.addView(filaClonLista(c, "asset_adiagios_sistema",
+                "Sistema y versión",
+                "iOS · Build · Compatibilidad · pendiente", true, null,
+                proxEco(c, motivoDiag)));
+        root.addView(filaClonLista(c, "asset_adiagios_bateria",
+                "Batería y almacenamiento",
+                "De este teléfono: " + textoBateriaReal(c) + " · "
+                        + textoAlmacenamiento()
+                        + " · salud del iPhone no comprobable",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "Dispositivo",
+                                vistaDispositivo(a)), "Dispositivo");
+                    }
+                }));
+        root.addView(filaClonLista(c, "asset_adiagios_registros",
+                "Registros del sistema",
+                "Logs · Procesos · Servicios · registros de la app",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("registros"); }
+                }));
+        root.addView(filaClonLista(c, "asset_adiagios_errores",
+                "Errores recientes",
+                "Fallos · Cierres · Alertas · " + criticas
+                        + " crítica(s) y " + altas
+                        + " alta(s) iOS guardada(s)", false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
+        root.addView(botonesEco2(c, "EJECUTAR DIAGNÓSTICO",
+                proxEco(c, motivoDiag),
+                "VER REGISTROS",
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("registros"); }
+                }));
+        root.addView(tenue(c, "Resultados reales del dispositivo conectado."));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTextoProximamente(c, "Diagnóstico",
+                "Sin iPhone conectado no hay diagnóstico del dispositivo: jailbreak, versión y SEP quedan no comprobables. Sí puedes analizar un IPA en iPhone/iOS."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        LinearLayout hallazgos = Ui.col(c);
+        hallazgos.addView(Omega.seccion(c, "Hallazgos iOS guardados", "Ver detalle ›",
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
+        anadirHallazgosOrigen(a, hallazgos, "iPhone/iOS", 3);
+        root.addView(Ui.tarjeta(c, hallazgos));
+        return root;
+    }
+
+    /** 071 Instalación iOS clonada: hero + 4 pasos + progreso 0% +
+     *  Elegir/Instalar exactos sobre el analizador IPA real. Elegir y
+     *  comprobar firma son reales; instalar en un iPhone no está
+     *  conectado y no se instala nada. */
+    private static View vistaInstalacionIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Instalación", "Instalación"));
+        String motivoInstalar = "instalar un IPA en un iPhone no está conectado: falta iPhone conectado y autorizado, firma válida para ese dispositivo y canal de instalación verificado; no se instala nada";
+        View.OnClickListener abrirIpa = new View.OnClickListener() {
+            public void onClick(View v) {
+                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+            }
+        };
+        root.addView(heroClon(c, "asset_ainstios_hero",
+                "Instalación de apps iPhone / iOS",
+                "Ecosistema iOS · archivos IPA, análisis local verificado",
+                "Firma y soporte IPA al analizar · sin iPhone conectado"));
+        root.addView(filaClonLista(c, "asset_ainstios_elegir",
+                "1. Elegir archivo IPA",
+                "Selecciona el paquete .ipa a analizar", false, null,
+                abrirIpa));
+        root.addView(filaClonLista(c, "asset_ainstios_firma",
+                "2. Comprobar firma",
+                "Certificado, perfil y entitlements del IPA elegido",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                    }
+                }));
+        root.addView(filaClonLista(c, "asset_ainstios_conectar",
+                "3. Conectar dispositivo",
+                "iPhone conectado por USB o Wi-Fi · pendiente", true, null,
+                proxEco(c, motivoInstalar)));
+        root.addView(filaClonLista(c, "asset_ainstios_instalar",
+                "4. Instalar y verificar",
+                "Instala la app y confirma el estado · pendiente",
+                true, null, proxEco(c, motivoInstalar)));
+        root.addView(progresoClonIos(c, "asset_ainstios_progreso",
+                "Progreso de instalación",
+                "Inicio · en espera · sin instalación en curso"));
+        root.addView(botonGrandeClon(c, "ELEGIR ARCHIVO IPA",
+                "asset_ainstios_boton", abrirIpa));
+        root.addView(boton(c, "INSTALAR", proxEco(c, motivoInstalar)));
+        root.addView(tarjetaTexto(c, "⚠ Solo instala archivos de origen confiable.",
+                "Analiza antes el IPA: estructura, provisión, entitlements y hash reales, sin subir el archivo."));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTextoProximamente(c, "Instalación",
+                "Guía general: copia completa, versión exacta, fuente oficial y confirmación antes de pasos destructivos. La instalación guiada aún no está conectada."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        root.addView(boton(c, "Analizar IPA (real)", abrirIpa));
+        return root;
+    }
+
+    /** 072 Restauración iOS clonada: hero + 4 filas + progreso 0% +
+     *  aviso + Preparar/Cancelar exactos sobre el módulo real
+     *  conservado debajo. Sin iPhone ni copia no se afirma «Listo» de
+     *  la imagen y no se restaura nada. */
+    private static View vistaRestauracionIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Restauración", "Restauración"));
+        String motivoRest = "restauración no conectada: exige iPhone en modo recuperación, copia verificada, IPSW firmado para el modelo exacto y PC/Mac; no se restaura nada";
+        root.addView(heroClon(c, "asset_arestios_hero", "Ecosistema iOS",
+                "Restauración segura a través de IPSW y copia verificada",
+                "Sin preparar · sin iPhone conectado"));
+        root.addView(filaClonLista(c, "asset_arestios_copia",
+                "Copia de seguridad",
+                "iCloud o local · no seleccionada", true, null,
+                proxEco(c, "copia de un iPhone no conectada: falta iPhone/iCloud conectado y autorizado; no se afirma ninguna copia")));
+        root.addView(filaClonLista(c, "asset_arestios_firmware",
+                "Firmware IPSW",
+                "Archivo .ipsw para este iPhone · identificar y SHA-256 reales",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirFirmwareIpswClon(a); }
+                }));
+        root.addView(filaClonLista(c, "asset_arestios_recuperacion",
+                "Modo de recuperación",
+                "DFU · Recovery · Cable USB · no comprobado · "
+                        + dispositivosUsb(c).size()
+                        + " USB visibles en este teléfono", false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        abrirSeccion(a, "Conexión USB universal");
+                    }
+                }));
+        root.addView(filaClonLista(c, "asset_arestios_verificar",
+                "Verificar copia",
+                "Integridad y compatibilidad · pendiente", true, null,
+                proxEco(c, motivoRest)));
+        root.addView(progresoClonIos(c, "asset_arestios_progreso",
+                "Progreso de preparación",
+                "Preparación · firma · restauración · sin preparar"));
+        root.addView(tarjetaTexto(c, "⚠ La restauración puede borrar datos.",
+                "Haz una copia antes. Aquí no se ejecuta ninguna restauración."));
+        root.addView(botonGrandeClon(c, "PREPARAR RESTAURACIÓN",
+                proxEco(c, motivoRest)));
+        root.addView(boton(c, "CANCELAR", new View.OnClickListener() {
+            public void onClick(View v) {
+                a.mostrar(envolver(a, "Ecosistema iOS",
+                        vistaEcosistemaIos(a)), "Ecosistema iOS");
+            }
+        }));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTextoProximamente(c, "Restauración",
+                "En dispositivos con SEP, bajar de versión puede fallar o perder funciones (Face ID/Touch ID, señal) si el SEP/baseband no es compatible. No se promete ningún downgrade ni se restaura nada."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        return root;
+    }
+
     private static View vistaEcosistemaIos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
@@ -5495,7 +5823,6 @@ public class Auditoria {
         // los módulos reales conservados debajo. Sin iPhone conectado
         // no se afirma jailbreak, versión ni compatibilidad.
         root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS", "Ecosistema iOS"));
-        String motivoIos = "sin un iPhone/iPad conectado ni servicio de firma consultado no es comprobable; informativo abajo, no se ejecuta nada";
         root.addView(filaEco2(c,
                 tileEco2(c, "asset_aecoios_jailbreak", "Jailbreak",
                         "Herramientas y métodos", true,
@@ -5525,15 +5852,35 @@ public class Auditoria {
                             public void onClick(View v) { abrirRepositoriosIosClon(a); }
                         }),
                 tileEco2(c, "asset_aecoios_compatibilidad", "Compatibilidad",
-                        "Modelos y versiones iOS", true, proxEco(c, motivoIos))));
+                        "Modelos y versiones iOS", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                abrirCompatibilidadIosClon(a);
+                            }
+                        })));
         root.addView(filaEco2(c,
                 tileEco2(c, "asset_aecoios_diagnostico", "Diagnóstico",
-                        "Análisis del dispositivo", true, proxEco(c, motivoIos)),
+                        "Análisis del dispositivo", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                abrirDiagnosticoIosClon(a);
+                            }
+                        }),
                 tileEco2(c, "asset_aecoios_instalacion", "Instalación",
-                        "Guía paso a paso", true, proxEco(c, motivoIos))));
+                        "Guía paso a paso", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                abrirInstalacionIosClon(a);
+                            }
+                        })));
         root.addView(filaEco2(c,
                 tileEco2(c, "asset_aecoios_restauracion", "Restauración",
-                        "Recuperar y restaurar", true, proxEco(c, motivoIos)),
+                        "Recuperar y restaurar", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                abrirRestauracionIosClon(a);
+                            }
+                        }),
                 tileEco2(c, "asset_aecoios_firma", "Firma de apps",
                         "Certificados y sideload", false,
                         new View.OnClickListener() {
@@ -5598,6 +5945,22 @@ public class Auditoria {
                             }
                             if ("Firma de apps".equals(m[1])) {
                                 a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                                return;
+                            }
+                            if ("Compatibilidad".equals(m[1])) {
+                                abrirCompatibilidadIosClon(a);
+                                return;
+                            }
+                            if ("Diagnóstico".equals(m[1])) {
+                                abrirDiagnosticoIosClon(a);
+                                return;
+                            }
+                            if ("Instalación".equals(m[1])) {
+                                abrirInstalacionIosClon(a);
+                                return;
+                            }
+                            if ("Restauración".equals(m[1])) {
+                                abrirRestauracionIosClon(a);
                                 return;
                             }
                             if ("Vulnerabilidades".equals(m[1])) {
