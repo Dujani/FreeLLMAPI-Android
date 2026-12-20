@@ -392,6 +392,14 @@ public class Auditoria {
                 abrirEcoClon(a, "Archivos"); break;
             case "Repositorios":
                 abrirEcoClon(a, "Repositorios"); break;
+            case "Compatibilidad":
+                abrirEcoClon(a, "Compatibilidad"); break;
+            case "Diagnostico":
+                abrirEcoClon(a, "Diagnóstico"); break;
+            case "Instalacion":
+                abrirEcoClon(a, "Instalación"); break;
+            case "Restauracion":
+                abrirEcoClon(a, "Restauración"); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -3102,6 +3110,18 @@ public class Auditoria {
         if ("Repositorios".equals(nombre)) return new String[]{"🗄", "Repositorios",
                 "Fuentes, mirrors y paquetes verificados.", "DESARROLLO", "prox",
                 "Sin catálogo de repositorios verificado en la app: no se afirma ninguna fuente activa ni sincronizada. Usa solo fuentes oficiales del proyecto y comprueba hashes publicados."};
+        if ("Compatibilidad".equals(nombre)) return new String[]{"⬡", "Compatibilidad",
+                "Modelos, Android y requisitos por módulo.", "SISTEMA", "prox",
+                "Compatibilidad por proyecto no comprobada para este modelo/compilación exactos en la fuente oficial; los datos reales de este equipo constan arriba. Confírmala antes de cualquier paso."};
+        if ("Diagnóstico".equals(nombre)) return new String[]{"📈", "Diagnóstico",
+                "Análisis del dispositivo, batería y rendimiento.", "UTILIDADES", "",
+                "El estado observable real (batería, sensores, red, SELinux, cifrado, ADB, Verified Boot) consta arriba y en Dispositivo; no se afirma «sin errores» ni porcentajes inventados."};
+        if ("Instalación".equals(nombre)) return new String[]{"⬇", "Instalación",
+                "Guías paso a paso para flasheo seguro.", "GUÍAS", "prox",
+                "Guía general: copia completa, batería cargada, imagen de vuelta a stock, guía oficial del modelo exacto y confirmación antes de cada paso destructivo. Identificar un archivo sí, abajo; instalar/flashear aún no está conectado y no se instala nada."};
+        if ("Restauración".equals(nombre)) return new String[]{"↺", "Restauración",
+                "Backups, unbrick y recuperación de sistema.", "SISTEMA", "prox",
+                "Restaurar exige firmware oficial exacto y modo de descarga/fastboot verificados. Sin copia comprobada no se afirma ningún punto de restauración; aquí no se ejecuta ninguna restauración."};
         return new String[]{"🧰", "Herramientas",
                 "ADB, Fastboot, Platform-Tools y utilidades.", "UTILIDADES", "prox",
                 "ADB/Fastboot reales aún no conectados: falta cliente ADB/Fastboot en la app y autorización del otro aparato. La terminal local y la detección USB de abajo sí funcionan."};
@@ -3216,6 +3236,64 @@ public class Auditoria {
         int pct = almacenamientoUsadoPct();
         return pct < 0 ? "Almacenamiento no comprobable desde aquí"
                 : "Almacenamiento usado real: " + pct + "% (StatFs)";
+    }
+
+    private static String textoRamReal(Context c) {
+        try {
+            ActivityManager am = (ActivityManager) c.getSystemService(
+                    Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                return tamanoLegible(mi.totalMem) + " total · "
+                        + tamanoLegible(mi.availMem) + " disponible";
+            }
+        } catch (Exception e) { }
+        return "RAM no comprobable desde aquí";
+    }
+
+    private static String textoBateriaReal(Context c) {
+        try {
+            Intent bat = c.registerReceiver(null, new android.content.IntentFilter(
+                    Intent.ACTION_BATTERY_CHANGED));
+            if (bat != null) {
+                int nivel = bat.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int escala = bat.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                int temp = bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+                if (nivel >= 0 && escala > 0) {
+                    return "Nivel " + Math.round(100f * nivel / escala) + "%"
+                            + (temp >= 0 ? " · " + (temp / 10f) + " °C" : "");
+                }
+            }
+        } catch (Exception e) { }
+        return "Batería no comprobable desde aquí";
+    }
+
+    private static String textoSensoresReal(Context c) {
+        try {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager)
+                    c.getSystemService(Context.SENSOR_SERVICE);
+            if (sm != null) return sm.getSensorList(
+                    android.hardware.Sensor.TYPE_ALL).size()
+                    + " sensor(es) visibles";
+        } catch (Exception e) { }
+        return "Sensores no comprobables desde aquí";
+    }
+
+    private static String textoRedReal(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(
+                    Context.CONNECTIVITY_SERVICE);
+            Network activa = cm == null ? null : cm.getActiveNetwork();
+            NetworkCapabilities cap = (cm == null || activa == null) ? null
+                    : cm.getNetworkCapabilities(activa);
+            if (cap == null) return "Sin red activa comprobable";
+            return cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi activo"
+                    : cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                            ? "Datos móviles activos" : "Red activa (otro transporte)";
+        } catch (Exception e) {
+            return "Red no comprobable desde aquí";
+        }
     }
 
     private static View vistaEcoClon(final MainActivity a, String nombre) {
@@ -3746,7 +3824,7 @@ public class Auditoria {
                             a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
                         }
                     }));
-        } else {
+        } else if ("Repositorios".equals(nombre)) {
             // 056 Repositorios: hero + rejilla 2x4 + 2 botones exactos.
             // Sin «4 fuentes activas / Sincronizado / hace 12 min» fijos.
             root.addView(heroClon(c, "asset_arepo_hero", "Repositorios",
@@ -3790,6 +3868,237 @@ public class Auditoria {
             root.addView(botonesEco2(c, "Sincronizar ahora",
                     proxEco(c, motivoRepo),
                     "Añadir fuente", proxEco(c, motivoRepo)));
+        } else if ("Compatibilidad".equals(nombre)) {
+            // 057 Compatibilidad: buscador + rejilla 2x3 + Estado
+            // general + botón exactos. Sin «100% / 6 de 6 / 128 GB»
+            // fijos: datos reales de este equipo o no comprobable.
+            root.addView(heroClon(c, "asset_acomp_hero", "Compatibilidad",
+                    "FreeLLMAPI · datos reales de este equipo",
+                    valor(Build.MANUFACTURER) + " " + valor(Build.MODEL)
+                            + " · Android " + valor(Build.VERSION.RELEASE)));
+            EditText buscarComp = Ui.input(c, "🔍  Buscar compatibilidad…", false);
+            buscarComp.setSingleLine(true);
+            root.addView(buscarComp);
+            final String abi = Build.SUPPORTED_ABIS != null
+                    && Build.SUPPORTED_ABIS.length > 0
+                    ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_acomp_version", "Versión Android",
+                            "Android " + valor(Build.VERSION.RELEASE), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Android real: "
+                                            + valor(Build.VERSION.RELEASE)
+                                            + " · parche " + (Build.VERSION.SDK_INT >= 23
+                                                    ? valor(Build.VERSION.SECURITY_PATCH)
+                                                    : "no comprobable"));
+                                }
+                            }),
+                    tileEco2(c, "asset_acomp_arquitectura", "Arquitectura",
+                            abi, false, new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "ABI real: " + abi);
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_acomp_api", "API y permisos",
+                            "Nivel API " + Build.VERSION.SDK_INT, false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "Aplicaciones",
+                                            vistaApps(a)), "Aplicaciones");
+                                }
+                            }),
+                    tileEco2(c, "asset_acomp_ram", "Memoria RAM",
+                            textoRamReal(c), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "RAM real: " + textoRamReal(c));
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_acomp_almacenamiento", "Almacenamiento",
+                            textoAlmacenamiento(), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, textoAlmacenamiento());
+                                }
+                            }),
+                    tileEco2(c, "asset_acomp_apps", "Compatibilidad de apps",
+                            "Por proyecto: no comprobada", true,
+                            proxEco(c, "la compatibilidad de cada app/proyecto con el modelo y compilación exactos no está verificada en su fuente oficial; no se afirma «compatible»"))));
+            root.addView(heroClon(c, "asset_acomp_estado", "Estado general",
+                    valor(Build.MANUFACTURER) + " " + valor(Build.MODEL)
+                            + " · " + valor(Build.DEVICE),
+                    "Datos reales arriba · compatibilidad por proyecto sin verificar (sin porcentaje inventado)"));
+            root.addView(botonGrandeClon(c, "Verificar compatibilidad",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Android " + valor(Build.VERSION.RELEASE)
+                                    + " · API " + Build.VERSION.SDK_INT + " · " + abi
+                                    + " · " + textoRamReal(c)
+                                    + " · confirma cada proyecto en su fuente oficial");
+                        }
+                    }));
+        } else if ("Diagnóstico".equals(nombre)) {
+            // 058 Diagnóstico: buscador + rejilla 2x3 + botón exactos.
+            // Sin «82% / 100% / 76% / sin errores» fijos: reales.
+            root.addView(heroClon(c, "asset_adiag_hero", "Diagnóstico",
+                    "FreeLLMAPI · estado observable real",
+                    textoBateriaReal(c) + " · " + textoRedReal(c)));
+            EditText buscarDiag = Ui.input(c, "🔍  Buscar diagnóstico…", false);
+            buscarDiag.setSingleLine(true);
+            root.addView(buscarDiag);
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_adiag_estado", "Estado del sistema",
+                            "SELinux: " + (selinuxActivado()
+                                    ? (selinuxEnforcing() ? "enforcing" : "no enforcing")
+                                    : "no activado"), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "Dispositivo Android",
+                                            vistaDispositivo(a)), "Dispositivo Android");
+                                }
+                            }),
+                    tileEco2(c, "asset_adiag_bateria", "Batería y temperatura",
+                            textoBateriaReal(c), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, textoBateriaReal(c));
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_adiag_sensores", "Sensores",
+                            textoSensoresReal(c), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, textoSensoresReal(c)
+                                            + " · detalle en Dispositivo");
+                                }
+                            }),
+                    tileEco2(c, "asset_adiag_conectividad", "Conectividad",
+                            textoRedReal(c), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Red");
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_adiag_rendimiento", "Rendimiento",
+                            Runtime.getRuntime().availableProcessors()
+                                    + " núcleos · " + textoRamReal(c), false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Núcleos reales: "
+                                            + Runtime.getRuntime().availableProcessors()
+                                            + " · " + textoRamReal(c)
+                                            + " · sin porcentaje de rendimiento inventado");
+                                }
+                            }),
+                    tileEco2(c, "asset_adiag_registros", "Registros",
+                            "Errores y avisos guardados", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Hallazgos");
+                                }
+                            })));
+            root.addView(botonGrandeClon(c, "Ejecutar diagnóstico",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(envolver(a, "Dispositivo Android",
+                                    vistaDispositivo(a)), "Dispositivo Android");
+                        }
+                    }));
+        } else if ("Instalación".equals(nombre)) {
+            // 059 Instalación: buscador + rejilla 2x3 + botón exactos.
+            // Sin «fuentes verificadas» fijo: 0% real sin instalación.
+            root.addView(heroClon(c, "asset_ainst_hero", "Instalación",
+                    "FreeLLMAPI · identificar sí, instalar aún no",
+                    "Sin instalación en curso: 0%"));
+            EditText buscarInst = Ui.input(c, "🔍  Buscar instalación…", false);
+            buscarInst.setSingleLine(true);
+            root.addView(buscarInst);
+            String motivoInst = "instalar/flashear aún no está conectado: falta "
+                    + "protocolo verificado, copia previa y confirmación; "
+                    + "identificar el archivo sí, abajo. No se instala nada";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_ainst_apk", "Instalar APK",
+                            "Archivo local: identificar abajo", true,
+                            proxEco(c, motivoInst)),
+                    tileEco2(c, "asset_ainst_repositorio", "Instalar desde repositorio",
+                            "Sin catálogo verificado", true,
+                            proxEco(c, "sin catálogo de repositorios verificado; no se afirma ninguna fuente verificada ni se descarga nada"))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_ainst_paquetes", "Paquetes",
+                            "Gestionar paquetes", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "Aplicaciones",
+                                            vistaApps(a)), "Aplicaciones");
+                                }
+                            }),
+                    tileEco2(c, "asset_ainst_permisos", "Permisos de instalación",
+                            "Autorizaciones", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    try {
+                                        Intent i = new Intent(Settings
+                                                .ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        c.startActivity(i);
+                                    } catch (Exception e) {
+                                        Ui.toast(c, "No se pudo abrir el ajuste: "
+                                                + mensajeError(e));
+                                    }
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_ainst_progreso", "Progreso de instalación",
+                            "Sin instalación en curso: 0%", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Progreso real: sin instalación "
+                                            + "en curso (0% de 0–100)");
+                                }
+                            }),
+                    tileEco2(c, "asset_ainst_historial", "Historial",
+                            "Instalaciones recientes", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Hallazgos");
+                                }
+                            })));
+            root.addView(botonGrandeClon(c, "Instalar ahora",
+                    proxEco(c, motivoInst)));
+        } else if ("Restauración".equals(nombre)) {
+            // 060 Restauración: buscador + 6 filas + botón exactos.
+            // Sin «Disponible / Hoy 09:12 / 3 / última copia» fijos.
+            root.addView(heroClon(c, "asset_arest_hero", "Restauración",
+                    "FreeLLMAPI · sin copia comprobada",
+                    "Ningún punto de restauración afirmado"));
+            EditText buscarRest = Ui.input(c, "🔍  Buscar restauración…", false);
+            buscarRest.setSingleLine(true);
+            root.addView(buscarRest);
+            String motivoRest = "copia/restauración completa no conectada sin "
+                    + "privilegios/recovery verificado y copia previa "
+                    + "comprobada; no se afirma ninguna copia ni se restaura nada";
+            root.addView(filaClonLista(c, "asset_arest_copia", "Copia de seguridad",
+                    "Crear copia completa", true, null, proxEco(c, motivoRest)));
+            root.addView(filaClonLista(c, "asset_arest_sistema", "Restaurar sistema",
+                    "Desde copia guardada", true, null, proxEco(c, motivoRest)));
+            root.addView(filaClonLista(c, "asset_arest_apps", "Restaurar aplicaciones",
+                    "Apps y datos", true, null, proxEco(c, motivoRest)));
+            root.addView(filaClonLista(c, "asset_arest_ajustes", "Restaurar ajustes",
+                    "Configuración anterior", true, null, proxEco(c, motivoRest)));
+            root.addView(filaClonLista(c, "asset_arest_punto", "Punto de restauración",
+                    "Sin punto comprobado", true, null, proxEco(c, motivoRest)));
+            root.addView(filaClonLista(c, "asset_arest_historial", "Historial",
+                    "Restauraciones recientes", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
+            root.addView(botonGrandeClon(c, "Restaurar ahora",
+                    proxEco(c, motivoRest)));
         }
         }
         // Modulo real existente conservado debajo integro.
@@ -4104,10 +4413,6 @@ public class Auditoria {
                         public void onClick(View v) {
                             if ("IA".equals(m[1])) { a.irA("chat"); return; }
                             if ("Historial".equals(m[1])) { abrirSeccion(a, "Hallazgos"); return; }
-                            if ("Diagnóstico".equals(m[1])) {
-                                a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android");
-                                return;
-                            }
                             if ("Root".equals(m[1]) || "Bootloader".equals(m[1])
                                     || "Vulnerabilidades".equals(m[1])
                                     || "Custom ROM".equals(m[1])
@@ -4118,7 +4423,11 @@ public class Auditoria {
                                     || "Particiones".equals(m[1])
                                     || "Sideload".equals(m[1])
                                     || "Archivos".equals(m[1])
-                                    || "Repositorios".equals(m[1])) {
+                                    || "Repositorios".equals(m[1])
+                                    || "Compatibilidad".equals(m[1])
+                                    || "Diagnóstico".equals(m[1])
+                                    || "Instalación".equals(m[1])
+                                    || "Restauración".equals(m[1])) {
                                 abrirEcoClon(a, m[1]);
                                 return;
                             }
