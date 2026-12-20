@@ -424,6 +424,8 @@ public class Auditoria {
                 abrirInstalacionIosClon(a); break;
             case "RestauracionIos":
                 abrirRestauracionIosClon(a); break;
+            case "FirmaAppsIos":
+                abrirFirmaAppsIosClon(a); break;
             default:
                 abrirSeccion(a, clave); break;
         }
@@ -611,7 +613,8 @@ public class Auditoria {
                 && !titulo.equals("Compatibilidad iOS")
                 && !titulo.equals("Diagnóstico iOS")
                 && !titulo.equals("Instalación iOS")
-                && !titulo.equals("Restauración iOS")) {
+                && !titulo.equals("Restauración iOS")
+                && !titulo.equals("Firma de apps")) {
             root.addView(titulo(c, titulo));
         }
         if ("Depuración USB".equals(titulo) || "Depuración inalámbrica".equals(titulo)) {
@@ -4697,7 +4700,7 @@ public class Auditoria {
                 v -> abrirVulnerabilidadesIosClon(a),
                 v -> abrirFirmwareIpswClon(a),
                 v -> abrirHerramientasIosClon(a),
-                v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
+                v -> abrirFirmaAppsIosClon(a),
                 v -> abrirDiagnosticoIosClon(a),
                 v -> abrirCompatibilidadIosClon(a)}));
         root.addView(tenue(c, "Sin un iPhone conectado no se afirma jailbreak, versión ni compatibilidad."));
@@ -5532,6 +5535,10 @@ public class Auditoria {
         abrirIosClon(a, "Restauración iOS", vistaRestauracionIosClon(a));
     }
 
+    private static void abrirFirmaAppsIosClon(final MainActivity a) {
+        abrirIosClon(a, "Firma de apps", vistaFirmaAppsIosClon(a));
+    }
+
     /** Tarjeta de progreso 070-072 tal cual la imagen: 0% real, sin
      *  proceso en curso; PRÓXIMAMENTE rojo bajo el título. */
     private static View progresoClonIos(Context c, String asset,
@@ -5599,9 +5606,7 @@ public class Auditoria {
                 "Revisar en el IPA elegido (provisión y entitlements)",
                 false, null,
                 new View.OnClickListener() {
-                    public void onClick(View v) {
-                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
-                    }
+                    public void onClick(View v) { abrirFirmaAppsIosClon(a); }
                 }));
         int pct = almacenamientoUsadoPct();
         root.addView(filaClonLista(c, "asset_acompatios_espacio",
@@ -5731,9 +5736,7 @@ public class Auditoria {
                 "Certificado, perfil y entitlements del IPA elegido",
                 false, null,
                 new View.OnClickListener() {
-                    public void onClick(View v) {
-                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
-                    }
+                    public void onClick(View v) { abrirFirmaAppsIosClon(a); }
                 }));
         root.addView(filaClonLista(c, "asset_ainstios_conectar",
                 "3. Conectar dispositivo",
@@ -5816,6 +5819,55 @@ public class Auditoria {
         return root;
     }
 
+    /** 073 Firma de apps clonada: 5 filas + estado + Verificar ahora
+     *  exactos sobre el analizador IPA real conservado debajo. Sin
+     *  «iOS 17 · Xcode 15» fijos de la imagen: certificado, perfil,
+     *  entitlements y caducidad se leen del IPA elegido; sin archivo
+     *  no se afirma identidad ni vigencia. */
+    private static View vistaFirmaAppsIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Firma de apps", "Firma de apps"));
+        View.OnClickListener abrirIpa = new View.OnClickListener() {
+            public void onClick(View v) {
+                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+            }
+        };
+        root.addView(filaClonLista(c, "asset_afirmaapps_certificado",
+                "Certificado",
+                "Identidad de firma en la provisión del IPA elegido",
+                false, null, abrirIpa));
+        root.addView(filaClonLista(c, "asset_afirmaapps_perfil",
+                "Perfil de aprovisionamiento",
+                "embedded.mobileprovision si consta en el IPA",
+                false, null, abrirIpa));
+        root.addView(filaClonLista(c, "asset_afirmaapps_entitlements",
+                "Entitlements",
+                "Capacidades declaradas detectables en el IPA",
+                false, null, abrirIpa));
+        root.addView(filaClonLista(c, "asset_afirmaapps_caducidad",
+                "Fecha de caducidad",
+                "ExpirationDate si consta en la provisión; sin archivo no se afirma vigencia",
+                false, null, abrirIpa));
+        root.addView(filaClonLista(c, "asset_afirmaapps_verificar",
+                "Verificar firma",
+                "Integridad y origen: hash y estructura reales del IPA",
+                false, null, abrirIpa));
+        root.addView(filaClonLista(c, "asset_afirmaapps_estado",
+                "Verificación local · sin jailbreak",
+                "Analizador IPA en el dispositivo · "
+                        + hallazgosDeOrigen("iPhone/iOS").size()
+                        + " hallazgos iOS guardados", false, "● Listo",
+                abrirIpa));
+        root.addView(botonGrandeClon(c, "Verificar ahora", abrirIpa));
+        root.addView(tenue(c, "Verifica certificado, perfil y entitlements del IPA elegido, sin subirlo."));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTexto(c, "Firma de apps",
+                "Un IPA puede venir de App Store, TestFlight, empresa o firma personal con caducidad. Analiza el IPA para ver provisión y entitlements detectables. Firmar o re-firmar apps no está conectado: aquí solo se verifica."));
+        root.addView(boton(c, "Analizar IPA (real)", abrirIpa));
+        return root;
+    }
+
     private static View vistaEcosistemaIos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
@@ -5885,7 +5937,7 @@ public class Auditoria {
                         "Certificados y sideload", false,
                         new View.OnClickListener() {
                             public void onClick(View v) {
-                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                                abrirFirmaAppsIosClon(a);
                             }
                         })));
         root.addView(cabecera(c, "🍎", "ECOSISTEMA", "IPHONE / iOS",
@@ -5944,7 +5996,7 @@ public class Auditoria {
                                 return;
                             }
                             if ("Firma de apps".equals(m[1])) {
-                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                                abrirFirmaAppsIosClon(a);
                                 return;
                             }
                             if ("Compatibilidad".equals(m[1])) {

@@ -140,6 +140,10 @@ cap 89-Auditoria-iPhone-Ecosistema-Compatibilidad "auditoria:CompatibilidadIos"
 cap 90-Auditoria-iPhone-Ecosistema-Diagnostico "auditoria:DiagnosticoIos"
 cap 91-Auditoria-iPhone-Ecosistema-Instalacion "auditoria:InstalacionIos"
 cap 92-Auditoria-iPhone-Ecosistema-Restauracion "auditoria:RestauracionIos"
+cap 93-Auditoria-iPhone-Ecosistema-Firma-de-apps "auditoria:FirmaAppsIos"
+cap 94-Terminal-Estilo "terminal:estilo"
+cap 95-Terminal-API "terminal:api"
+cap 96-Terminal-Boot "terminal:boot"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

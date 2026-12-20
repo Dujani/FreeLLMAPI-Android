@@ -7,8 +7,12 @@
 package com.dujani.freellmapi;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -160,6 +164,13 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
+        // 074-076: terminal:estilo|api|boot abren la pantalla clonada
+        // de cada módulo (entradas reales también desde Módulos).
+        String modoClon = modoInicial == null ? ""
+                : modoInicial.toLowerCase(Locale.ROOT).trim();
+        if ("estilo".equals(modoClon)) return vistaEstiloClon(a);
+        if ("api".equals(modoClon)) return vistaApiClon(a);
+        if ("boot".equals(modoClon)) return vistaBootClon(a);
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -562,64 +573,18 @@ public final class Terminal {
     private static void accionModulo(Estado e, String nombre) {
         switch (nombre) {
             case "Estilo": {
-                // Diálogo con listas completas de colores y fuentes;
-                // aplicar es real sobre la consola (TermuxEstilo).
-                LinearLayout col = Ui.col(e.ctx);
-                col.addView(Omega.textoDegradado(e.ctx, "Estilo Termux", 20));
-                col.addView(TermuxEstilo.crearSelector(e.ctx, () -> {
-                    TermuxEstilo.aplicar(e.salida);
-                    Ui.toast(e.ctx, "Estilo aplicado a la terminal");
-                }));
-                AlertDialog[] ref = new AlertDialog[1];
-                Button cerrar = Ui.btn(e.ctx, "Cerrar", true,
-                        v -> { if (ref[0] != null) ref[0].dismiss(); });
-                cerrar.setLayoutParams(Ui.lp(-1, -2));
-                col.addView(cerrar);
-                ScrollView scroll = new ScrollView(e.ctx);
-                scroll.addView(col);
-                ref[0] = TermuxEstilo.crearDialogo(e.ctx, scroll);
-                ref[0].show();
+                // 074 Estilo clonada; el selector real va debajo.
+                e.act.mostrar(vistaEstiloClon(e.act), "Estilo");
                 break;
             }
             case "API": {
-                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false);
-                Prefs.putBool(Prefs.K_TERMUX_API_ACTIVO, activar);
-                if (activar) {
-                    TermuxApi.iniciar(e.ctx);
-                    TermuxApi.generarScripts(e.ctx);
-                    // Permisos que usan los comandos termux-*: se
-                    // solicitan de verdad; concederlos es decisión tuya.
-                    String[] permisos = {
-                            android.Manifest.permission.POST_NOTIFICATIONS,
-                            android.Manifest.permission.CAMERA,
-                            android.Manifest.permission.RECORD_AUDIO,
-                            android.Manifest.permission.ACCESS_FINE_LOCATION};
-                    java.util.List<String> faltan = new ArrayList<>();
-                    for (String p : permisos) {
-                        if (e.act.checkSelfPermission(p)
-                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                            faltan.add(p);
-                        }
-                    }
-                    if (!faltan.isEmpty()) {
-                        e.act.requestPermissions(
-                                faltan.toArray(new String[0]), 51);
-                    }
-                    Ui.toast(e.ctx, "API interna activada: "
-                            + String.join(", ", TermuxApi.COMANDOS));
-                } else {
-                    Ui.toast(e.ctx, "API interna desactivada");
-                }
-                e.act.irA("terminal");
+                // 075 API clonada; servidor y API interna reales debajo.
+                e.act.mostrar(vistaApiClon(e.act), "API");
                 break;
             }
             case "Boot": {
-                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
-                Prefs.putBool(Prefs.K_TERMUX_BOOT_ACTIVO, activar);
-                Ui.toast(e.ctx, activar
-                        ? "Boot activado: ~/.termux/boot/ al arrancar"
-                        : "Boot desactivado");
-                e.act.irA("terminal");
+                // 076 Boot clonada; inicio automático real dentro.
+                e.act.mostrar(vistaBootClon(e.act), "Boot");
                 break;
             }
             case "Tasker": {
@@ -669,6 +634,443 @@ public final class Terminal {
             default:
                 break;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // 074-076 clonadas: organización tal cual imagen sobre el módulo
+    // real existente, conservado debajo. Datos reales; lo que no tiene
+    // capacidad real lleva PRÓXIMAMENTE rojo bajo el nombre y motivo.
+    // Atrás ventana por ventana a Terminal (pila de MainActivity).
+    // ------------------------------------------------------------------
+
+    private static View.OnClickListener proxTer(final Context c,
+            final String motivo) {
+        return new View.OnClickListener() {
+            public void onClick(View v) {
+                Ui.toast(c, "PRÓXIMAMENTE: " + motivo);
+            }
+        };
+    }
+
+    private static LinearLayout tituloClonTer(final MainActivity a,
+            String titulo) {
+        Context c = a.ctx();
+        LinearLayout col = Ui.col(c);
+        Button atras = Ui.btn(c, "← Volver a Terminal",
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("terminal"); }
+                });
+        atras.setLayoutParams(Ui.lp(-2, -2));
+        col.addView(atras);
+        TextView migas = Ui.tv(c, "Más  ›  Terminal  ›  " + titulo, 13,
+                Omega.CIAN, true);
+        migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(migas);
+        TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
+        col.addView(t);
+        return col;
+    }
+
+    private static View filaClonTer(Context c, String asset, String nombre,
+            String sub, boolean prox, String derecha,
+            View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(c);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(c, Clon.CIAN, 18f, false));
+        fila.setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        if (Clon.hayAsset(c, asset)) fila.addView(Clon.asset(c, asset, 64));
+        LinearLayout textos = Ui.col(c);
+        textos.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        textos.addView(Ui.tv(c, nombre, 17, Tema.texto, true));
+        if (prox) {
+            TextView p = Omega.proximamente(c);
+            p.setGravity(Gravity.START);
+            textos.addView(p);
+        }
+        if (sub != null) textos.addView(Ui.tv(c, sub, 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
+        fila.addView(Ui.tv(c, derecha != null ? derecha : "›", 15,
+                derecha != null ? Tema.exito : Omega.CIAN, true));
+        LinearLayout.LayoutParams lp = Ui.lp(-1, Ui.dp(c, prox ? 104 : 92));
+        lp.setMargins(Ui.dp(c, 2), Ui.dp(c, 5), Ui.dp(c, 2), Ui.dp(c, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
+    }
+
+    private static View botonGrandeTer(Context c, String texto,
+            View.OnClickListener accion) {
+        Button b = Ui.btn(c, texto, true, accion);
+        b.setTextSize(17);
+        b.setBackground(Clon.botonRelleno(c, Clon.CIAN, Clon.VIOLETA, 18f));
+        LinearLayout.LayoutParams lp = Ui.lp(-1, Ui.dp(c, 64));
+        lp.setMargins(Ui.dp(c, 2), Ui.dp(c, 10), Ui.dp(c, 2), Ui.dp(c, 10));
+        b.setLayoutParams(lp);
+        Clon.animarPresion(b);
+        return b;
+    }
+
+    private static LinearLayout raizClonTer(final MainActivity a,
+            String titulo) {
+        Tema.cargar(a.ctx());
+        Diseno.aplicarApartado("terminal");
+        Diseno.aplicarApartado("terminal:"
+                + titulo.toLowerCase(Locale.ROOT));
+        LinearLayout raiz = Ui.col(a.ctx());
+        int pad = Ui.dp(a.ctx(), 16);
+        raiz.setPadding(pad, pad, pad, pad);
+        raiz.addView(tituloClonTer(a, titulo));
+        return raiz;
+    }
+
+    /** 074 Estilo clonada: vista previa real + 5 filas exactas sobre el
+     *  selector real de TermuxEstilo conservado debajo. Sin «zsh /
+     *  Neon Cyber» fijos de la imagen: shell, tema y fuente reales. */
+    private static View vistaEstiloClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "Estilo");
+        final Runnable refrescar = new Runnable() {
+            public void run() { a.mostrar(vistaEstiloClon(a), "Estilo"); }
+        };
+        String abi = Build.SUPPORTED_ABIS != null
+                && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+        LinearLayout previa = Ui.col(c);
+        LinearLayout cabPrevia = Ui.row(c);
+        cabPrevia.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_testilo_previa")) {
+            cabPrevia.addView(Clon.asset(c, "asset_testilo_previa", 36));
+        }
+        TextView tituloPrevia = Ui.tv(c, "● ● ●   Vista previa — "
+                + (TermuxInterno.instalado(c)
+                        ? "bash (bootstrap interno)" : "/system/bin/sh"),
+                13, Tema.tenue, true);
+        tituloPrevia.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        cabPrevia.addView(tituloPrevia);
+        previa.addView(cabPrevia);
+        TextView consola = Ui.tv(c, "~ $ neofetch\n"
+                + "OS: Android " + Build.VERSION.RELEASE + " " + abi + "\n"
+                + "Shell: " + (TermuxInterno.instalado(c)
+                        ? "bash del bootstrap interno" : "/system/bin/sh") + "\n"
+                + "FreeLLMAPI " + Ui.version(c) + "\n"
+                + "✓ Tema: "
+                + TermuxEstilo.nombreVisible(TermuxEstilo.colorActual())
+                + " · Fuente: "
+                + TermuxEstilo.nombreVisible(TermuxEstilo.fuenteActual())
+                + " " + TermuxEstilo.tamanoFuente() + " sp",
+                TermuxEstilo.tamanoFuente(), TermuxEstilo.texto(), false);
+        consola.setTypeface(TermuxEstilo.fuente(c));
+        consola.setBackgroundColor(TermuxEstilo.fondo());
+        consola.setPadding(Ui.dp(c, 12), Ui.dp(c, 12),
+                Ui.dp(c, 12), Ui.dp(c, 12));
+        previa.addView(consola);
+        root.addView(Ui.tarjeta(c, previa));
+        root.addView(filaClonTer(c, "asset_testilo_colores", "Colores",
+                "Tema y paleta de la terminal · actual: "
+                        + TermuxEstilo.nombreVisible(
+                                TermuxEstilo.colorActual()),
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        TermuxEstilo.mostrarSelector(c, true, refrescar);
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_testilo_fuentes", "Fuentes",
+                "Tipo y tamaño de letra · actual: "
+                        + TermuxEstilo.nombreVisible(
+                                TermuxEstilo.fuenteActual()),
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        TermuxEstilo.mostrarSelector(c, false, refrescar);
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_testilo_fondo", "Fondo",
+                "Imagen y transparencia · fondo sólido del esquema en Colores",
+                true, null,
+                proxTer(c, "imagen de fondo y transparencia de la consola no conectadas; el fondo sólido real lo fija el esquema de Colores")));
+        root.addView(filaClonTer(c, "asset_testilo_cursor", "Cursor",
+                "Forma y parpadeo del cursor · teclas extra: "
+                        + (TermuxEstilo.teclasExtra() ? "sí" : "no"),
+                true, null,
+                proxTer(c, "forma y parpadeo del cursor no conectados; las teclas extra reales se cambian en el selector de abajo")));
+        root.addView(filaClonTer(c, "asset_testilo_tamano",
+                "Tamaño de texto",
+                "Escala de la consola · tocar para subir (9-24 sp)",
+                false, TermuxEstilo.tamanoFuente() + " sp",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        int t = TermuxEstilo.tamanoFuente() + 1;
+                        if (t > 24) t = 9;
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX, t);
+                        refrescar.run();
+                    }
+                }));
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tarjeta(c,
+                TermuxEstilo.crearSelector(c, refrescar)));
+        return Ui.scroll(c, root);
+    }
+
+    /** Alterna la API interna termux-* real (antes acción directa del
+     *  tile API; ahora módulo conservado debajo de 075). */
+    private static void alternarApiInterna(final MainActivity a) {
+        Context c = a.ctx();
+        boolean activar = !Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false);
+        Prefs.putBool(Prefs.K_TERMUX_API_ACTIVO, activar);
+        if (activar) {
+            TermuxApi.iniciar(c);
+            TermuxApi.generarScripts(c);
+            String[] permisos = {
+                    android.Manifest.permission.POST_NOTIFICATIONS,
+                    android.Manifest.permission.CAMERA,
+                    android.Manifest.permission.RECORD_AUDIO,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION};
+            List<String> faltan = new ArrayList<>();
+            for (String p : permisos) {
+                if (a.checkSelfPermission(p)
+                        != android.content.pm.PackageManager
+                                .PERMISSION_GRANTED) {
+                    faltan.add(p);
+                }
+            }
+            if (!faltan.isEmpty()) {
+                a.requestPermissions(faltan.toArray(new String[0]), 51);
+            }
+            Ui.toast(c, "API interna activada: "
+                    + String.join(", ", TermuxApi.COMANDOS));
+        } else {
+            Ui.toast(c, "API interna desactivada");
+        }
+        a.mostrar(vistaApiClon(a), "API");
+    }
+
+    /** 075 API clonada: 6 filas + Copiar endpoint exactos sobre el
+     *  servidor real y la API interna conservados debajo. Sin
+     *  «127.0.0.1:8080 / Activo / 128» fijos de la imagen: endpoint,
+     *  puerto y estado son los reales del motor (3001). */
+    private static View vistaApiClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "API");
+        final boolean activo = "ACTIVO".equals(MotorService.estado);
+        View.OnClickListener copiarEndpoint = new View.OnClickListener() {
+            public void onClick(View v) {
+                ClipboardManager cm = (ClipboardManager)
+                        c.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText(
+                            "endpoint", Red.ENDPOINT_V1));
+                    Ui.toast(c, "Endpoint copiado: " + Red.ENDPOINT_V1);
+                }
+            }
+        };
+        root.addView(filaClonTer(c, "asset_tapi_endpoint",
+                "Endpoint local",
+                "Dirección del servidor en el teléfono",
+                false, Red.BASE_MOTOR, copiarEndpoint));
+        root.addView(filaClonTer(c, "asset_tapi_puerto", "Puerto",
+                "Puerto de escucha del servicio · fijo en el motor",
+                true, String.valueOf(Red.PUERTO_MOTOR),
+                proxTer(c, "cambiar el puerto del motor no está conectado; el real es "
+                        + Red.PUERTO_MOTOR)));
+        root.addView(filaClonTer(c, "asset_tapi_clave", "Clave API",
+                "Claves de proveedores en Claves · sin token local mostrado",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("claves"); }
+                }));
+        root.addView(filaClonTer(c, "asset_tapi_estado",
+                "Estado del servidor",
+                "Activo o detenido · fase: " + MotorService.fase
+                        + " · API interna termux-*: "
+                        + (TermuxApi.activo() ? "activa" : "inactiva"),
+                false, "● " + MotorService.estado,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(vistaApiClon(a), "API");
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_tapi_iniciar",
+                "Iniciar / Detener",
+                "Control del servicio API (motor local)",
+                false, activo ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (activo) {
+                            Intent i = new Intent(c, MotorService.class)
+                                    .setAction(MotorService.ACTION_STOP)
+                                    .putExtra(MotorService.EXTRA_ORIGEN,
+                                            "botón Detener de Terminal/API");
+                            c.startService(i);
+                            Ui.toast(c, "Deteniendo servidor…");
+                        } else if ("INICIANDO".equals(MotorService.estado)) {
+                            Ui.toast(c, "Cargando servidor: "
+                                    + MotorService.fase);
+                            return;
+                        } else {
+                            Prefs.put(Prefs.K_MOTOR_INICIO_MS, String.valueOf(
+                                    System.currentTimeMillis()));
+                            Intent i = new Intent(c, MotorService.class)
+                                    .setAction(MotorService.ACTION_START);
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                c.startForegroundService(i);
+                            } else {
+                                c.startService(i);
+                            }
+                            Ui.toast(c, "Iniciando servidor…");
+                        }
+                        MAIN.postDelayed(new Runnable() {
+                            public void run() {
+                                a.mostrar(vistaApiClon(a), "API");
+                            }
+                        }, 1500);
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_tapi_registros", "Registros",
+                "Peticiones y errores recientes en Registros",
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("registros"); }
+                }));
+        root.addView(botonGrandeTer(c, "Copiar endpoint", copiarEndpoint));
+        root.addView(Ui.tv(c, "• FreeLLMAPI • " + Ui.version(c),
+                12, Tema.tenue, false));
+        // Módulo real conservado debajo íntegro.
+        LinearLayout modulo = Ui.col(c);
+        modulo.addView(Ui.tv(c, "API interna termux-*", 15, Tema.texto, true));
+        modulo.addView(Ui.tv(c, "Comandos reales: "
+                + String.join(", ", TermuxApi.COMANDOS)
+                + "\nEstado: " + (Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO,
+                        false) && TermuxApi.activo()
+                        ? "activada" : "desactivada"),
+                12, Tema.tenue, false));
+        Button btnApi = Ui.btn(c,
+                Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false)
+                        ? "Desactivar API interna" : "Activar API interna",
+                true, new View.OnClickListener() {
+                    public void onClick(View v) { alternarApiInterna(a); }
+                });
+        btnApi.setLayoutParams(Ui.lp(-1, -2));
+        modulo.addView(btnApi);
+        modulo.addView(Ui.tv(c, MotorService.diagnostico(),
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
+    }
+
+    /** 076 Boot clonada: 5 filas + Probar arranque exactos sobre el
+     *  Boot real conservado debajo. Inicio automático y probar son
+     *  reales (scripts de ~/.termux/boot); sesión, retraso y aviso de
+     *  fin no están conectados. */
+    private static View vistaBootClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "Boot");
+        final boolean boot = Prefs.getBool(Prefs.K_TERMUX_BOOT_ACTIVO, true);
+        final boolean api = Prefs.getBool(Prefs.K_TERMUX_API_ACTIVO, false);
+        File dirBoot = new File(new File(TermuxInterno.home(c), ".termux"),
+                "boot");
+        File[] scripts = dirBoot.listFiles();
+        int total = 0, ejecutables = 0;
+        StringBuilder nombres = new StringBuilder();
+        if (scripts != null) {
+            for (File s : scripts) {
+                if (!s.isFile()) continue;
+                total++;
+                if (s.canExecute()) ejecutables++;
+                if (nombres.length() > 0) nombres.append(", ");
+                nombres.append(s.getName());
+            }
+        }
+        File logBoot = new File(new File(TermuxInterno.home(c), ".termux"),
+                "boot.log");
+        root.addView(filaClonTer(c, "asset_tboot_inicio",
+                "Inicio automático",
+                "Arrancar la terminal al encender · " + ejecutables
+                        + " script(s) ejecutable(s) en ~/.termux/boot",
+                false, boot ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Prefs.putBool(Prefs.K_TERMUX_BOOT_ACTIVO, !boot);
+                        Ui.toast(c, !boot
+                                ? "Boot activado: ~/.termux/boot/ al arrancar"
+                                : "Boot desactivado");
+                        a.mostrar(vistaBootClon(a), "Boot");
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_tboot_sesion",
+                "Sesión al inicio",
+                "Restaurar la última sesión · carpeta e historial sí persisten",
+                true, null,
+                proxTer(c, "restaurar la última sesión de consola al arrancar no está conectado; carpeta e historial reales sí persisten")));
+        root.addView(filaClonTer(c, "asset_tboot_servicios",
+                "Servicios al inicio",
+                "API interna termux-* con el servicio de sesión al arrancar",
+                false, api ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Prefs.putBool(Prefs.K_TERMUX_API_ACTIVO, !api);
+                        if (!api) {
+                            TermuxApi.iniciar(c);
+                            TermuxApi.generarScripts(c);
+                        }
+                        Ui.toast(c, !api
+                                ? "API interna activada al inicio"
+                                : "API interna desactivada al inicio");
+                        a.mostrar(vistaBootClon(a), "Boot");
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_tboot_retraso",
+                "Retraso de arranque",
+                "Espera antes de iniciar · sin retraso configurable",
+                true, "Sin retraso",
+                proxTer(c, "retraso de arranque configurable no conectado; los scripts se ejecutan al recibir BOOT_COMPLETED")));
+        root.addView(filaClonTer(c, "asset_tboot_notificacion",
+                "Notificación",
+                "Avisar cuando el arranque termine · notificación persistente del servicio sí existe",
+                true, null,
+                proxTer(c, "aviso al terminar el arranque no conectado; la notificación persistente real del servicio de sesión sí se muestra al arrancar")));
+        root.addView(botonGrandeTer(c, "Probar arranque",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (!boot) {
+                            Ui.toast(c, "Boot desactivado: actívalo arriba para probar");
+                            return;
+                        }
+                        if (!TermuxInterno.instalado(c)) {
+                            Ui.toast(c, "Termux interno no instalado: no hay scripts que ejecutar");
+                            return;
+                        }
+                        Intent servicio = new Intent(c,
+                                TermuxSesionService.class);
+                        servicio.setAction(TermuxSesionService.ACCION_BOOT);
+                        try {
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                c.startForegroundService(servicio);
+                            } else {
+                                c.startService(servicio);
+                            }
+                            Ui.toast(c, "Probando arranque: ejecutando scripts de ~/.termux/boot");
+                        } catch (Exception ex) {
+                            Ui.toast(c, "No se pudo probar: "
+                                    + ex.getMessage());
+                        }
+                    }
+                }));
+        // Módulo real conservado debajo íntegro.
+        LinearLayout modulo = Ui.col(c);
+        modulo.addView(Ui.tv(c, "Boot interno real", 15, Tema.texto, true));
+        modulo.addView(Ui.tv(c, "Scripts en ~/.termux/boot: " + total
+                + " (" + ejecutables + " ejecutable(s))"
+                + (nombres.length() > 0 ? "\n" + nombres : "")
+                + "\nboot.log: " + (logBoot.isFile()
+                        ? logBoot.length() + " bytes" : "sin registro aún")
+                + "\nTermux interno: " + (TermuxInterno.instalado(c)
+                        ? "instalado" : "sin instalar"),
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
     }
 
     /**
