@@ -92,7 +92,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "77-Auditoria-Android-Ecosistema-Compatibilidad": "057",
         "78-Auditoria-Android-Ecosistema-Diagnostico": "058",
         "79-Auditoria-Android-Ecosistema-Instalacion": "059",
-        "80-Auditoria-Android-Ecosistema-Restauracion": "060"}
+        "80-Auditoria-Android-Ecosistema-Restauracion": "060",
+        "81-Auditoria-Android-Ecosistema-IA": "061",
+        "82-Auditoria-iPhone-IPA": "062",
+        "83-Auditoria-iPhone-Ecosistema-iOS": "063",
+        "84-Auditoria-iPhone-Ecosistema-Jailbreak": "064"}
 EXTS = (".webp", ".png")
 
 

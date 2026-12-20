@@ -400,6 +400,12 @@ public class Auditoria {
                 abrirEcoClon(a, "Instalación"); break;
             case "Restauracion":
                 abrirEcoClon(a, "Restauración"); break;
+            case "IA":
+                abrirEcoClon(a, "IA"); break;
+            case "IPA":
+                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"); break;
+            case "Jailbreak":
+                abrirJailbreakClon(a); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -3122,6 +3128,9 @@ public class Auditoria {
         if ("Restauración".equals(nombre)) return new String[]{"↺", "Restauración",
                 "Backups, unbrick y recuperación de sistema.", "SISTEMA", "prox",
                 "Restaurar exige firmware oficial exacto y modo de descarga/fastboot verificados. Sin copia comprobada no se afirma ningún punto de restauración; aquí no se ejecuta ninguna restauración."};
+        if ("IA".equals(nombre)) return new String[]{"🧠", "IA",
+                "Asistente FreeLLMAPI para dudas y scripts.", "FreeLLMAPI", "",
+                "Pregunta a la IA de FreeLLMAPI en el chat y gestiona la IA local en su apartado. La inferencia GGUF en el dispositivo sigue PRÓXIMAMENTE hasta tener runtime llama.cpp ARM64 verificado; no se finge respuesta local."};
         return new String[]{"🧰", "Herramientas",
                 "ADB, Fastboot, Platform-Tools y utilidades.", "UTILIDADES", "prox",
                 "ADB/Fastboot reales aún no conectados: falta cliente ADB/Fastboot en la app y autorización del otro aparato. La terminal local y la detección USB de abajo sí funcionan."};
@@ -3133,6 +3142,18 @@ public class Auditoria {
                 + titulo, 13, Omega.CIAN, true);
         migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
         col.addView(migas);
+        TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
+        col.addView(t);
+        return col;
+    }
+
+    private static LinearLayout tituloClonMigas(Context c, String migas,
+            String titulo) {
+        LinearLayout col = Ui.col(c);
+        TextView m = Ui.tv(c, migas, 13, Omega.CIAN, true);
+        m.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(m);
         TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
         t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
         col.addView(t);
@@ -4099,6 +4120,53 @@ public class Auditoria {
                     }));
             root.addView(botonGrandeClon(c, "Restaurar ahora",
                     proxEco(c, motivoRest)));
+        } else if ("IA".equals(nombre)) {
+            // 061 IA: hero + rejilla 2x3 + botón exactos. Sin
+            // «Local/Privado» afirmados como estado: motor y RAM reales.
+            root.addView(heroClon(c, "asset_aia_hero",
+                    "Inteligencia artificial en tu dispositivo",
+                    "Ecosistema Android · control local, modelos y rendimiento",
+                    textoRamReal(c) + " · " + Runtime.getRuntime()
+                            .availableProcessors() + " núcleos"));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aia_local", "IA local",
+                            "Motor de IA integrado en Android", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) { a.irA("ia-local"); }
+                            }),
+                    tileEco2(c, "asset_aia_modelos", "Modelos en el dispositivo",
+                            "Gestión y descarga de modelos", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) { a.irA("ia-local"); }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aia_inferencia", "Inferencia",
+                            "Ejecución y pruebas de respuesta", true,
+                            proxEco(c, "inferencia GGUF local aún sin runtime llama.cpp ARM64 verificado dentro de la APK; el chat contra el motor FreeLLMAPI sí funciona")),
+                    tileEco2(c, "asset_aia_aceleracion", "Aceleración NPU / GPU",
+                            "Rendimiento y optimización del hardware", true,
+                            proxEco(c, "aceleración NPU/GPU no comprobable sin runtime de inferencia local verificado; no se afirma ningún TOPS"))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aia_privacidad", "Privacidad",
+                            "Datos y permisos siempre locales", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "Aplicaciones",
+                                            vistaApps(a)), "Aplicaciones");
+                                }
+                            }),
+                    tileEco2(c, "asset_aia_diagnostico", "Diagnóstico de IA",
+                            "Salud, errores y estado del sistema", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirEcoClon(a, "Diagnóstico");
+                                }
+                            })));
+            root.addView(botonGrandeClon(c, "Auditar IA",
+                    new View.OnClickListener() {
+                        public void onClick(View v) { a.irA("chat"); }
+                    }));
+            root.addView(tenue(c, "Análisis seguro · sin enviar datos externos salvo el proveedor que tú configures en Claves"));
         }
         }
         // Modulo real existente conservado debajo integro.
@@ -4411,7 +4479,7 @@ public class Auditoria {
                     visibles.add(new String[]{m[0], m[1], m[2], m[3], m[4]});
                     listeners.add(new View.OnClickListener() {
                         public void onClick(View v) {
-                            if ("IA".equals(m[1])) { a.irA("chat"); return; }
+                            if ("IA".equals(m[1])) { abrirEcoClon(a, "IA"); return; }
                             if ("Historial".equals(m[1])) { abrirSeccion(a, "Hallazgos"); return; }
                             if ("Root".equals(m[1]) || "Bootloader".equals(m[1])
                                     || "Vulnerabilidades".equals(m[1])
@@ -4587,7 +4655,7 @@ public class Auditoria {
                 new View.OnClickListener[]{
                 v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
                 v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: jailbreak no comprobable sin un iPhone conectado; no se afirma «no detectado»"),
+                v -> abrirJailbreakClon(a),
                 v -> abrirSeccion(a, "Hallazgos"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: firmware IPSW solo informativo en Ecosistema iOS; sin consultar servicios de firma no se afirma compatibilidad"),
                 v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
@@ -4703,14 +4771,79 @@ public class Auditoria {
     private static View vistaIpa(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        final CheckBox authIpa = checkAutorizacion(c, "El archivo es mío o tengo autorización para analizarlo.");
+        final TextView salidaIpa = resultado(c, "Sin archivo elegido todavía.");
+        final TextView archivoEstadoIpa = Ui.tv(c, "Archivo a auditar: no identificado (sin elegir)",
+                14, Tema.texto, true);
+        final View.OnClickListener elegirIpa = new View.OnClickListener() {
+            public void onClick(View v) {
+                if (!exigirAutorizacion(c, authIpa)) return;
+                a.pedirArchivo(new MainActivity.ArchivoCb() {
+                    public void ok(final Uri uri, final String nombre) {
+                        archivoEstadoIpa.setText("Archivo a auditar: " + valor(nombre));
+                        salidaIpa.setText("Analizando " + valor(nombre) + "…");
+                        enHilo(new Runnable() {
+                            public void run() { ponerTexto(salidaIpa, analizarIpa(c, uri, nombre)); }
+                        });
+                    }
+                });
+            }
+        };
+        // 062 IPA clonada: migas + hero + Seleccionar + rejilla 2x3
+        // exactos sobre el analizador real conservado debajo.
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  IPA", "IPA"));
+        root.addView(heroClon(c, "asset_aipa_hero", "Paquete de aplicación",
+                "iPhone / iOS · análisis local",
+                "Listo para analizar · archivo .ipa · sin subir datos"));
+        root.addView(botonGrandeClon(c, "Seleccionar IPA", elegirIpa));
+        root.addView(tenue(c, "Formatos .ipa · análisis en el dispositivo"));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aipa_analizar", "Analizar IPA",
+                        "Estructura, código y riesgos", false, elegirIpa),
+                tileEco2(c, "asset_aipa_firma", "Firma y certificados",
+                        "Válida, caducidad y perfiles", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Ui.toast(c, "Firma y provisión reales al analizar el IPA abajo; sin archivo no se afirma validez ni caducidad");
+                            }
+                        })));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aipa_permisos", "Permisos y privacidad",
+                        "Accesos, datos y rastreo", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Ui.toast(c, "Info.plist/ATS y entitlements reales al analizar el IPA abajo");
+                            }
+                        }),
+                tileEco2(c, "asset_aipa_binarios", "Binarios y librerías",
+                        "Frameworks y símbolos", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Ui.toast(c, "Mach-O y dylibs reales al analizar el IPA abajo");
+                            }
+                        })));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aipa_recursos", "Recursos",
+                        "Imágenes, textos y assets", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Ui.toast(c, "Entradas y recursos reales al analizar el IPA abajo");
+                            }
+                        }),
+                tileEco2(c, "asset_aipa_informe", "Informe de auditoría",
+                        "Hallazgos y recomendaciones", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                        })));
+        root.addView(heroClon(c, "asset_aipa_hero", "Auditoría local",
+                "Tus archivos no salen del dispositivo", "Seguro · 100% local"));
         root.addView(cabecera(c, "🍎", "IPA", "Auditoría FreeLLMAPI",
                 "Entradas, Info.plist, entitlements, Mach-O/dylib y hash. No se instala nada.",
                 "100% LOCAL", true));
-        final CheckBox auth = checkAutorizacion(c, "El archivo es mío o tengo autorización para analizarlo.");
+        final CheckBox auth = authIpa;
         root.addView(auth);
-        final TextView salida = resultado(c, "Sin archivo elegido todavía.");
-        final TextView archivoEstado = Ui.tv(c, "Archivo a auditar: no identificado (sin elegir)",
-                14, Tema.texto, true);
+        final TextView salida = salidaIpa;
+        final TextView archivoEstado = archivoEstadoIpa;
         root.addView(Ui.tarjeta(c, archivoEstado,
                 Ui.tv(c, "Toca para seleccionar un IPA o ZIP tuyo o autorizado.", 12, Tema.tenue, false)));
         root.addView(modulos(c, 3, new String[][]{
@@ -4721,20 +4854,7 @@ public class Auditoria {
                 {"🔑", "Entitlements", "Claves detectables", "al analizar", ""},
                 {"👆", "SHA-256", "Hash real", "al analizar", ""}
         }, null));
-        root.addView(boton(c, "Elegir IPA / ZIP", new View.OnClickListener() {
-            public void onClick(View v) {
-                if (!exigirAutorizacion(c, auth)) return;
-                a.pedirArchivo(new MainActivity.ArchivoCb() {
-                    public void ok(final Uri uri, final String nombre) {
-                        archivoEstado.setText("Archivo a auditar: " + valor(nombre));
-                        salida.setText("Analizando " + valor(nombre) + "…");
-                        enHilo(new Runnable() {
-                            public void run() { ponerTexto(salida, analizarIpa(c, uri, nombre)); }
-                        });
-                    }
-                });
-            }
-        }));
+        root.addView(boton(c, "Elegir IPA / ZIP", elegirIpa));
         root.addView(Omega.seccion(c, "Evidencia", "Informe real", null));
         root.addView(Ui.tarjeta(c, salida));
         root.addView(botonCopiar(c, salida, "Copiar informe IPA"));
@@ -4947,9 +5067,99 @@ public class Auditoria {
         return lista;
     }
 
+    private static void abrirJailbreakClon(final MainActivity a) {
+        a.mostrar(envolverConVolver(a, "Jailbreak", vistaJailbreakClon(a),
+                new Runnable() {
+                    public void run() {
+                        a.mostrar(envolver(a, "Ecosistema iOS",
+                                vistaEcosistemaIos(a)), "Ecosistema iOS");
+                    }
+                }, true, "← Volver a Ecosistema iOS"), "Jailbreak");
+    }
+
+    /** 064 Jailbreak clonada: hero + 5 filas + botón exactos sobre la
+     *  información real conservada debajo. Sin iPhone conectado no se
+     *  afirma «Listo/Actualizadas/Riesgo medio» de la imagen ni se
+     *  ejecuta ningún jailbreak. */
+    private static View vistaJailbreakClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Jailbreak", "Jailbreak"));
+        root.addView(heroClon(c, "asset_ajail_hero", "Estado del jailbreak",
+                "Consulta si tu iPhone/iOS admite jailbreak y su estado actual",
+                "Sin iPhone conectado: no comprobable · iOS no identificado"));
+        String motivoJail = "sin un iPhone/iPad conectado e identificado (chip y versión exacta de iOS) no es comprobable; no se ejecuta ningún jailbreak ni explotación";
+        root.addView(filaClonLista(c, "asset_ajail_compatibilidad", "Compatibilidad",
+                "Versiones de iOS y dispositivos compatibles", true, null,
+                proxEco(c, motivoJail)));
+        root.addView(filaClonLista(c, "asset_ajail_herramientas", "Herramientas conocidas",
+                "checkra1n, palera1n, unc0ver y más", true, null,
+                proxEco(c, "herramientas solo informativas abajo; su disponibilidad depende del chip y la versión exacta, no comprobables aquí")));
+        root.addView(filaClonLista(c, "asset_ajail_ajustes", "Ajustes y tweaks",
+                "Gestión de paquetes, fuentes y tweaks", true, null,
+                proxEco(c, "sin jailbreak comprobado ni catálogo de fuentes verificado no se gestionan paquetes ni tweaks")));
+        root.addView(filaClonLista(c, "asset_ajail_seguridad", "Seguridad y riesgos",
+                "Garantía, vulnerabilidades y precauciones", false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
+        root.addView(filaClonLista(c, "asset_ajail_diagnostico", "Diagnóstico",
+                "Detecta si el jailbreak está activo o no", true, null,
+                proxEco(c, motivoJail)));
+        root.addView(botonGrandeClon(c, "Auditar jailbreak",
+                proxEco(c, motivoJail)));
+        root.addView(tenue(c, "Análisis local · sin modificar tu dispositivo"));
+        root.addView(tarjetaTextoProximamente(c, "Jailbreak",
+                "La disponibilidad depende del chip, la versión exacta de iOS y el tipo de jailbreak (rootless/rootful). Estado aquí: no comprobable sin dispositivo. Antes de cualquier paso: copia completa, versión exacta y fuente oficial del proyecto (checkra1n, palera1n, Dopamine, unc0ver…). No se ejecuta ningún jailbreak."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        return root;
+    }
+
     private static View vistaEcosistemaIos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        // 063 Ecosistema iOS clonada: migas + rejilla 2x5 exacta sobre
+        // los módulos reales conservados debajo. Sin iPhone conectado
+        // no se afirma jailbreak, versión ni compatibilidad.
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS", "Ecosistema iOS"));
+        String motivoIos = "sin un iPhone/iPad conectado ni servicio de firma consultado no es comprobable; informativo abajo, no se ejecuta nada";
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aecoios_jailbreak", "Jailbreak",
+                        "Herramientas y métodos", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirJailbreakClon(a); }
+                        }),
+                tileEco2(c, "asset_aecoios_vulnerabilidades", "Vulnerabilidades",
+                        "CVEs y exploits iOS", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                        })));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aecoios_firmware", "Firmware IPSW",
+                        "Descargas y versiones", true, proxEco(c, motivoIos)),
+                tileEco2(c, "asset_aecoios_herramientas", "Herramientas",
+                        "Utilidades esenciales", true, proxEco(c, motivoIos))));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aecoios_repositorios", "Repositorios",
+                        "Fuentes y paquetes", true,
+                        proxEco(c, "sin catálogo de repositorios verificado en la app; no se afirma ninguna fuente ni tweak")),
+                tileEco2(c, "asset_aecoios_compatibilidad", "Compatibilidad",
+                        "Modelos y versiones iOS", true, proxEco(c, motivoIos))));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aecoios_diagnostico", "Diagnóstico",
+                        "Análisis del dispositivo", true, proxEco(c, motivoIos)),
+                tileEco2(c, "asset_aecoios_instalacion", "Instalación",
+                        "Guía paso a paso", true, proxEco(c, motivoIos))));
+        root.addView(filaEco2(c,
+                tileEco2(c, "asset_aecoios_restauracion", "Restauración",
+                        "Recuperar y restaurar", true, proxEco(c, motivoIos)),
+                tileEco2(c, "asset_aecoios_firma", "Firma de apps",
+                        "Certificados y sideload", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                            }
+                        })));
         root.addView(cabecera(c, "🍎", "ECOSISTEMA", "IPHONE / iOS",
                 "Herramientas, firmwares y exploits para iPhone y iPad. Solo iOS, informativo.",
                 "Solo iOS", true));
@@ -5001,6 +5211,10 @@ public class Auditoria {
                     visibles.add(new String[]{m[0], m[1], m[2], m[3], m[4]});
                     listeners.add(new View.OnClickListener() {
                         public void onClick(View v) {
+                            if ("Jailbreak".equals(m[1])) {
+                                abrirJailbreakClon(a);
+                                return;
+                            }
                             if ("Firma de apps".equals(m[1])) {
                                 a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
                                 return;

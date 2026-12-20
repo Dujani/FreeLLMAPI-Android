@@ -126,6 +126,10 @@ cap 77-Auditoria-Android-Ecosistema-Compatibilidad "auditoria:Compatibilidad"
 cap 78-Auditoria-Android-Ecosistema-Diagnostico "auditoria:Diagnostico"
 cap 79-Auditoria-Android-Ecosistema-Instalacion "auditoria:Instalacion"
 cap 80-Auditoria-Android-Ecosistema-Restauracion "auditoria:Restauracion"
+cap 81-Auditoria-Android-Ecosistema-IA "auditoria:IA"
+cap 82-Auditoria-iPhone-IPA "auditoria:IPA"
+cap 83-Auditoria-iPhone-Ecosistema-iOS "auditoria:EcosistemaIos"
+cap 84-Auditoria-iPhone-Ecosistema-Jailbreak "auditoria:Jailbreak"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
