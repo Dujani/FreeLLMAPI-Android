@@ -16,8 +16,15 @@ mkdir -p capturas-adb
 cap() {
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
-  sleep 4
+  sleep 6
   adb exec-out screencap -p > "capturas-adb/$1.png"
+  # Reintento si la captura salió negra/vacía (arranque lento en emulador)
+  tam=$(stat -c%s "capturas-adb/$1.png" 2>/dev/null || echo 0)
+  if [ "$tam" -lt 50000 ]; then
+    echo "captura $1 pequeña ($tam), reintentando"
+    sleep 6
+    adb exec-out screencap -p > "capturas-adb/$1.png"
+  fi
   echo "capturada $1 ($2)"
 }
 adb shell am force-stop com.dujani.freellmapi
