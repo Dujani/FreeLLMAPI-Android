@@ -408,6 +408,14 @@ public class Auditoria {
                 abrirJailbreakClon(a); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
+            case "VulnerabilidadesIos":
+                abrirVulnerabilidadesIosClon(a); break;
+            case "FirmwareIpsw":
+                abrirFirmwareIpswClon(a); break;
+            case "HerramientasIos":
+                abrirHerramientasIosClon(a); break;
+            case "RepositoriosIos":
+                abrirRepositoriosIosClon(a); break;
             default:
                 abrirSeccion(a, clave); break;
         }
@@ -589,7 +597,9 @@ public class Auditoria {
                 && !titulo.equals("Aplicaciones") && !titulo.equals("APK")
                 && !titulo.equals("Ecosistema Android") && !titulo.equals("Ecosistema iOS")
                 && !titulo.equals("Root") && !titulo.equals("Bootloader")
-                && !titulo.equals("Vulnerabilidades") && !titulo.equals("Custom ROM")) {
+                && !titulo.equals("Vulnerabilidades") && !titulo.equals("Custom ROM")
+                && !titulo.equals("Firmware IPSW") && !titulo.equals("Herramientas iOS")
+                && !titulo.equals("Repositorios iOS")) {
             root.addView(titulo(c, titulo));
         }
         if ("Depuración USB".equals(titulo) || "Depuración inalámbrica".equals(titulo)) {
@@ -4656,9 +4666,9 @@ public class Auditoria {
                 v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
                 v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
                 v -> abrirJailbreakClon(a),
-                v -> abrirSeccion(a, "Hallazgos"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: firmware IPSW solo informativo en Ecosistema iOS; sin consultar servicios de firma no se afirma compatibilidad"),
-                v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
+                v -> abrirVulnerabilidadesIosClon(a),
+                v -> abrirFirmwareIpswClon(a),
+                v -> abrirHerramientasIosClon(a),
                 v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: diagnóstico sin un iPhone conectado no es comprobable"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: compatibilidad sin iPhone conectado ni versión confirmada no se afirma")}));
@@ -5115,6 +5125,369 @@ public class Auditoria {
         return root;
     }
 
+    /** Tile vertical 065-068: asset grande, nombre, PRÓXIMAMENTE rojo
+     *  bajo el nombre si falta capacidad, subtítulo real y chip/botón
+     *  inferior tal cual la imagen. */
+    private static View tileIos2(Context c, String asset, String nombre,
+            String sub, String chip, boolean prox,
+            View.OnClickListener accion) {
+        LinearLayout col = Ui.col(c);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setBackground(Clon.cristal(c, Clon.CIAN, 18f, false));
+        col.setPadding(Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10));
+        if (Clon.hayAsset(c, asset)) col.addView(Clon.asset(c, asset, 88));
+        TextView n = Ui.uniforme(Ui.tv(c, nombre, 16, Tema.texto, true), 2);
+        n.setGravity(Gravity.CENTER);
+        n.setPadding(0, Ui.dp(c, 8), 0, 0);
+        col.addView(n);
+        if (prox) col.addView(Omega.proximamente(c));
+        if (sub != null) {
+            TextView d = Ui.uniforme(Ui.tv(c, sub, 12, Tema.tenue, false), 2);
+            d.setGravity(Gravity.CENTER);
+            col.addView(d);
+        }
+        if (chip != null) {
+            TextView ch = Ui.tv(c, chip, 12, Omega.CIAN, true);
+            ch.setGravity(Gravity.CENTER);
+            ch.setBackground(Clon.chipContorno(c, Clon.CIAN));
+            ch.setPadding(Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6));
+            LinearLayout.LayoutParams lpCh = Ui.lp(WRAP, WRAP);
+            lpCh.setMargins(0, Ui.dp(c, 8), 0, 0);
+            ch.setLayoutParams(lpCh);
+            col.addView(ch);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, Ui.dp(c, prox ? 252 : 232), 1f);
+        lp.setMargins(Ui.dp(c, 4), Ui.dp(c, 5), Ui.dp(c, 4), Ui.dp(c, 5));
+        col.setLayoutParams(lp);
+        col.setOnClickListener(accion);
+        Clon.animarPresion(col);
+        return col;
+    }
+
+    private static void abrirIosClon(final MainActivity a, String titulo,
+            View vista) {
+        a.mostrar(envolverConVolver(a, titulo, vista,
+                new Runnable() {
+                    public void run() {
+                        a.mostrar(envolver(a, "Ecosistema iOS",
+                                vistaEcosistemaIos(a)), "Ecosistema iOS");
+                    }
+                }, true, "← Volver a Ecosistema iOS"), titulo);
+    }
+
+    private static void abrirVulnerabilidadesIosClon(final MainActivity a) {
+        abrirIosClon(a, "Vulnerabilidades", vistaVulnerabilidadesIosClon(a));
+    }
+
+    private static void abrirFirmwareIpswClon(final MainActivity a) {
+        abrirIosClon(a, "Firmware IPSW", vistaFirmwareIpswClon(a));
+    }
+
+    private static void abrirHerramientasIosClon(final MainActivity a) {
+        abrirIosClon(a, "Herramientas iOS", vistaHerramientasIosClon(a));
+    }
+
+    private static void abrirRepositoriosIosClon(final MainActivity a) {
+        abrirIosClon(a, "Repositorios iOS", vistaRepositoriosIosClon(a));
+    }
+
+    /** 065 Vulnerabilidades iOS clonada: rejilla 2x3 + Riesgo general +
+     *  Analizar/Ver hallazgos exactos sobre GLOBAL CVE y los hallazgos
+     *  reales conservados debajo. Sin iPhone conectado no se afirma
+     *  versión, parche, «ALTO» ni porcentaje de la imagen. */
+    private static View vistaVulnerabilidadesIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Vulnerabilidades", "Vulnerabilidades"));
+        List<JSONObject> hallazgosIos = hallazgosDeOrigen("iPhone/iOS");
+        int criticas = 0, altas = 0, medias = 0;
+        for (JSONObject o : hallazgosIos) {
+            String sev = normalizarSeveridad(o.optString("severidad"));
+            if ("Crítica".equals(sev)) criticas++;
+            else if ("Alta".equals(sev)) altas++;
+            else if ("Media".equals(sev)) medias++;
+        }
+        int enCache = 0;
+        try { enCache = CveDb.get(c).contar(); } catch (Exception ignored) { }
+        String motivoIos = "sin un iPhone/iPad conectado e identificado no es comprobable; no se afirma versión ni parche";
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_avulnios_cve", "CVE conocidas",
+                        enCache > 0 ? enCache + " registros en caché GLOBAL CVE"
+                                : "Sin sincronizar aún (GLOBAL CVE)",
+                        hallazgosIos.size() + " hallazgos iOS guardados", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                        }),
+                tileIos2(c, "asset_avulnios_version", "Versión de iOS expuesta",
+                        "Sin iPhone conectado: no identificada",
+                        "No comprobable", true, proxEco(c, motivoIos))));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_avulnios_servicios", "Servicios expuestos",
+                        "Puertos del objetivo propio o autorizado",
+                        "Revisar puertos", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Red"); }
+                        }),
+                tileIos2(c, "asset_avulnios_permisos", "Permisos sensibles",
+                        "Acceso a datos y hardware en el IPA",
+                        "Al analizar el IPA", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                            }
+                        })));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_avulnios_severidad", "Riesgo por severidad",
+                        "Crítica " + criticas + " · Alta " + altas
+                                + " · Media " + medias + " (guardados)",
+                        hallazgosIos.size() + " en total", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                        }),
+                tileIos2(c, "asset_avulnios_actualizaciones",
+                        "Actualizaciones de seguridad",
+                        "Último parche: sin iPhone no comprobable",
+                        "No comprobable", true, proxEco(c, motivoIos))));
+        root.addView(heroClon(c, "asset_avulnios_semaforo", "Riesgo general",
+                "Ecosistema iOS · sin iPhone conectado: no comprobable",
+                criticas + " crítica(s) · " + altas + " alta(s) guardada(s)"));
+        root.addView(botonesEco2(c, "Analizar",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                    }
+                },
+                "Ver hallazgos (" + hallazgosIos.size() + ")",
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTexto(c, "Vulnerabilidades",
+                "Sin producto y versión confirmados en un dispositivo real queda UNKNOWN en GLOBAL CVE. No se inventa ninguna CVE de iOS."));
+        root.addView(tarjetaCve(c, "Para iOS sin dispositivo identificado."));
+        LinearLayout hallazgos = Ui.col(c);
+        hallazgos.addView(Omega.seccion(c, "Hallazgos iOS guardados", "Ver detalle ›",
+                new View.OnClickListener() {
+                    public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                }));
+        anadirHallazgosOrigen(a, hallazgos, "iPhone/iOS", 3);
+        root.addView(Ui.tarjeta(c, hallazgos));
+        return root;
+    }
+
+    /** 066 Firmware IPSW clonada: rejilla 2x2 + Descargar/Restaurar +
+     *  tarjeta de descarga 0% + Comprobar firma/Descargar exactos sobre
+     *  el identificador de archivo real conservado debajo. Sin iPhone
+     *  conectado ni servicio de firma consultado no se afirma versión,
+     *  modelo, «Firmado» ni hash de la imagen; no se descarga ni se
+     *  restaura nada. */
+    private static View vistaFirmwareIpswClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Firmware IPSW", "Firmware IPSW"));
+        String motivoFirma = "sin un iPhone/iPad conectado ni consultar el servicio de firmas de Apple para el modelo y compilación exactos no es comprobable; no se descarga ni se restaura nada";
+        final CheckBox authIpsw = checkAutorizacion(c,
+                "El archivo es mío o tengo autorización para analizarlo.");
+        final TextView salidaIpsw = resultado(c, "Sin archivo elegido todavía.");
+        final View.OnClickListener identificarIpsw = new View.OnClickListener() {
+            public void onClick(View v) {
+                if (!exigirAutorizacion(c, authIpsw)) return;
+                a.pedirArchivo(new MainActivity.ArchivoCb() {
+                    public void ok(final Uri uri, final String nombre) {
+                        salidaIpsw.setText("Identificando " + valor(nombre) + "…");
+                        enHilo(new Runnable() {
+                            public void run() {
+                                ponerTexto(salidaIpsw, analizarRom(c, uri, nombre));
+                            }
+                        });
+                    }
+                });
+            }
+        };
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_afirmios_version", "Versión instalada",
+                        "Sin iPhone conectado: no identificada",
+                        "No comprobable", true, proxEco(c, motivoFirma)),
+                tileIos2(c, "asset_afirmios_firmado", "IPSW firmado",
+                        "Ventana de firma no consultada",
+                        "No comprobable", true, proxEco(c, motivoFirma))));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_afirmios_compatibilidad",
+                        "Compatibilidad del dispositivo",
+                        "Modelo no identificado",
+                        "No comprobable", true, proxEco(c, motivoFirma)),
+                tileIos2(c, "asset_afirmios_hash", "Hash SHA-256",
+                        "Del archivo IPSW que elijas abajo",
+                        "Identificar archivo", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Ui.toast(c, "SHA-256 real abajo: confirma autorización y elige el IPSW; sin archivo no se afirma ningún hash");
+                            }
+                        })));
+        root.addView(filaClonLista(c, "asset_afirmios_descargar",
+                "Descargar firmware",
+                "Sin catálogo verificado ni modelo identificado", true, null,
+                proxEco(c, "descarga de IPSW no conectada: falta catálogo oficial verificado para el modelo exacto y ventana de firma consultada; no se descarga nada")));
+        root.addView(filaClonLista(c, "asset_afirmios_restaurar",
+                "Restaurar con IPSW",
+                "Requiere cable USB-C y PC / Mac", true, null,
+                proxEco(c, "restauración no conectada: exige iPhone en modo recuperación, IPSW firmado para el modelo exacto y PC/Mac; no se restaura nada")));
+        LinearLayout descarga = Ui.col(c);
+        LinearLayout filaDescarga = Ui.row(c);
+        filaDescarga.addView(Ui.tv(c, "Descarga del firmware", 16, Tema.texto, true),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        filaDescarga.addView(Ui.tv(c, "0%  ", 18, Omega.CIAN, true));
+        filaDescarga.addView(Ui.tv(c, "Sin descarga en curso", 12, Tema.tenue, false));
+        descarga.addView(filaDescarga);
+        TextView proxDescarga = Omega.proximamente(c);
+        proxDescarga.setGravity(Gravity.START);
+        descarga.addView(proxDescarga);
+        View barraFondo = new View(c);
+        barraFondo.setBackground(Clon.cristal(c, Clon.CIAN, 8f, false));
+        LinearLayout.LayoutParams lpBarra = Ui.lp(MATCH, Ui.dp(c, 14));
+        lpBarra.setMargins(0, Ui.dp(c, 8), 0, Ui.dp(c, 4));
+        barraFondo.setLayoutParams(lpBarra);
+        descarga.addView(barraFondo);
+        descarga.addView(Ui.tv(c, "0 MB · sin tamaño: ningún IPSW elegido ni descargando",
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, descarga));
+        root.addView(botonesEco2(c, "Comprobar firma",
+                proxEco(c, motivoFirma),
+                "Descargar",
+                proxEco(c, "descarga de IPSW no conectada: falta catálogo oficial verificado para el modelo exacto; no se descarga nada")));
+        // Módulo real conservado debajo íntegro: identificar el archivo.
+        root.addView(tarjetaTextoProximamente(c, "Firmware IPSW",
+                "Apple firma firmware durante ventanas limitadas; un IPSW no firmado normalmente no se puede restaurar. Estado aquí: no comprobable sin consultar el servicio de firmas para el modelo y compilación exactos. No se descarga ni se restaura nada."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        root.addView(authIpsw);
+        root.addView(boton(c, "Elegir IPSW / ZIP e identificarlo (SHA-256)", identificarIpsw));
+        root.addView(Omega.seccion(c, "Evidencia", "Informe real", null));
+        root.addView(Ui.tarjeta(c, salidaIpsw));
+        root.addView(botonCopiar(c, salidaIpsw, "Copiar informe IPSW"));
+        return root;
+    }
+
+    /** 067 Herramientas iOS clonada: encabezado + rejilla 2x3 con
+     *  «Abrir herramienta» + Ver todas + Auditoría iOS exactos sobre
+     *  las herramientas reales existentes. Copia de seguridad sin
+     *  iPhone/iCloud conectado: PRÓXIMAMENTE rojo, sin afirmar copia. */
+    private static View vistaHerramientasIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Herramientas", "Herramientas"));
+        root.addView(tenue(c, "Herramientas iOS · 6 herramientas · Ecosistema iOS"));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_aherramientasios_ipa", "Analizador IPA",
+                        "Inspección · Desempaquetado · Permisos",
+                        "Abrir herramienta →", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                            }
+                        }),
+                tileIos2(c, "asset_aherramientasios_red", "Escáner de red",
+                        "Puertos · Servicios · Dispositivos",
+                        "Abrir herramienta →", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirSeccion(a, "Red"); }
+                        })));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_aherramientasios_certificados",
+                        "Inspector de certificados",
+                        "SSL · Cadena · Validez (firma del IPA)",
+                        "Abrir herramienta →", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                            }
+                        }),
+                tileIos2(c, "asset_aherramientasios_registro",
+                        "Registro del sistema",
+                        "Logs · Procesos · Consola",
+                        "Abrir herramienta →", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { a.irA("registros"); }
+                        })));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_aherramientasios_copia", "Copia de seguridad",
+                        "iCloud · Local · Cifrado",
+                        "Abrir herramienta →", true,
+                        proxEco(c, "copia de un iPhone no conectada: falta iPhone/iCloud conectado y autorizado; no se afirma ninguna copia")),
+                tileIos2(c, "asset_aherramientasios_usb", "Diagnóstico USB",
+                        "Conexión · Transferencia · Estado",
+                        "Abrir herramienta →", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                abrirSeccion(a, "Conexión USB universal");
+                            }
+                        })));
+        root.addView(botonGrandeClon(c, "Ver todas",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(envolver(a, "Ecosistema iOS",
+                                vistaEcosistemaIos(a)), "Ecosistema iOS");
+                    }
+                }));
+        root.addView(heroClon(c, "asset_aherramientasios_auditoria",
+                "Auditoría iOS", "Análisis local · Sin conexión · Seguro",
+                hallazgosDeOrigen("iPhone/iOS").size()
+                        + " hallazgos iOS guardados"));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTexto(c, "Herramientas",
+                "Sileo/Zebra son los gestores habituales en jailbreaks modernos; Cydia es histórico. Estado aquí: informativo; no se instalan tweaks desde esta app. Las herramientas de arriba abren los módulos reales existentes."));
+        return root;
+    }
+
+    /** 068 Repositorios iOS clonada: hero Ecosistema iOS + rejilla 2x3
+     *  + Actualizar/Añadir fuente + Última actualización exactos sobre
+     *  el módulo real conservado debajo. Sin catálogo verificado no se
+     *  afirma «Sincronizado», paquetes ni fuentes guardadas. */
+    private static View vistaRepositoriosIosClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonMigas(c, "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Repositorios", "Repositorios"));
+        root.addView(heroClon(c, "asset_areposios_hero", "Ecosistema iOS",
+                "Repositorios · Paquetes · Firmas",
+                "Sin catálogo verificado · no sincronizado"));
+        String motivoRepos = "sin catálogo de repositorios verificado en la app no es comprobable; no se afirma ninguna fuente, paquete ni tweak";
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_areposios_fuentes", "Fuentes oficiales",
+                        "Apple · GitHub · Cydia",
+                        "No verificadas aquí", true, proxEco(c, motivoRepos)),
+                tileIos2(c, "asset_areposios_anadir", "Añadir repositorio",
+                        "URL · Git · HTTPS",
+                        "Sin catálogo", true, proxEco(c, motivoRepos))));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_areposios_paquetes", "Paquetes disponibles",
+                        "Sin catálogo verificado",
+                        "No comprobable", true, proxEco(c, motivoRepos)),
+                tileIos2(c, "asset_areposios_indices", "Actualizar índices",
+                        "Índices · Metadatos",
+                        "Sin sincronizar", true, proxEco(c, motivoRepos))));
+        root.addView(filaEco2(c,
+                tileIos2(c, "asset_areposios_firma", "Verificar firma",
+                        "PGP · SHA-256 · Certificados",
+                        "Hash real en Firmware IPSW", false,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirFirmwareIpswClon(a); }
+                        }),
+                tileIos2(c, "asset_areposios_guardados", "Repositorios guardados",
+                        "0 guardados en la app",
+                        "Gestionar", true, proxEco(c, motivoRepos))));
+        root.addView(botonesEco2(c, "Actualizar", proxEco(c, motivoRepos),
+                "Añadir fuente", proxEco(c, motivoRepos)));
+        root.addView(filaClonLista(c, "asset_areposios_ultima",
+                "Última actualización",
+                "Sin sincronización registrada", true, null,
+                proxEco(c, motivoRepos)));
+        // Módulo real conservado debajo íntegro.
+        root.addView(tarjetaTextoProximamente(c, "Repositorios",
+                "Sin catálogo de repositorios verificado en la app: no se afirma ninguna fuente ni tweak."
+                        + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
+        return root;
+    }
+
     private static View vistaEcosistemaIos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
@@ -5132,17 +5505,25 @@ public class Auditoria {
                 tileEco2(c, "asset_aecoios_vulnerabilidades", "Vulnerabilidades",
                         "CVEs y exploits iOS", false,
                         new View.OnClickListener() {
-                            public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                            public void onClick(View v) { abrirVulnerabilidadesIosClon(a); }
                         })));
         root.addView(filaEco2(c,
                 tileEco2(c, "asset_aecoios_firmware", "Firmware IPSW",
-                        "Descargas y versiones", true, proxEco(c, motivoIos)),
+                        "Descargas y versiones", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirFirmwareIpswClon(a); }
+                        }),
                 tileEco2(c, "asset_aecoios_herramientas", "Herramientas",
-                        "Utilidades esenciales", true, proxEco(c, motivoIos))));
+                        "Utilidades esenciales", true,
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirHerramientasIosClon(a); }
+                        })));
         root.addView(filaEco2(c,
                 tileEco2(c, "asset_aecoios_repositorios", "Repositorios",
                         "Fuentes y paquetes", true,
-                        proxEco(c, "sin catálogo de repositorios verificado en la app; no se afirma ninguna fuente ni tweak")),
+                        new View.OnClickListener() {
+                            public void onClick(View v) { abrirRepositoriosIosClon(a); }
+                        }),
                 tileEco2(c, "asset_aecoios_compatibilidad", "Compatibilidad",
                         "Modelos y versiones iOS", true, proxEco(c, motivoIos))));
         root.addView(filaEco2(c,
@@ -5217,6 +5598,22 @@ public class Auditoria {
                             }
                             if ("Firma de apps".equals(m[1])) {
                                 a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA");
+                                return;
+                            }
+                            if ("Vulnerabilidades".equals(m[1])) {
+                                abrirVulnerabilidadesIosClon(a);
+                                return;
+                            }
+                            if ("Firmware IPSW".equals(m[1])) {
+                                abrirFirmwareIpswClon(a);
+                                return;
+                            }
+                            if ("Herramientas".equals(m[1])) {
+                                abrirHerramientasIosClon(a);
+                                return;
+                            }
+                            if ("Repositorios".equals(m[1])) {
+                                abrirRepositoriosIosClon(a);
                                 return;
                             }
                             detalle.removeAllViews();

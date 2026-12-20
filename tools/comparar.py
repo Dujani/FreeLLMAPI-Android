@@ -96,7 +96,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "81-Auditoria-Android-Ecosistema-IA": "061",
         "82-Auditoria-iPhone-IPA": "062",
         "83-Auditoria-iPhone-Ecosistema-iOS": "063",
-        "84-Auditoria-iPhone-Ecosistema-Jailbreak": "064"}
+        "84-Auditoria-iPhone-Ecosistema-Jailbreak": "064",
+        "85-Auditoria-iPhone-Ecosistema-Vulnerabilidades": "065",
+        "86-Auditoria-iPhone-Ecosistema-Firmware-IPSW": "066",
+        "87-Auditoria-iPhone-Ecosistema-Herramientas": "067",
+        "88-Auditoria-iPhone-Ecosistema-Repositorios": "068"}
 EXTS = (".webp", ".png")
 
 

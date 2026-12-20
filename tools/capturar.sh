@@ -15,6 +15,8 @@ adb install -r app/build/outputs/apk/debug/*.apk || exit 1
 adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
 mkdir -p capturas-adb
 dismiss_anr() {
+  # El ANR de Quickstep del emulador contamina capturas pese a
+  # hide_error_dialogs; si aparece, tocar "Wait" (976x2192) y esperar.
   if adb shell uiautomator dump /sdcard/win.xml > /dev/null 2>&1; then
     if adb shell cat /sdcard/win.xml 2>/dev/null | grep -q "Quickstep"; then
       echo "ANR Quickstep detectado, tocando Wait"
@@ -130,6 +132,10 @@ cap 81-Auditoria-Android-Ecosistema-IA "auditoria:IA"
 cap 82-Auditoria-iPhone-IPA "auditoria:IPA"
 cap 83-Auditoria-iPhone-Ecosistema-iOS "auditoria:EcosistemaIos"
 cap 84-Auditoria-iPhone-Ecosistema-Jailbreak "auditoria:Jailbreak"
+cap 85-Auditoria-iPhone-Ecosistema-Vulnerabilidades "auditoria:VulnerabilidadesIos"
+cap 86-Auditoria-iPhone-Ecosistema-Firmware-IPSW "auditoria:FirmwareIpsw"
+cap 87-Auditoria-iPhone-Ecosistema-Herramientas "auditoria:HerramientasIos"
+cap 88-Auditoria-iPhone-Ecosistema-Repositorios "auditoria:RepositoriosIos"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
