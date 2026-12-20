@@ -368,6 +368,14 @@ public class Auditoria {
                 a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); break;
             case "Dispositivo":
                 a.mostrar(envolver(a, "Dispositivo", vistaDispositivo(a)), "Dispositivo"); break;
+            case "Root":
+                abrirEcoClon(a, "Root"); break;
+            case "Bootloader":
+                abrirEcoClon(a, "Bootloader"); break;
+            case "Vulnerabilidades":
+                abrirEcoClon(a, "Vulnerabilidades"); break;
+            case "CustomROM":
+                abrirEcoClon(a, "Custom ROM"); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -523,11 +531,18 @@ public class Auditoria {
 
     private static View envolverConVolver(MainActivity a, String titulo, View contenido,
                                           final Runnable volver, boolean conScroll) {
+        return envolverConVolver(a, titulo, contenido, volver, conScroll,
+                "← Volver a Auditoría");
+    }
+
+    private static View envolverConVolver(MainActivity a, String titulo, View contenido,
+                                          final Runnable volver, boolean conScroll,
+                                          String etiquetaVolver) {
         Context c = a.ctx();
         LinearLayout root = Ui.col(c);
         int pad = Ui.dp(c, 16);
         root.setPadding(pad, pad, pad, pad);
-        Button atras = Ui.btn(c, "← Volver a Auditoría", new View.OnClickListener() {
+        Button atras = Ui.btn(c, etiquetaVolver, new View.OnClickListener() {
             public void onClick(View v) { volver.run(); }
         });
         atras.setLayoutParams(Ui.lp(WRAP, WRAP));
@@ -542,7 +557,9 @@ public class Auditoria {
                 && !titulo.equals("Conexión USB universal") && !titulo.equals("Hallazgos")
                 && !titulo.equals("Plan") && !titulo.equals("Flujo")
                 && !titulo.equals("Aplicaciones") && !titulo.equals("APK")
-                && !titulo.equals("Ecosistema Android") && !titulo.equals("Ecosistema iOS")) {
+                && !titulo.equals("Ecosistema Android") && !titulo.equals("Ecosistema iOS")
+                && !titulo.equals("Root") && !titulo.equals("Bootloader")
+                && !titulo.equals("Vulnerabilidades") && !titulo.equals("Custom ROM")) {
             root.addView(titulo(c, titulo));
         }
         if ("Depuración USB".equals(titulo) || "Depuración inalámbrica".equals(titulo)) {
@@ -1266,9 +1283,9 @@ public class Auditoria {
                 v -> a.mostrar(envolver(a, "Ecosistema Android", vistaEcosistemaAndroid(a)), "Ecosistema Android"),
                 v -> a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android"),
                 v -> a.mostrar(envolver(a, "Aplicaciones", vistaApps(a)), "Aplicaciones"),
-                v -> abrirSeccion(a, "Hallazgos"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: root no comprobable ni ejecutable sin privilegios; el estado observable está en Ecosistema Android"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: bootloader no se desbloquea ni se afirma sin privilegios; solo se leen propiedades si Android las expone, en Ecosistema Android"),
+                v -> abrirEcoClon(a, "Vulnerabilidades"),
+                v -> abrirEcoClon(a, "Root"),
+                v -> abrirEcoClon(a, "Bootloader"),
                 v -> a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android")}));
 
         // Dispositivo propio + ESCANEAR AHORA (auditoría real de este equipo)
@@ -3016,6 +3033,263 @@ public class Auditoria {
     // ------------------------------------------------------------------
 
 
+    // ------------------------------------------------------------------
+    // 045-048 clonadas: hero + 7 filas exactas de cada imagen sobre el
+    // modulo real existente (vistaEcoOpcion), conservado debajo integro.
+    // Datos reales en el hero; PRÓXIMAMENTE rojo bajo el nombre con
+    // motivo donde no hay capacidad. Nunca se ejecuta root, no se
+    // desbloquea el bootloader y no se flashea nada.
+    // ------------------------------------------------------------------
+
+    private static void abrirEcoClon(final MainActivity a, final String nombre) {
+        a.mostrar(envolverConVolver(a, nombre, vistaEcoClon(a, nombre),
+                new Runnable() {
+                    public void run() {
+                        a.mostrar(envolver(a, "Ecosistema Android",
+                                vistaEcosistemaAndroid(a)), "Ecosistema Android");
+                    }
+                }, true, "← Volver a Ecosistema Android"), nombre);
+    }
+
+    /** Mismo modulo real de Ecosistema Android, para conservarlo debajo. */
+    private static String[] moduloEco(String nombre) {
+        if ("Root".equals(nombre)) return new String[]{"🛡", "Root",
+                "Acceso total, Magisk, KernelSU y gestión de permisos.", "SISTEMA", "prox",
+                "Magisk: root con módulos y parcheo de boot/init_boot en muchos dispositivos. KernelSU: root a nivel de kernel (GKI o integrado). APatch: parcheando el kernel (KernelPatch). Estado aquí: no comprobado; los indicadores visibles están arriba. Requiere en la práctica bootloader desbloqueado y copia previa. Ejecución root aún no conectada."};
+        if ("Bootloader".equals(nombre)) return new String[]{"🔓", "Bootloader",
+                "Desbloqueo, estado, Fastboot y seguridad.", "SISTEMA", "prox",
+                "Desbloquear suele borrar datos y puede afectar a atestación e integridad. Aquí solo se leen propiedades si Android las expone (Verified Boot, flash.locked, vbmeta); si no constan, queda «no comprobable». No se desbloquea nada."};
+        if ("Vulnerabilidades".equals(nombre)) return new String[]{"⚠", "Vulnerabilidades",
+                "CVEs, parches de seguridad y análisis de riesgos.", "SEGURIDAD", "",
+                "GLOBAL CVE evalúa este dispositivo con OSV/NVD/KEV/EPSS/GitHub/CIRCL/EUVD y caché offline; el parche real consta en el perfil de arriba y el semáforo en Hallazgos."};
+        return new String[]{"🤖", "Custom ROM",
+                "LineageOS, crDroid, EvolutionX, InfinityX y más.", "DESARROLLO", "prox",
+                "Sistemas alternativos por dispositivo. Estado aquí: informativo. Antes de cualquier cambio: copia completa, imagen de vuelta a stock, batería y guía oficial del modelo exacto. Abajo puedes subir una ROM solo para identificarla; instalar/flashear aún no está conectado."};
+    }
+
+    private static LinearLayout tituloClonEco(Context c, String titulo) {
+        LinearLayout col = Ui.col(c);
+        TextView migas = Ui.tv(c, "Más  ›  Auditoría  ›  Android  ›  Ecosistema Android  ›  "
+                + titulo, 13, Omega.CIAN, true);
+        migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(migas);
+        TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
+        col.addView(t);
+        return col;
+    }
+
+    private static String paqueteInstalado(Context c, String paquete) {
+        try {
+            PackageInfo pi = c.getPackageManager().getPackageInfo(paquete, 0);
+            return pi.versionName == null ? "instalado" : "instalado · v" + pi.versionName;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static View.OnClickListener proxEco(final Context c, final String motivo) {
+        return new View.OnClickListener() {
+            public void onClick(View v) {
+                Ui.toast(c, "PRÓXIMAMENTE: " + motivo);
+            }
+        };
+    }
+
+    private static View vistaEcoClon(final MainActivity a, String nombre) {
+        final Context c = a.ctx();
+        LinearLayout root = Ui.col(c);
+        root.addView(tituloClonEco(c, nombre));
+        if ("Root".equals(nombre)) {
+            // 045 Root: hero Estado root con indicadores reales, no
+            // «Verificado» de la imagen; 7 filas exactas.
+            List<String> ind = indicadoresRoot();
+            root.addView(heroClon(c, "asset_aroot_hero", "Estado root",
+                    "Acceso de superusuario",
+                    ind.isEmpty()
+                            ? "Sin indicadores visibles · root no comprobable sin su"
+                            : "Indicadores visibles: " + unir(ind, ", ")));
+            final String magisk = paqueteInstalado(c, "com.topjohnwu.magisk");
+            final String ksu = paqueteInstalado(c, "me.weishu.kernelsu");
+            final String apatch = paqueteInstalado(c, "me.bmax.apatch");
+            root.addView(filaClonLista(c, "asset_aroot_magisk", "Magisk",
+                    "Gestión root y módulos", true, null,
+                    proxEco(c, "gestión Magisk no conectada sin privilegios; app Magisk "
+                            + (magisk == null ? "no detectada" : magisk)
+                            + ". No se ejecuta root")));
+            root.addView(filaClonLista(c, "asset_aroot_kernelsu", "KernelSU",
+                    "Root a nivel de kernel", true, null,
+                    proxEco(c, "gestión KernelSU no conectada sin privilegios; app KernelSU "
+                            + (ksu == null ? "no detectada" : ksu)
+                            + ". No se ejecuta root")));
+            root.addView(filaClonLista(c, "asset_aroot_apatch", "APatch",
+                    "Parcheo del kernel", true, null,
+                    proxEco(c, "parcheo APatch no conectado; app APatch "
+                            + (apatch == null ? "no detectada" : apatch)
+                            + ". No se parchea el kernel")));
+            root.addView(filaClonLista(c, "asset_aroot_permisos", "Permisos su",
+                    "Aplicaciones autorizadas", true, null,
+                    proxEco(c, "las autorizaciones su no son legibles sin privilegios; no se concede ni revoca nada")));
+            root.addView(filaClonLista(c, "asset_aroot_modulos", "Módulos",
+                    "Módulos instalados", true, null,
+                    proxEco(c, "módulos root no enumerables sin privilegios; no se instala ninguno")));
+            root.addView(filaClonLista(c, "asset_aroot_ocultar", "Ocultar root",
+                    "Lista de denegación", true, null,
+                    proxEco(c, "ocultar root exige el gestor root con privilegios; no se modifica ninguna lista")));
+            root.addView(filaClonLista(c, "asset_aroot_integridad",
+                    "Verificar integridad", "Play Integrity y SafetyNet", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Play Integrity no comprobable desde aquí; "
+                                    + "estado observable real en Dispositivo");
+                            a.mostrar(envolver(a, "Dispositivo Android",
+                                    vistaDispositivo(a)), "Dispositivo Android");
+                        }
+                    }));
+        } else if ("Bootloader".equals(nombre)) {
+            // 046 Bootloader: hero con propiedades reales, no
+            // «Bloqueado» fijo de la imagen; 7 filas exactas.
+            String verified = propiedadSistema("ro.boot.verifiedbootstate");
+            String flashLocked = propiedadSistema("ro.boot.flash.locked");
+            String vbmeta = propiedadSistema("ro.boot.vbmeta.device_state");
+            boolean consta = verified.length() > 0 || flashLocked.length() > 0
+                    || vbmeta.length() > 0;
+            root.addView(heroClon(c, "asset_aboot_hero", "Estado del bootloader",
+                    "green".equals(verified) ? "Arranque verificado activo"
+                            : "Estado observable sin privilegios",
+                    consta ? "Verified Boot: " + (verified.length() == 0 ? "no consta" : verified)
+                            + " · flash.locked: " + (flashLocked.length() == 0 ? "no consta" : flashLocked)
+                            + " · vbmeta: " + (vbmeta.length() == 0 ? "no consta" : vbmeta)
+                            : "No comprobable sin privilegios ni modo fastboot"));
+            root.addView(filaClonLista(c, "asset_aboot_desbloquear", "Desbloquear",
+                    "Guía paso a paso", true, null,
+                    proxEco(c, "no se desbloquea desde aquí: depende del fabricante, borra datos y exige el procedimiento oficial del modelo exacto; guía informativa abajo")));
+            root.addView(filaClonLista(c, "asset_aboot_bloquear", "Bloquear",
+                    "Restaurar bloqueo OEM", true, null,
+                    proxEco(c, "no se bloquea desde aquí: exige firmware oficial exacto y fastboot verificado")));
+            root.addView(filaClonLista(c, "asset_aboot_fastboot", "Fastboot",
+                    "Modo fastboot y comandos", true, null,
+                    proxEco(c, "falta cliente Fastboot verificado y objetivo autorizado conectado; detectar USB sí, abajo")));
+            root.addView(filaClonLista(c, "asset_aboot_fastbootd", "Fastbootd",
+                    "Particiones dinámicas", true, null,
+                    proxEco(c, "falta cliente FastbootD verificado; no se toca ninguna partición")));
+            root.addView(filaClonLista(c, "asset_aboot_oem", "Desbloqueo OEM",
+                    "Ajuste de desarrollador", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            try {
+                                Intent i = new Intent(
+                                        Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+                                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                c.startActivity(i);
+                            } catch (Exception e) {
+                                Ui.toast(c, "No se pudo abrir Ajustes de desarrollador: "
+                                        + mensajeError(e));
+                            }
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_aboot_verified", "Verified Boot",
+                    "Cadena de arranque segura", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(envolver(a, "Dispositivo Android",
+                                    vistaDispositivo(a)), "Dispositivo Android");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_aboot_copia", "Copia de seguridad",
+                    "Antes de desbloquear", true, null,
+                    proxEco(c, "copia completa previa no conectada sin privilegios/recovery; no se afirma ninguna copia")));
+        } else if ("Vulnerabilidades".equals(nombre)) {
+            // 047 Vulnerabilidades: hero Escaneo CVE con conteo real
+            // de críticos guardados, no «3 críticos» de la imagen.
+            int[] n = contarSeveridades(hallazgosGuardados());
+            String parche = Build.VERSION.SDK_INT >= 23
+                    ? valor(Build.VERSION.SECURITY_PATCH) : "no comprobable";
+            root.addView(heroClon(c, "asset_avuln_hero", "Escaneo CVE",
+                    "Boletín de seguridad Android",
+                    n[0] + " crítico(s) guardado(s) · parche " + parche));
+            root.addView(filaClonLista(c, "asset_avuln_parche", "Parche de seguridad",
+                    "Nivel de parche actual", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Parche de seguridad real: " + parche
+                                    + " · Android " + valor(Build.VERSION.RELEASE));
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_kernel", "Kernel",
+                    "Versión y CVEs del kernel", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            String k = System.getProperty("os.version", "");
+                            Ui.toast(c, "Kernel observable: "
+                                    + (k.length() == 0 ? "no comprobable" : k)
+                                    + " · CVEs en Hallazgos (GLOBAL CVE)");
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_selinux", "SELinux",
+                    "Modo enforcing o permisivo", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "SELinux real: " + (selinuxActivado()
+                                    ? (selinuxEnforcing() ? "activado y enforcing"
+                                            : "activado pero NO enforcing")
+                                    : "no activado"));
+                        }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_criticos", "Hallazgos críticos",
+                    "Riesgo alto y medio", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_cvss", "Informe CVSS",
+                    "Puntuación de severidad", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_exploits", "Exploits conocidos",
+                    "Base de datos CVE", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
+                    }));
+            root.addView(filaClonLista(c, "asset_avuln_recomendaciones",
+                    "Recomendaciones", "Cómo mitigar riesgos", false, null,
+                    new View.OnClickListener() {
+                        public void onClick(View v) { abrirSeccion(a, "Plan"); }
+                    }));
+        } else {
+            // 048 Custom ROM: hero ROM actual con compilación real,
+            // no «Oficial» fijo de la imagen; 7 filas exactas.
+            root.addView(heroClon(c, "asset_acrom_hero", "ROM actual",
+                    "Sistema instalado en el dispositivo",
+                    "Compilación real: " + valor(Build.DISPLAY) + " · "
+                            + valor(Build.MANUFACTURER) + " " + valor(Build.MODEL)));
+            root.addView(filaClonLista(c, "asset_acrom_lineage", "LineageOS",
+                    "ROM ligera y privada", true, null,
+                    proxEco(c, "sin catálogo verificado por dispositivo ni flasheo conectado; identificar una ROM sí, abajo")));
+            root.addView(filaClonLista(c, "asset_acrom_pixel", "Pixel Experience",
+                    "Experiencia Pixel pura", true, null,
+                    proxEco(c, "sin catálogo verificado por dispositivo ni flasheo conectado; identificar una ROM sí, abajo")));
+            root.addView(filaClonLista(c, "asset_acrom_crdroid", "crDroid",
+                    "Personalización avanzada", true, null,
+                    proxEco(c, "sin catálogo verificado por dispositivo ni flasheo conectado; identificar una ROM sí, abajo")));
+            root.addView(filaClonLista(c, "asset_acrom_descargar", "Descargar ROM",
+                    "Catálogo por dispositivo", true, null,
+                    proxEco(c, "sin catálogo de ROMs verificado para el modelo exacto; no se descarga ni se flashea nada")));
+            root.addView(filaClonLista(c, "asset_acrom_gapps", "GApps",
+                    "Paquete de Google Apps", true, null,
+                    proxEco(c, "instalar GApps exige recovery/sideload verificado; identificar el ZIP sí, abajo")));
+            root.addView(filaClonLista(c, "asset_acrom_nandroid", "Copia Nandroid",
+                    "Respaldo completo", true, null,
+                    proxEco(c, "copia Nandroid exige recovery con privilegios; no se afirma ningún respaldo")));
+            root.addView(filaClonLista(c, "asset_acrom_ota", "Actualizaciones OTA",
+                    "Comprobar actualizaciones", true, null,
+                    proxEco(c, "OTA del sistema no comprobable desde aquí; la actualización de FreeLLMAPI va en Ajustes")));
+        }
+        // Modulo real existente conservado debajo integro.
+        root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
+        return root;
+    }
+
     /**
      * Opciones de un módulo de Ecosistema Android, con las opciones de
      * flasheo Android-a-Android por USB OTG adaptadas de LeafFlasher
@@ -3232,10 +3506,10 @@ public class Auditoria {
                 {"asset_aeco_archivos", "Archivos", "prox"},
                 {"asset_aeco_repositorios", "Repositorios", "prox"}},
                 new View.OnClickListener[]{
-                v -> Ui.toast(c, "PRÓXIMAMENTE: ejecución root no conectada ni comprobable sin privilegios; indicadores observables abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: no se desbloquea ni se afirma el bootloader sin privilegios/fastboot; propiedades observables abajo"),
-                v -> abrirSeccion(a, "Hallazgos"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: instalar/flashear Custom ROM no conectado; identificar el archivo sí, abajo"),
+                v -> abrirEcoClon(a, "Root"),
+                v -> abrirEcoClon(a, "Bootloader"),
+                v -> abrirEcoClon(a, "Vulnerabilidades"),
+                v -> abrirEcoClon(a, "Custom ROM"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: recovery no comprobable sin reiniciar a recovery; detalle del módulo abajo"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: no se descarga ni flashea firmware; compilación actual real abajo"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: kernel exacto no identificable sin privilegios; detalle abajo"),
@@ -3325,6 +3599,12 @@ public class Auditoria {
                             if ("Historial".equals(m[1])) { abrirSeccion(a, "Hallazgos"); return; }
                             if ("Diagnóstico".equals(m[1])) {
                                 a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android");
+                                return;
+                            }
+                            if ("Root".equals(m[1]) || "Bootloader".equals(m[1])
+                                    || "Vulnerabilidades".equals(m[1])
+                                    || "Custom ROM".equals(m[1])) {
+                                abrirEcoClon(a, m[1]);
                                 return;
                             }
                             a.mostrar(envolver(a, m[1], vistaEcoOpcion(a, m)), m[1]);
