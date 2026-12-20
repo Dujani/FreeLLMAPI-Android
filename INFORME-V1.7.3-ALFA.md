@@ -54,11 +54,22 @@ Terminal), pantalla completa. Entradas: fila Fuentes de Estilo
 
 Verificación local: 33/33 assets 240×240 referenciados existen,
 referencias 081–084 presentes, capturas 101–104 mapeadas,
-`comparar.py` compila y `capturar.sh` sintaxis OK. Honesto: clase E
-esperada, no 1:1 ni perfecto.
+`comparar.py` compila, `capturar.sh` sintaxis OK y compilación
+release en Termux correcta. Honesto: clase E, no 1:1 ni perfecto.
 
-## Entrega (pendiente de cierre)
-Pendiente: compilación/firma en Termux, push a main, CI verde con
-capturas 101–104, tabla SSIM/PSNR/DeltaE, APK firmada en your_files
-con bytes/SHA-256 y captura real CI de 081.
+## Entrega (cierre 2026-12-20)
+Push main bf05411, CI verde 50600709322 (compilar, pruebas CVE y
+emulador ADB), capturas 101–104 limpias. Firmada Termux CN=Dujani
+v3 (certificado 49348fd3…fc8a), 94.102.427 bytes, SHA-256
+345e2b21fec8b57d86e5853a0f6d9eb2518723f2b200eab0200dbc695f99123d.
+APK your_files/FreeLLMAPI v1.7.3 Alfa.apk + captura real 081
+(your_files/captura-v1.7.3-081-fuentes-ci.png). Instalable encima
+de v1.7.2 deteniendo servidor 3001. Sin release/instalar/Shizuku.
+Snapshot v1.7.3-snapshot-local.tgz (hash en el informe de entrega).
+SSIM/PSNR/DeltaE (strict no, pad; captura 976×2192): 081
+0,3596/12,54/22,68 (ref 1088×2320, lienzo 1088×2256) · 082
+0,3343/12,23/26,26 (ref 1008×2240, lienzo 1008×2192) · 083
+0,3209/12,47/25,53 (ref 1008×2240, lienzo 1008×2192) · 084
+0,3230/12,29/25,99 (ref 1088×2320, lienzo 1088×2256). Clase E,
+no 1:1.
 Siguiente pantalla del bucle: 085.

@@ -165,8 +165,8 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-084: terminal:estilo|api|boot|tasker|float|widget|colores|
-        // fuentes|termux|kali|parrot
+        // 074-088: terminal:estilo|api|boot|tasker|float|widget|colores|
+        // fuentes|termux|kali|parrot|debian|ubuntu|arch|fedora
         // abren la pantalla clonada de cada módulo (entradas reales
         // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
@@ -182,6 +182,10 @@ public final class Terminal {
         if ("termux".equals(modoClon)) return vistaDistroClon(a, "termux");
         if ("kali".equals(modoClon)) return vistaDistroClon(a, "kali");
         if ("parrot".equals(modoClon)) return vistaDistroClon(a, "parrot");
+        if ("debian".equals(modoClon)) return vistaDistroClon(a, "debian");
+        if ("ubuntu".equals(modoClon)) return vistaDistroClon(a, "ubuntu");
+        if ("arch".equals(modoClon)) return vistaDistroClon(a, "arch");
+        if ("fedora".equals(modoClon)) return vistaDistroClon(a, "fedora");
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -1835,7 +1839,8 @@ public final class Terminal {
         return tile;
     }
 
-    /** 082 Termux / 083 Kali / 084 Parrot clonadas: hero + 3 tiles +
+    /** 082 Termux / 083 Kali / 084 Parrot / 085 Debian / 086 Ubuntu /
+     *  087 Arch / 088 Fedora clonadas: hero + 3 tiles +
      *  Descargar con Mínima/Normal/Completa + progreso + Descargar/
      *  Cancelar exactos sobre el módulo real conservado debajo.
      *  Sin «v0.118 / v2.4.1 / ~28-320 MB / ~220 MB-3,8 GB / ~1,2-6,5 GB»
@@ -1849,6 +1854,10 @@ public final class Terminal {
         final Context c = a.ctx();
         final Distro d = distroPorId(id);
         final boolean esTermux = "termux".equals(id);
+        final boolean conUrl = d.url != null;
+        final boolean prox = !esTermux && !conUrl;
+        final boolean nueva = "debian".equals(id) || "ubuntu".equals(id)
+                || "arch".equals(id) || "fedora".equals(id);
         final String titulo = d.corto;
         LinearLayout root = raizClonTerMigas(a, titulo,
                 "Más  ›  Terminal  ›  Distribución  ›  " + titulo,
@@ -1861,7 +1870,14 @@ public final class Terminal {
         String abi = Build.SUPPORTED_ABIS != null
                 && Build.SUPPORTED_ABIS.length > 0
                 ? Build.SUPPORTED_ABIS[0] : "no comprobable";
-        boolean instalada = esTermux && TermuxInterno.instalado(c);
+        File archivoRootfs = new File(new File(c.getFilesDir(), "distros"),
+                id + "-rootfs.tar.gz");
+        boolean descargada = archivoRootfs.isFile()
+                && archivoRootfs.length() > 0;
+        boolean rootfsInstalado = new File(new File(c.getFilesDir(),
+                "distros"), id + "/rootfs").isDirectory();
+        boolean instalada = esTermux ? TermuxInterno.instalado(c)
+                : rootfsInstalado || descargada;
         boolean seleccionada = id.equals(
                 Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux"));
         boolean activa = instalada && seleccionada;
@@ -1875,7 +1891,7 @@ public final class Terminal {
         LinearLayout textosHero = Ui.col(c);
         textosHero.setPadding(Ui.dp(c, 14), 0, 0, 0);
         textosHero.addView(Ui.tv(c, d.nombre, 26, Tema.texto, true));
-        if (!esTermux) {
+        if (prox) {
             TextView proxHero = Omega.proximamente(c);
             proxHero.setGravity(Gravity.START);
             textosHero.addView(proxHero);
@@ -1884,20 +1900,60 @@ public final class Terminal {
                         ? "Entorno Linux nativo para Android"
                         : "kali".equals(id)
                                 ? "Distribución de seguridad y auditoría"
-                                : "Seguridad, privacidad y desarrollo",
+                        : "parrot".equals(id)
+                                ? "Seguridad, privacidad y desarrollo"
+                        : "debian".equals(id)
+                                ? "Estable, base de muchas distros · Terminal Linux"
+                        : "ubuntu".equals(id)
+                                ? "Terminal Linux · popular para escritorio/servidor"
+                        : "arch".equals(id)
+                                ? "Distribución base · Rolling release"
+                                : "Distribución Linux para ARM64 · Workstation y Server",
                 14, Tema.tenue, false));
         textosHero.addView(Ui.tv(c, activa ? "● ACTIVO"
-                        : instalada ? "● Instalado" : "○ No instalado",
+                        : rootfsInstalado ? "● Instalada"
+                        : descargada ? "⬇ Descargada"
+                        : instalada ? "● Instalado" : "○ No instalada",
                 14, activa || instalada ? C_EXITO : C_AVISO, true));
         textosHero.addView(Ui.tv(c, esTermux
                         ? TermuxInterno.BOOTSTRAP_VERSION + " · "
                                 + formatoBytes(TermuxInterno.BOOTSTRAP_BYTES)
-                        : "Motivo: " + d.motivo,
+                        : conUrl
+                                ? "Rootfs ARM64 verificado · Mínima "
+                                        + formatoBytes(d.bytesMin) + " ("
+                                        + d.bytesMin + " bytes)"
+                                : "Motivo: " + d.motivo,
                 11, Tema.tenue, false));
         hero.addView(textosHero, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(Ui.tarjeta(c, hero));
         // Fila de 3 tiles exacta de cada imagen.
         LinearLayout filaTiles = Ui.row(c);
+        if (nueva) {
+            filaTiles.addView(tileDistroClon(c, prefijo + "estado",
+                    "Estado", activa ? "ACTIVO"
+                            : rootfsInstalado ? "Instalada"
+                            : descargada ? "Descargada" : "No instalada",
+                    "Estado real: " + (activa ? "ACTIVO (descargada y seleccionada)"
+                            : rootfsInstalado ? "rootfs instalado"
+                            : descargada ? "rootfs descargado, "
+                                    + formatoBytes(archivoRootfs.length())
+                            : "sin descargar todavía")),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            filaTiles.addView(tileDistroClon(c, prefijo + "compatibilidad",
+                    "Compatibilidad", abi,
+                    "Compatibilidad real del dispositivo: " + abi
+                            + (conUrl ? "; rootfs ARM64 verificado"
+                                    : "; " + d.motivo)),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            filaTiles.addView(tileDistroClon(c, prefijo + "terminal",
+                    "Terminal Linux", "login PRÓX.",
+                    "PRÓXIMAMENTE: ejecutar/login del rootfs (lanzador proot "
+                            + "sin verificar dentro de FreeLLMAPI); la "
+                            + "descarga Mínima sí es real donde hay rootfs "
+                            + "verificado"),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            root.addView(filaTiles);
+        } else {
         filaTiles.addView(tileDistroClon(c, prefijo + "arquitectura",
                 "Arquitectura", abi,
                 "Arquitectura real del dispositivo: " + abi),
@@ -1935,6 +1991,7 @@ public final class Terminal {
                     new LinearLayout.LayoutParams(0, -2, 1f));
         }
         root.addView(filaTiles);
+        }
         // Descargar <distro> exacto de la imagen.
         LinearLayout cabDescarga = Ui.row(c);
         cabDescarga.setGravity(Gravity.CENTER_VERTICAL);
@@ -1945,8 +2002,8 @@ public final class Terminal {
         textosDescarga.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
         textosDescarga.addView(Ui.tv(c, "Descargar " + titulo, 20,
                 Tema.texto, true));
-        textosDescarga.addView(Ui.tv(c, esTermux
-                        ? "Elige el tamaño de instalación"
+        textosDescarga.addView(Ui.tv(c, nueva || esTermux
+                        ? "Elige el tamaño de la instalación"
                         : "kali".equals(id)
                                 ? "Elige el tipo de instalación"
                                 : "Elige la versión para tu dispositivo",
@@ -1955,8 +2012,9 @@ public final class Terminal {
                 new LinearLayout.LayoutParams(0, -2, 1f));
         cabDescarga.addView(Ui.tv(c, esTermux
                         ? formatoBytes(TermuxInterno.BOOTSTRAP_BYTES)
+                        : conUrl ? formatoBytes(d.bytesMin)
                         : "PRÓXIMAMENTE",
-                13, esTermux ? Omega.CIAN : C_PELIGRO, true));
+                13, prox ? C_PELIGRO : Omega.CIAN, true));
         root.addView(cabDescarga);
         final String nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
         String[][] niveles = esTermux
@@ -1970,6 +2028,28 @@ public final class Terminal {
                         {"completo", "Completa",
                                 "Herramientas extra para desarrollo",
                                 "según paquetes"}}
+                : nueva && conUrl
+                ? new String[][]{
+                        {"minima", "Mínima",
+                                "Solo lo esencial",
+                                formatoBytes(d.bytesMin) + " real"},
+                        {"normal", "Normal ★ Recomendada",
+                                "Recomendada para uso diario",
+                                d.normal + " orientativo"},
+                        {"completo", "Completa",
+                                "Todas las herramientas",
+                                d.completo + " orientativo"}}
+                : nueva
+                ? new String[][]{
+                        {"minima", "Mínima",
+                                "Solo lo esencial",
+                                d.min + " orientativo"},
+                        {"normal", "Normal ★ Recomendada",
+                                "Recomendada para uso diario",
+                                d.normal + " orientativo"},
+                        {"completo", "Completa",
+                                "Todas las herramientas",
+                                d.completo + " orientativo"}}
                 : "kali".equals(id)
                 ? new String[][]{
                         {"minima", "Mínima",
@@ -1996,7 +2076,7 @@ public final class Terminal {
             boolean elegido = nivelId.equals(nivelSel)
                     || ("minimo".equals(nivelSel)
                             && "minima".equals(nivelId));
-            boolean proxNivel = !esTermux || !"minima".equals(nivelId);
+            boolean proxNivel = prox || !"minima".equals(nivelId);
             root.addView(filaClonTer(c, prefijo
                             + ("completo".equals(nivelId) ? "completa" : nivelId), nivel[1],
                     nivel[2], proxNivel,
@@ -2006,9 +2086,10 @@ public final class Terminal {
                             Prefs.put(Prefs.K_TERMINAL_NIVEL, nivelId);
                             if (proxNivel) {
                                 Ui.toast(c, "PRÓXIMAMENTE: "
-                                        + (esTermux
+                                        + (prox ? d.motivo
+                                                : esTermux
                                                 ? "este nivel se forma instalando paquetes con apt/pkg tras el bootstrap; su peso no es fijable antes. La Mínima (bootstrap) sí se descarga de verdad"
-                                                : d.motivo));
+                                                : "este nivel se forma instalando paquetes tras el primer login; su peso no es fijable antes. La Mínima (rootfs verificado) sí se descarga de verdad"));
                             }
                             refrescar.run();
                         }
@@ -2027,19 +2108,60 @@ public final class Terminal {
                                         + TermuxInterno.prefix(c)
                                                 .getAbsolutePath()
                                 : "0 % · Esperando inicio de descarga…"
-                        : "0 % · Sin descarga: " + d.motivo,
+                        : descargada
+                                ? "100 % · Rootfs descargado · "
+                                        + formatoBytes(archivoRootfs.length())
+                                        + " · login PRÓXIMAMENTE (proot)"
+                        : conUrl
+                                ? "0 % · Esperando inicio de descarga…"
+                                : "0 % · Sin descarga: " + d.motivo,
                 12, instalada ? C_EXITO : Tema.tenue, false);
         root.addView(estadoDescarga);
         final boolean[] descargando = {false};
-        String textoDescargar = !esTermux ? "Descargar"
+        final Estado[] estadoDescargaRef = {null};
+        String textoDescargar = prox ? "Descargar"
+                : conUrl && descargada && !seleccionada ? "Activar " + titulo
+                : conUrl && descargada ? "Descargar de nuevo"
+                : conUrl ? "Descargar"
                 : instalada && !seleccionada ? "Activar Termux"
                 : instalada ? "Reinstalar bootstrap" : "Descargar";
         root.addView(botonGrandeTer(c, textoDescargar,
                 new View.OnClickListener() {
                     public void onClick(View v) {
-                        if (!esTermux) {
+                        if (prox) {
                             Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
                                     + ". No se apunta a una URL no oficial ni se finge la descarga");
+                            return;
+                        }
+                        if (conUrl) {
+                            if (descargando[0]) {
+                                Ui.toast(c, "Descarga ya en curso");
+                                return;
+                            }
+                            Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                            if (descargada && !seleccionada) {
+                                Ui.toast(c, titulo + " ACTIVO");
+                                refrescar.run();
+                                return;
+                            }
+                            if (!"minima".equals(nivelSel)
+                                    && !"minimo".equals(nivelSel)) {
+                                Ui.toast(c, "PRÓXIMAMENTE: ese nivel se "
+                                        + "forma con paquetes tras el "
+                                        + "primer login; toca Mínima para "
+                                        + "descargar el rootfs real de "
+                                        + formatoBytes(d.bytesMin));
+                                return;
+                            }
+                            descargando[0] = true;
+                            Estado e = new Estado();
+                            e.act = a;
+                            e.ctx = c;
+                            e.distroSel = id;
+                            e.nivelSel = nivelSel;
+                            estadoDescargaRef[0] = e;
+                            descargarDistro(e, d, barra, estadoDescarga,
+                                    estadoDescarga);
                             return;
                         }
                         if (descargando[0]) {
@@ -2115,7 +2237,16 @@ public final class Terminal {
         root.addView(botonGrandeTer(c, "Cancelar",
                 new View.OnClickListener() {
                     public void onClick(View v) {
-                        if (descargando[0]) {
+                        if (descargando[0] && estadoDescargaRef[0] != null) {
+                            estadoDescargaRef[0].cancelarDescarga = true;
+                            if (estadoDescargaRef[0].conexionDescarga != null) {
+                                estadoDescargaRef[0].conexionDescarga
+                                        .disconnect();
+                            }
+                            descargando[0] = false;
+                            Ui.toast(c, "Descarga cancelada; parcial "
+                                    + "conservado para reanudar");
+                        } else if (descargando[0]) {
                             Ui.toast(c, "Descarga en curso: no cancelable "
                                     + "desde aquí; espera a que termine");
                         } else {
@@ -3476,9 +3607,11 @@ public final class Terminal {
                         : tamanoNivel(e, d), 10,
                 descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
         celda.setOnClickListener(v -> {
-            // 082-084 clonadas; el resto conserva su diálogo real.
+            // 082-088 clonadas; el resto conserva su diálogo real.
             if ("termux".equals(d.id) || "kali".equals(d.id)
-                    || "parrot".equals(d.id)) {
+                    || "parrot".equals(d.id) || "debian".equals(d.id)
+                    || "ubuntu".equals(d.id) || "arch".equals(d.id)
+                    || "fedora".equals(d.id)) {
                 e.act.mostrar(vistaDistroClon(e.act, d.id), d.corto);
             } else {
                 dialogoDistro(e, d);

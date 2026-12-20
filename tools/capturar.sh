@@ -152,6 +152,10 @@ cap 101-Terminal-Estilo-Fuentes "terminal:fuentes"
 cap 102-Terminal-Distribucion-Termux "terminal:termux"
 cap 103-Terminal-Distribucion-Kali "terminal:kali"
 cap 104-Terminal-Distribucion-Parrot "terminal:parrot"
+cap 105-Terminal-Distribucion-Debian "terminal:debian"
+cap 106-Terminal-Distribucion-Ubuntu "terminal:ubuntu"
+cap 107-Terminal-Distribucion-Arch "terminal:arch"
+cap 108-Terminal-Distribucion-Fedora "terminal:fedora"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
