@@ -8,8 +8,8 @@ android {
         applicationId = 'com.dujani.freellmapi'
         minSdk = 31
         targetSdk = 36
-        versionCode = 179
-        versionName = '1.7.7-Alfa'
+        versionCode = 180
+        versionName = '1.7.8-Alfa'
         ndk { abiFilters((project.findProperty('abi') ?: 'arm64-v8a').toString()) }
     }
 
@@ -39,4 +39,6 @@ android {
 dependencies {
     implementation 'com.google.android.filament:filament-android:1.71.6'
     implementation 'com.google.android.filament:gltfio-android:1.71.6'
+    // QR real del diálogo 104 Compartir endpoint (Apache-2.0).
+    implementation 'com.google.zxing:core:3.5.3'
 }

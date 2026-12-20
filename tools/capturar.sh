@@ -168,6 +168,10 @@ cap 117-Terminal-Distribucion-Manjaro "terminal:manjaro"
 cap 118-Terminal-Distribucion-Artix "terminal:artix"
 cap 119-Terminal-Distribucion-NixOS "terminal:nixos"
 cap 120-Dialogos-Descargar-distribucion "terminal:descargar"
+cap 121-Dialogos-Ordenar-catalogo-local "dialogo:ordenar"
+cap 122-Dialogos-Cambiar-modelo-Chat "dialogo:cambiar-modelo"
+cap 123-Dialogos-Confirmar-detener-servidor "dialogo:detener"
+cap 124-Dialogos-Compartir-endpoint "dialogo:compartir"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

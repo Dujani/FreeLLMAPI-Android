@@ -400,6 +400,9 @@ public class MainActivity extends Activity {
     public void irA(String seccion) {
         seccionActual = seccion;
         if (seccion.startsWith("pantalla:")) seccion = "inicio";
+        String claveDialogo = seccion.startsWith("dialogo:")
+                ? seccion.substring("dialogo:".length()) : null;
+        if (claveDialogo != null) seccion = "mas";
         if (seccion.startsWith("auditoria:")) seccion = "auditoria";
         if (seccion.startsWith("terminal:")) seccion = "terminal";
         if (seccion.startsWith("multimedia:")) {
@@ -412,6 +415,19 @@ public class MainActivity extends Activity {
         // Reconstruir barra para marcar activo
         raiz.removeViewAt(raiz.getChildCount() - 1);
         raiz.addView(barraInferior());
+        if (claveDialogo != null) {
+            switch (claveDialogo) {
+                case "ordenar":
+                    mostrar(vistaDialogo101(), "Ordenar catálogo local"); break;
+                case "cambiar-modelo":
+                    mostrar(vistaDialogo102(), "Cambiar modelo Chat"); break;
+                case "detener":
+                    mostrar(vistaDialogo103(), "Confirmar detener servidor"); break;
+                default:
+                    mostrar(vistaDialogo104(), "Compartir endpoint"); break;
+            }
+            return;
+        }
         switch (seccion) {
             case "modelos": mostrar(vistaModelos(), "Modelos"); break;
             case "chat": mostrar(vistaChat(), "Chat"); break;
@@ -513,12 +529,8 @@ public class MainActivity extends Activity {
         if (!motorActivo() && !"INICIANDO".equals(MotorService.estado)) {
             Ui.toast(this, "El servidor ya está detenido"); return;
         }
-        Ui.dialogo(this)
-                .setTitle("Detener servidor")
-                .setMessage("Se detendrá el motor local. Las apps que usen "
-                        + Red.ENDPOINT_V1 + " dejarán de responder hasta iniciarlo de nuevo.")
-                .setPositiveButton("Detener", (d, w) -> detenerMotor())
-                .setNegativeButton("Cancelar", null).show();
+        // 103 Confirmar detener servidor clonado (diálogo real).
+        mostrarDialogoClon(alCerrar -> construirDialogo103(alCerrar));
     }
 
     private boolean hayConexion() {
@@ -1040,6 +1052,10 @@ public class MainActivity extends Activity {
         TextView endpoint = Ui.tv(this, Red.ENDPOINT_V1, 12.5f, Omega.CIAN, true);
         endpoint.setOnClickListener(v -> copiar(Red.ENDPOINT_V1));
         datos.addView(endpoint);
+        // 104 Compartir endpoint clonado (diálogo real con QR).
+        datos.addView(Ui.btn(this, "Compartir endpoint", false,
+                v -> mostrarDialogoClon(
+                        alCerrar -> construirDialogo104(alCerrar))));
         final String tiempo = tiempoActivoTexto();
         final TextView tvDatos = Ui.tv(this,
                 "◷ Tiempo activo " + tiempo + "\n⚡ — peticiones", 11.5f, Tema.tenue, false);
@@ -2250,12 +2266,11 @@ public class MainActivity extends Activity {
             JSONObject m = modelosCache.optJSONObject(i);
             if (m != null && m.optBoolean("enabled", true)) nombres.add(m.optString("modelId"));
         }
-        Ui.dialogo(this).setTitle("Modelo")
-                .setItems(nombres.toArray(new String[0]), (d, w) -> {
-                    modeloChat = w == 0 ? "auto" : w == 1 ? "fusion" : nombres.get(w);
-                    if (deteccion != null) deteccion.setText("Modelo " + modeloChat);
-                    irA(seccionActual);
-                }).show();
+        // 102 Cambiar modelo Chat clonado (diálogo real).
+        mostrarDialogoClon(alCerrar -> construirDialogo102(() -> {
+            if (deteccion != null) deteccion.setText("Modelo " + modeloChat);
+            irA(seccionActual);
+        }, alCerrar));
     }
 
     private void enviarChat(android.widget.EditText entrada, LinearLayout mensajes, TextView deteccion) {
@@ -2315,6 +2330,532 @@ public class MainActivity extends Activity {
             int n = in.read(buf);
             return n > 0 ? new String(buf, 0, n, "UTF-8") : "";
         } catch (Exception e) { return "[no se pudo leer: " + e.getMessage() + "]"; }
+    }
+
+    // ---------------- DIÁLOGOS 101-104 clonados ----------------
+    // Organización tal cual cada imagen + assets exactos recortados,
+    // sobre el módulo real conservado debajo (opción 2 de la skill,
+    // honesto: no desde cero ni 1:1). El mismo constructor sirve
+    // para el diálogo real y para su pantalla dialogo:<clave>
+    // (captura CI), como se hizo con el 100. Datos reales; lo que
+    // no tiene capacidad real lleva PRÓXIMAMENTE rojo y motivo.
+
+    private LinearLayout cabDialogoClon(String asset, String titulo,
+            String sub, Runnable alCerrar) {
+        LinearLayout cab = Ui.row(this);
+        cab.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(this, asset)) cab.addView(Clon.asset(this, asset, 64));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
+        textos.addView(Ui.tv(this, titulo, 21, Tema.texto, true));
+        textos.addView(Ui.tv(this, sub, 12.5f, Tema.tenue, false));
+        cab.addView(textos, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView x = Ui.tv(this, "✕", 18, Omega.CIAN, true);
+        x.setGravity(Gravity.CENTER);
+        x.setBackground(Clon.chipContorno(this, Clon.CIAN));
+        x.setLayoutParams(new LinearLayout.LayoutParams(
+                Ui.dp(this, 42), Ui.dp(this, 42)));
+        x.setOnClickListener(v -> { if (alCerrar != null) alCerrar.run(); });
+        Clon.animarPresion(x);
+        cab.addView(x);
+        return cab;
+    }
+
+    private View filaDialogoClon(String asset, String nombre, String sub,
+            boolean prox, boolean sel, View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(this,
+                sel ? Clon.VIOLETA : Clon.CIAN, 18f, sel));
+        fila.setPadding(Ui.dp(this, 10), Ui.dp(this, 8),
+                Ui.dp(this, 12), Ui.dp(this, 8));
+        if (Clon.hayAsset(this, asset)) fila.addView(Clon.asset(this, asset, 58));
+        LinearLayout textos = Ui.col(this);
+        textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
+        textos.addView(Ui.tv(this, nombre, 17, Tema.texto, true));
+        if (prox) {
+            TextView p = Omega.proximamente(this);
+            p.setGravity(Gravity.START);
+            textos.addView(p);
+        }
+        if (sub != null) textos.addView(Ui.tv(this, sub, 12, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView marca = Ui.tv(this, sel ? "✓" : "○", 20,
+                sel ? Omega.CIAN : Tema.tenue, true);
+        marca.setGravity(Gravity.CENTER);
+        marca.setLayoutParams(new LinearLayout.LayoutParams(
+                Ui.dp(this, 40), Ui.dp(this, 40)));
+        fila.addView(marca);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Ui.dp(this, prox ? 104 : 92));
+        lp.setMargins(Ui.dp(this, 2), Ui.dp(this, 5),
+                Ui.dp(this, 2), Ui.dp(this, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
+    }
+
+    private View botonesDialogoClon(String txtCancelar, String txtOk,
+            boolean okPeligro, Runnable alCancelar, Runnable alOk) {
+        LinearLayout fila = Ui.row(this);
+        Button cancelar = Ui.btn(this, "✕  " + txtCancelar, false,
+                v -> { if (alCancelar != null) alCancelar.run(); });
+        cancelar.setBackground(Clon.botonContorno(this, Clon.ERROR, 16f));
+        cancelar.setTextColor(0xFFF2A0A4);
+        cancelar.setLayoutParams(new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 58), 1f));
+        fila.addView(cancelar);
+        Button ok = Ui.btn(this, (okPeligro ? "■  " : "✓  ") + txtOk, true,
+                v -> { if (alOk != null) alOk.run(); });
+        if (okPeligro) {
+            ok.setBackground(Clon.botonRelleno(this,
+                    0xFFE4575C, 0xFF8E1F2F, 16f));
+            ok.setTextColor(0xFFFFFFFF);
+        }
+        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 58), 1f);
+        okLp.setMargins(Ui.dp(this, 10), 0, 0, 0);
+        ok.setLayoutParams(okLp);
+        fila.addView(ok);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
+        fila.setLayoutParams(lp);
+        return fila;
+    }
+
+    private void mostrarDialogoClon(java.util.function.Function<Runnable, View> constructor) {
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        View vista = constructor.apply(() -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        android.widget.ScrollView scroll = Ui.scroll(this, vista);
+        holder[0] = Ui.dialogo(this).setView(scroll).create();
+        holder[0].show();
+    }
+
+    private LinearLayout raizDialogoClon(String titulo, String migas,
+            String seccionPadre) {
+        LinearLayout root = Ui.col(this);
+        root.setPadding(Ui.dp(this, 10), Ui.dp(this, 6),
+                Ui.dp(this, 10), Ui.dp(this, 6));
+        TextView m = Ui.tv(this, migas, 13, Omega.CIAN, true);
+        m.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 2));
+        root.addView(m);
+        TextView t = Ui.tv(this, titulo, 28, Tema.texto, true);
+        t.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), Ui.dp(this, 8));
+        root.addView(t);
+        return root;
+    }
+
+    // ---- 101 Ordenar catálogo local ----
+    private long fechaDescargaLocal(String nombre) {
+        JSONArray arr = modelosLocales();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && nombre.equals(o.optString("nombre")))
+                return o.optLong("fecha", 0);
+        }
+        return 0;
+    }
+
+    private View construirDialogo101(String ordenActual,
+            java.util.function.Consumer<String> alAplicar, Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 12), Ui.dp(this, 10),
+                Ui.dp(this, 12), Ui.dp(this, 10));
+        col.addView(cabDialogoClon("asset_d101_ordenar",
+                "Ordenar catálogo local",
+                "Elige el criterio para mostrar tus modelos", alCerrar));
+        final String[] sel = {ordenActual};
+        LinearLayout filas = Ui.col(this);
+        col.addView(filas);
+        final Runnable[] pintar = new Runnable[1];
+        pintar[0] = () -> {
+            filas.removeAllViews();
+            boolean esNombre = "Nombre A-Z".equals(sel[0]);
+            boolean esTamano = sel[0].startsWith("Tamaño");
+            boolean esCompat = sel[0].startsWith("Recomendados");
+            boolean esFecha = "Fecha de descarga".equals(sel[0]);
+            filas.addView(filaDialogoClon("asset_d101_az", "Nombre A-Z",
+                    "Orden alfabético de la A a la Z", false, esNombre,
+                    v -> { sel[0] = "Nombre A-Z"; pintar[0].run(); }));
+            filas.addView(filaDialogoClon("asset_d101_tamano", "Tamaño",
+                    esTamano && "Tamaño mayor".equals(sel[0])
+                            ? "De mayor a menor · toca otra vez para invertir"
+                            : "De menor a mayor · toca otra vez para invertir",
+                    false, esTamano, v -> {
+                        sel[0] = "Tamaño menor".equals(sel[0])
+                                ? "Tamaño mayor" : "Tamaño menor";
+                        pintar[0].run();
+                    }));
+            filas.addView(filaDialogoClon("asset_d101_compat",
+                    "Compatibilidad",
+                    esCompat ? "Modelos compatibles primero · "
+                            + sel[0] + " · toca para cambiar el mínimo"
+                            : "Modelos compatibles primero",
+                    false, esCompat, v -> {
+                        String[] umbrales = {"Recomendados 100 %",
+                                "Recomendados 90 %", "Recomendados 80 %",
+                                "Recomendados 60 %", "Recomendados 50 %"};
+                        int idx = 4;
+                        for (int i = 0; i < umbrales.length; i++)
+                            if (umbrales[i].equals(sel[0])) idx = i;
+                        sel[0] = esCompat
+                                ? umbrales[(idx + 1) % umbrales.length]
+                                : umbrales[idx];
+                        pintar[0].run();
+                    }));
+            filas.addView(filaDialogoClon("asset_d101_fecha",
+                    "Fecha de descarga",
+                    "Más recientes primero · " + modelosLocales().length()
+                            + " descargado(s) en este dispositivo",
+                    false, esFecha,
+                    v -> { sel[0] = "Fecha de descarga"; pintar[0].run(); }));
+        };
+        pintar[0].run();
+        col.addView(botonesDialogoClon("Cancelar", "Aplicar", false,
+                alCerrar, () -> {
+                    if (alAplicar != null) alAplicar.accept(sel[0]);
+                    if (alCerrar != null) alCerrar.run();
+                }));
+        return col;
+    }
+
+    private View vistaDialogo101() {
+        LinearLayout root = raizDialogoClon("Ordenar catálogo local",
+                "Diálogos  ›  Ordenar catálogo local", "ia-local");
+        final String[] orden = {"Recomendados 50 %"};
+        LinearLayout tarjeta = Ui.col(this);
+        final Runnable[] repintar = new Runnable[1];
+        repintar[0] = () -> {
+            tarjeta.removeAllViews();
+            tarjeta.addView(construirDialogo101(orden[0], nuevo -> {
+                orden[0] = nuevo;
+                Ui.toast(this, "Orden aplicado: " + nuevo
+                        + " · el catálogo real va debajo");
+                repintar[0].run();
+            }, () -> irA("ia-local")));
+        };
+        repintar[0].run();
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15,
+                Tema.texto, true));
+        root.addView(contenidoIaLocal(true));
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 102 Cambiar modelo Chat ----
+    private View construirDialogo102(Runnable alAplicar, Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 12), Ui.dp(this, 10),
+                Ui.dp(this, 12), Ui.dp(this, 10));
+        col.addView(cabDialogoClon("asset_d102_hero", "Cambiar modelo",
+                "Elige el modelo para esta conversación", alCerrar));
+        LinearLayout actual = Ui.row(this);
+        actual.setGravity(Gravity.CENTER_VERTICAL);
+        actual.setBackground(Clon.cristal(this, Clon.CIAN, 16f, false));
+        actual.setPadding(Ui.dp(this, 14), Ui.dp(this, 10),
+                Ui.dp(this, 14), Ui.dp(this, 10));
+        actual.addView(Ui.tv(this, "Modelo actual", 14, Tema.tenue, false),
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        actual.addView(Ui.tv(this, modeloChat
+                + ("auto".equals(modeloChat) ? "  ⚡ AUTO" : ""),
+                15, Omega.CIAN, true));
+        LinearLayout.LayoutParams actualLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        actualLp.setMargins(Ui.dp(this, 2), Ui.dp(this, 8),
+                Ui.dp(this, 2), Ui.dp(this, 8));
+        actual.setLayoutParams(actualLp);
+        col.addView(actual);
+        final String[] sel = {modeloChat};
+        LinearLayout filas = Ui.col(this);
+        col.addView(filas);
+        final Runnable[] pintar = new Runnable[1];
+        pintar[0] = () -> {
+            filas.removeAllViews();
+            filas.addView(filaDialogoClon("asset_d102_auto", "Automático",
+                    "RECOMENDADO · Detecta el mejor modelo disponible",
+                    false, "auto".equals(sel[0]),
+                    v -> { sel[0] = "auto"; pintar[0].run(); }));
+            filas.addView(filaDialogoClon("asset_d102_smol", "SmolLM2",
+                    "Ligero · Rápido · Local · falta runtime llama.cpp ARM64",
+                    true, false, v -> Ui.toast(this,
+                            "PRÓXIMAMENTE: SmolLM2 local sin runtime "
+                                    + "llama.cpp ARM64 dentro de la APK")));
+            filas.addView(filaDialogoClon("asset_d102_qwen", "Qwen3",
+                    "Equilibrado · Multilingüe · falta runtime llama.cpp ARM64",
+                    true, false, v -> Ui.toast(this,
+                            "PRÓXIMAMENTE: Qwen3 local sin runtime "
+                                    + "llama.cpp ARM64 dentro de la APK")));
+            filas.addView(filaDialogoClon("asset_d102_local", "Modelo local",
+                    modelosLocales().length() + " descargado(s) · "
+                            + "descargar y gestionar en IA local",
+                    false, false, v -> {
+                        if (alCerrar != null) alCerrar.run();
+                        irA("ia-local");
+                    }));
+            // Conservado debajo de la imagen: fusión y modelos reales
+            // del motor, seleccionables de verdad.
+            filas.addView(Ui.tv(this, "Modelos reales del motor", 14,
+                    Tema.texto, true));
+            filas.addView(filaDialogoClon("asset_d102_auto", "Fusión",
+                    "Varios modelos del router", false,
+                    "fusion".equals(sel[0]),
+                    v -> { sel[0] = "fusion"; pintar[0].run(); }));
+            int mostrados = 0;
+            for (int i = 0; i < modelosCache.length() && mostrados < 20; i++) {
+                JSONObject m = modelosCache.optJSONObject(i);
+                if (m == null || !m.optBoolean("enabled", true)) continue;
+                final String id = m.optString("modelId");
+                if (id.isEmpty()) continue;
+                mostrados++;
+                String sub = nombreProveedor(m.optString("platform"));
+                if (m.optInt("contextWindow") > 0)
+                    sub += " · " + fmtNum(m.optInt("contextWindow")) + " ctx";
+                filas.addView(filaDialogoClon("asset_d102_qwen", id, sub,
+                        false, id.equals(sel[0]),
+                        v -> { sel[0] = id; pintar[0].run(); }));
+            }
+            if (mostrados == 0) filas.addView(Ui.tv(this,
+                    motorActivo()
+                            ? "El motor no devolvió modelos activos todavía"
+                            : "Motor " + MotorService.estado
+                                    + ": inicia el servidor para listar "
+                                    + "modelos reales",
+                    12.5f, Tema.tenue, false));
+        };
+        pintar[0].run();
+        col.addView(botonesDialogoClon("Cancelar", "Aceptar", false,
+                alCerrar, () -> {
+                    modeloChat = sel[0];
+                    if (alAplicar != null) alAplicar.run();
+                    if (alCerrar != null) alCerrar.run();
+                }));
+        return col;
+    }
+
+    private View vistaDialogo102() {
+        LinearLayout root = raizDialogoClon("Cambiar modelo Chat",
+                "Diálogos  ›  Cambiar modelo Chat", "chat");
+        LinearLayout tarjeta = Ui.col(this);
+        final Runnable[] repintar = new Runnable[1];
+        repintar[0] = () -> {
+            tarjeta.removeAllViews();
+            tarjeta.addView(construirDialogo102(() -> {
+                Ui.toast(this, "Modelo de Chat: " + modeloChat);
+                repintar[0].run();
+            }, () -> irA("chat")));
+        };
+        repintar[0].run();
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15,
+                Tema.texto, true));
+        root.addView(vistaChat());
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 103 Confirmar detener servidor ----
+    private View construirDialogo103(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(this, 16), Ui.dp(this, 14),
+                Ui.dp(this, 16), Ui.dp(this, 12));
+        if (Clon.hayAsset(this, "asset_d103_servidor"))
+            col.addView(Clon.asset(this, "asset_d103_servidor", 150));
+        TextView titulo = Ui.tv(this, "¿Detener el servidor?", 24,
+                Tema.texto, true);
+        titulo.setGravity(Gravity.CENTER);
+        col.addView(titulo);
+        TextView sub = Ui.tv(this, "Se cerrarán las conexiones activas\n"
+                + "del puerto " + Red.PUERTO_MOTOR + ".", 14,
+                Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER);
+        col.addView(sub);
+        TextView estado = Ui.tv(this, "Estado real: " + MotorService.estado
+                + " · " + Red.ENDPOINT_V1, 12,
+                motorActivo() ? Tema.exito : Tema.tenue, true);
+        estado.setGravity(Gravity.CENTER);
+        col.addView(estado);
+        col.addView(botonesDialogoClon("Cancelar", "Detener servidor",
+                true, alCerrar, () -> {
+                    if (motorActivo()
+                            || "INICIANDO".equals(MotorService.estado)) {
+                        detenerMotor();
+                        Ui.toast(this, "Deteniendo servidor…");
+                    } else {
+                        Ui.toast(this, "El servidor ya está detenido ("
+                                + MotorService.estado + ")");
+                    }
+                    if (alCerrar != null) alCerrar.run();
+                }));
+        return col;
+    }
+
+    private View vistaDialogo103() {
+        LinearLayout root = raizDialogoClon("Confirmar detener servidor",
+                "Diálogos  ›  Confirmar detener servidor", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        final Runnable[] repintar = new Runnable[1];
+        repintar[0] = () -> {
+            tarjeta.removeAllViews();
+            tarjeta.addView(construirDialogo103(() -> irA("inicio")));
+        };
+        repintar[0].run();
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15,
+                Tema.texto, true));
+        root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 104 Compartir endpoint ----
+    private android.graphics.Bitmap qrEndpoint(String texto) {
+        try {
+            com.google.zxing.qrcode.QRCodeWriter writer =
+                    new com.google.zxing.qrcode.QRCodeWriter();
+            com.google.zxing.common.BitMatrix matriz = writer.encode(texto,
+                    com.google.zxing.BarcodeFormat.QR_CODE, 640, 640);
+            android.graphics.Bitmap bmp = android.graphics.Bitmap
+                    .createBitmap(640, 640,
+                            android.graphics.Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < 640; y++)
+                for (int x = 0; x < 640; x++)
+                    bmp.setPixel(x, y, matriz.get(x, y)
+                            ? 0xFF000000 : 0xFFFFFFFF);
+            return bmp;
+        } catch (Exception e) { return null; }
+    }
+
+    private View botonAnchoDialogo(String asset, String texto, int desde,
+            int hasta, boolean contorno, View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.CENTER);
+        fila.setBackground(contorno
+                ? Clon.botonContorno(this, Clon.ERROR, 16f)
+                : Clon.botonRelleno(this, desde, hasta, 16f));
+        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 8),
+                Ui.dp(this, 14), Ui.dp(this, 8));
+        if (Clon.hayAsset(this, asset)) fila.addView(Clon.asset(this, asset, 40));
+        TextView t = Ui.tv(this, texto, 18, 0xFFFFFFFF, true);
+        t.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        fila.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 62));
+        lp.setMargins(Ui.dp(this, 2), Ui.dp(this, 5),
+                Ui.dp(this, 2), Ui.dp(this, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
+    }
+
+    private View construirDialogo104(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 10),
+                Ui.dp(this, 14), Ui.dp(this, 12));
+        col.addView(cabDialogoClon("asset_d104_compartir",
+                "Compartir endpoint",
+                "Diálogos  ›  Compartir endpoint", alCerrar));
+        TextView sub = Ui.tv(this, "Escanea el código QR para conectar\n"
+                + "otros dispositivos a este endpoint.", 13.5f,
+                Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        col.addView(sub);
+        android.graphics.Bitmap qr = qrEndpoint(Red.ENDPOINT_V1);
+        if (qr != null) {
+            android.widget.ImageView img = new android.widget.ImageView(this);
+            img.setImageBitmap(qr);
+            img.setBackgroundColor(0xFFFFFFFF);
+            int pad = Ui.dp(this, 10);
+            img.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 240), Ui.dp(this, 240));
+            qrLp.gravity = Gravity.CENTER_HORIZONTAL;
+            img.setLayoutParams(qrLp);
+            col.addView(img);
+        } else {
+            col.addView(Ui.tv(this, "PRÓXIMAMENTE: no se pudo generar "
+                    + "el QR en este dispositivo", 13, Omega.ROJO_PROXIMAMENTE,
+                    true));
+        }
+        LinearLayout filaUrl = Ui.row(this);
+        filaUrl.setGravity(Gravity.CENTER_VERTICAL);
+        filaUrl.setBackground(Clon.cristal(this, Clon.CIAN, 16f, false));
+        filaUrl.setPadding(Ui.dp(this, 10), Ui.dp(this, 8),
+                Ui.dp(this, 12), Ui.dp(this, 8));
+        if (Clon.hayAsset(this, "asset_d104_enlace"))
+            filaUrl.addView(Clon.asset(this, "asset_d104_enlace", 42));
+        TextView url = Ui.tv(this, Red.ENDPOINT_V1, 16, Tema.texto, true);
+        url.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        filaUrl.addView(url, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaUrl.addView(Ui.tv(this, "⧉", 18, Omega.CIAN, true));
+        filaUrl.setOnClickListener(v -> copiar(Red.ENDPOINT_V1));
+        Clon.animarPresion(filaUrl);
+        LinearLayout.LayoutParams urlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        urlLp.setMargins(Ui.dp(this, 2), Ui.dp(this, 12),
+                Ui.dp(this, 2), Ui.dp(this, 8));
+        filaUrl.setLayoutParams(urlLp);
+        col.addView(filaUrl);
+        String ip = ipLocal();
+        if (ip != null && !ip.isEmpty()) {
+            TextView lan = Ui.tv(this, "Red local: http://" + ip + ":"
+                    + Red.PUERTO_MOTOR + "/v1", 12.5f, Tema.tenue, false);
+            lan.setGravity(Gravity.CENTER);
+            lan.setOnClickListener(v -> copiar("http://" + ip + ":"
+                    + Red.PUERTO_MOTOR + "/v1"));
+            col.addView(lan);
+        }
+        col.addView(botonAnchoDialogo("asset_d104_copiar", "Copiar",
+                Clon.CIAN, Clon.AZUL, false,
+                v -> copiar(Red.ENDPOINT_V1)));
+        col.addView(botonAnchoDialogo("asset_d104_enviar", "Compartir",
+                Clon.VIOLETA, Clon.MAGENTA, false, v -> {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(Intent.EXTRA_TEXT, Red.ENDPOINT_V1);
+                        startActivity(Intent.createChooser(i,
+                                "Compartir endpoint"));
+                    } catch (Exception e) {
+                        Ui.toast(this, "No se pudo compartir: "
+                                + e.getMessage());
+                    }
+                }));
+        col.addView(botonAnchoDialogo("asset_d104_cerrar", "Cerrar",
+                0, 0, true,
+                v -> { if (alCerrar != null) alCerrar.run(); }));
+        TextView pie = Ui.tv(this, (motorActivo() ? "● " : "○ ")
+                + "Conexión local · Red local · servidor "
+                + MotorService.estado, 12,
+                motorActivo() ? Tema.exito : Tema.tenue, true);
+        pie.setGravity(Gravity.CENTER);
+        pie.setPadding(0, Ui.dp(this, 8), 0, 0);
+        col.addView(pie);
+        return col;
+    }
+
+    private View vistaDialogo104() {
+        LinearLayout root = raizDialogoClon("Compartir endpoint",
+                "Diálogos  ›  Compartir endpoint", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        tarjeta.addView(construirDialogo104(() -> irA("inicio")));
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15,
+                Tema.texto, true));
+        root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
     }
 
     // ---------------- CLAVES (04) + IA LOCAL (15) ----------------
@@ -2762,13 +3303,16 @@ public class MainActivity extends Activity {
             String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "—";
             filaDisp.addView(Ui.tv(this, fichaDispositivo(), 12, Omega.CIAN, true),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            filaDisp.addView(Ui.btn(this, "Ordenar: " + ordenSel[0] + " ▾", false, v -> {
-                String[] ops = {"Recomendados 100 %", "Recomendados 90 %",
-                    "Recomendados 80 %", "Recomendados 60 %",
-                    "Recomendados 50 %", "Tamaño menor", "Tamaño mayor"};
-                Ui.dialogo(this).setTitle("Ordenar catálogo local")
-                        .setItems(ops, (d, w) -> { ordenSel[0] = ops[w]; pintarRef[0].run(); }).show();
-            }));
+            final Button[] btnOrden = new Button[1];
+            btnOrden[0] = Ui.btn(this, "Ordenar: " + ordenSel[0] + " ▾", false, v ->
+                // 101 Ordenar catálogo local clonado (diálogo real).
+                mostrarDialogoClon(alCerrar -> construirDialogo101(ordenSel[0],
+                        nuevo -> {
+                            ordenSel[0] = nuevo;
+                            btnOrden[0].setText("Ordenar: " + nuevo + " ▾");
+                            pintarRef[0].run();
+                        }, alCerrar)));
+            filaDisp.addView(btnOrden[0]);
             col.addView(filaDisp);
             final android.widget.EditText buscarFinal = buscar;
             buscar.addTextChangedListener(new android.text.TextWatcher() {
@@ -2787,7 +3331,17 @@ public class MainActivity extends Activity {
                     if (!q.isEmpty() && !m[0].toLowerCase(Locale.US).contains(q)) continue;
                     modelos.add(m);
                 }
-                if (ordenSel[0].startsWith("Recomendados")) {
+                if ("Nombre A-Z".equals(ordenSel[0])) {
+                    Collections.sort(modelos, (a, b) ->
+                            a[0].compareToIgnoreCase(b[0]));
+                } else if ("Fecha de descarga".equals(ordenSel[0])) {
+                    Collections.sort(modelos, (a, b) -> {
+                        int c = Long.compare(fechaDescargaLocal(b[0]),
+                                fechaDescargaLocal(a[0]));
+                        return c != 0 ? c
+                                : a[0].compareToIgnoreCase(b[0]);
+                    });
+                } else if (ordenSel[0].startsWith("Recomendados")) {
                     int umbral = Integer.parseInt(
                             ordenSel[0].replaceAll("[^0-9]", ""));
                     modelos.removeIf(m -> compatibilidadLocal(m) < umbral);
@@ -3238,6 +3792,7 @@ public class MainActivity extends Activity {
                 o.put("nombre", m[0]);
                 o.put("archivo", destino.getAbsolutePath());
                 o.put("bytes", destino.length());
+                o.put("fecha", System.currentTimeMillis());
                 arr.put(o);
                 Prefs.putArr(Prefs.K_MODELOS_LOCALES, arr);
                 handler.post(() -> {

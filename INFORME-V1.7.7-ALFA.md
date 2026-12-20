@@ -54,3 +54,18 @@ Verificación local: 21/21 assets 240×240, referencias 097–100
 presentes, capturas 117–120 mapeadas, `comparar.py` compila y
 `capturar.sh` sintaxis OK. Honesto: clase E esperada, no 1:1 ni
 perfecto. Siguiente pantalla del bucle: 101 Ordenar catálogo local.
+
+## Entrega (cierre 2026-12-20)
+Push main 6e3f246 (incluye informe v1.7.6 cerrado), CI verde
+50623699454 (compilar, pruebas CVE y emulador ADB), capturas
+117–120 limpias (117 revisada visualmente, sin diálogo del
+emulador). Firmada Termux CN=Dujani v3 (certificado
+49348fd3…fc8a), 101.420.581 bytes, SHA-256
+5d313db4ba78d9b6818487fc3cb072c6dc836ad4cd295bf030c83201745bb2d0.
+APK your_files/FreeLLMAPI v1.7.7 Alfa.apk + captura real 097.
+Instalable encima de v1.7.6 deteniendo servidor 3001. Sin
+release/instalar/Shizuku. Snapshot v1.7.7-snapshot-local.tgz.
+SSIM/PSNR/DeltaE (pad, crop_ref 64; captura 976×2192): 097
+0,3405/12,32/25,75 (ref 1008×2240, no strict) · 098
+0,3080/11,81/27,79 (strict) · 099 0,3229/12,03/25,98 (strict) ·
+100 0,3318/12,45/25,01 (ref 1088×2320, no strict). Clase E, no 1:1.
