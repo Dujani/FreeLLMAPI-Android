@@ -72,7 +72,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "56-Auditoria-Depuracion-inalambrica": "036",
         "57-Auditoria-Conexion-USB-universal": "037",
         "58-Auditoria-Hallazgos": "038", "59-Auditoria-Plan": "039",
-        "60-Auditoria-Flujo": "040"}
+        "60-Auditoria-Flujo": "040",
+        "61-Auditoria-Android-Aplicaciones": "041",
+        "62-Auditoria-Android-APK": "042",
+        "63-Auditoria-Android-Ecosistema": "043",
+        "64-Auditoria-Android-Dispositivo": "044"}
 EXTS = (".webp", ".png")
 
 

@@ -6,6 +6,7 @@ adb devices
 # sean píxel a píxel sin reescalar. 380 dpi => 976*160/380 = 410,9 dp de
 # ancho (~411 dp) y 2192*160/380 = 922,9 dp de alto. (Antes: 1008x2240 con
 # la densidad del perfil pixel_6, 420 dpi = 384 dp, otra escala de layout.)
+adb shell settings put global hide_error_dialogs 1
 adb shell wm size 976x2192
 adb shell wm density 380
 adb shell wm size
@@ -94,6 +95,10 @@ cap 57-Auditoria-Conexion-USB-universal "auditoria:Conexión USB universal"
 cap 58-Auditoria-Hallazgos "auditoria:Hallazgos"
 cap 59-Auditoria-Plan "auditoria:Plan"
 cap 60-Auditoria-Flujo "auditoria:Flujo"
+cap 61-Auditoria-Android-Aplicaciones "auditoria:Aplicaciones"
+cap 62-Auditoria-Android-APK "auditoria:APK"
+cap 63-Auditoria-Android-Ecosistema "auditoria:EcosistemaAndroid"
+cap 64-Auditoria-Android-Dispositivo "auditoria:Dispositivo"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

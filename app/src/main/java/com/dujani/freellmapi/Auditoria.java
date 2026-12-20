@@ -366,6 +366,8 @@ public class Auditoria {
                 a.mostrar(envolver(a, "Ecosistema Android", vistaEcosistemaAndroid(a)), "Ecosistema Android"); break;
             case "APK":
                 a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"); break;
+            case "Dispositivo":
+                a.mostrar(envolver(a, "Dispositivo", vistaDispositivo(a)), "Dispositivo"); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -1108,9 +1110,23 @@ public class Auditoria {
      *  reales) se conserva debajo, nada perdido. */
     private static View cabeceraRejilla(final MainActivity a, String titulo,
             String[][] tiles, View.OnClickListener[] acciones) {
+        return cabeceraRejillaMigas(a, "Más  ›  Auditoría  ›  " + titulo,
+                titulo, tiles, acciones);
+    }
+
+    /** 041-044: migas Más › Auditoría › Android › título, rejilla 3x4. */
+    private static View cabeceraRejillaAndroid(final MainActivity a, String titulo,
+            String[][] tiles, View.OnClickListener[] acciones) {
+        return cabeceraRejillaMigas(a,
+                "Más  ›  Auditoría  ›  Android  ›  " + titulo,
+                titulo, tiles, acciones);
+    }
+
+    private static View cabeceraRejillaMigas(final MainActivity a, String migasTexto,
+            String titulo, String[][] tiles, View.OnClickListener[] acciones) {
         Context c = a.ctx();
         LinearLayout col = Ui.col(c);
-        TextView migas = Ui.tv(c, "Más  ›  Auditoría  ›  " + titulo, 13, Omega.CIAN, true);
+        TextView migas = Ui.tv(c, migasTexto, 13, Omega.CIAN, true);
         migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
         col.addView(migas);
         TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
@@ -1119,7 +1135,7 @@ public class Auditoria {
         int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
         boolean conSub = false;
         for (String[] tile : tiles) if (tile.length > 3 && tile[3] != null) conSub = true;
-        for (int f = 0; f < 3; f++) {
+        for (int f = 0; f < tiles.length / 3; f++) {
             LinearLayout fila = a.filaTiles();
             for (int colI = 0; colI < 3; colI++) {
                 int i = f * 3 + colI;
@@ -1448,6 +1464,33 @@ public class Auditoria {
     private static View vistaDispositivo(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        // 044 Dispositivo: rejilla 3x4 exacta sobre la identificación real.
+        root.addView(cabeceraRejillaAndroid(a, "Dispositivo", new String[][]{
+                {"asset_adisp_modelo", "Modelo", ""},
+                {"asset_adisp_android", "Android", ""},
+                {"asset_adisp_procesador", "Procesador", ""},
+                {"asset_adisp_ram", "Memoria RAM", ""},
+                {"asset_adisp_almacenamiento", "Almacenamiento", ""},
+                {"asset_adisp_pantalla", "Pantalla", ""},
+                {"asset_adisp_bateria", "Batería", ""},
+                {"asset_adisp_sensores", "Sensores", ""},
+                {"asset_adisp_red", "Red", ""},
+                {"asset_adisp_seguridad", "Seguridad", ""},
+                {"asset_adisp_parche", "Parche", ""},
+                {"asset_adisp_diagnostico", "Diagnóstico", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Modelo real abajo: marca, modelo, dispositivo y placa de este equipo"),
+                v -> Ui.toast(c, "Android real abajo: versión, API, compilación y huella"),
+                v -> Ui.toast(c, "Procesador/placa/hardware y ABI reales abajo; no se inventa el SoC si Android no lo expone"),
+                v -> Ui.toast(c, "RAM total y disponible reales abajo (ActivityManager)"),
+                v -> Ui.toast(c, "Almacenamiento interno libre/total real abajo (StatFs)"),
+                v -> Ui.toast(c, "Pantalla real abajo: píxeles y densidad de este equipo"),
+                v -> Ui.toast(c, "Batería real abajo: nivel y estado de carga de este equipo"),
+                v -> Ui.toast(c, "Sensores reales abajo: conteo de SensorManager de este equipo"),
+                v -> abrirSeccion(a, "Red"),
+                v -> Ui.toast(c, "Seguridad observable real abajo: SELinux, cifrado y administradores"),
+                v -> Ui.toast(c, "Parche de seguridad real abajo (Build.VERSION.SECURITY_PATCH)"),
+                v -> Ui.toast(c, "Diagnóstico real abajo: auditar dispositivo y registrar hallazgos")}));
         root.addView(cabecera(c, "📱", "IDENTIFICACIÓN", "del dispositivo",
                 valor(Build.MANUFACTURER) + " " + valor(Build.MODEL)
                         + " · Android " + valor(Build.VERSION.RELEASE)
@@ -1513,6 +1556,64 @@ public class Auditoria {
                     .append(" libres de ").append(tamanoLegible(st.getTotalBytes())).append('\n');
         } catch (Exception e) {
             sb.append("Almacenamiento: no comprobable (").append(mensajeError(e)).append(")\n");
+        }
+        try {
+            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            sb.append("Pantalla: ").append(dm.widthPixels).append("x")
+                    .append(dm.heightPixels).append(" px · densidad ")
+                    .append(dm.densityDpi).append(" dpi\n");
+        } catch (Exception e) {
+            sb.append("Pantalla: no comprobable (").append(mensajeError(e)).append(")\n");
+        }
+        try {
+            Intent bat = c.registerReceiver(null,
+                    new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (bat != null) {
+                int nivel = bat.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int escala = bat.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                int estadoBat = bat.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                String pct = (nivel >= 0 && escala > 0)
+                        ? String.valueOf(Math.round(100f * nivel / escala)) + "%"
+                        : "no comprobable";
+                sb.append("Batería: ").append(pct).append(" · estado ")
+                        .append(estadoBat == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                                ? "cargando"
+                                : estadoBat == android.os.BatteryManager.BATTERY_STATUS_FULL
+                                        ? "llena" : "sin cargar/no consta")
+                        .append('\n');
+            } else {
+                sb.append("Batería: no comprobable\n");
+            }
+        } catch (Exception e) {
+            sb.append("Batería: no comprobable (").append(mensajeError(e)).append(")\n");
+        }
+        try {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager)
+                    c.getSystemService(Context.SENSOR_SERVICE);
+            sb.append("Sensores: ").append(sm == null ? "no comprobable"
+                    : sm.getSensorList(android.hardware.Sensor.TYPE_ALL).size()
+                            + " sensor(es) visibles por SensorManager").append('\n');
+        } catch (Exception e) {
+            sb.append("Sensores: no comprobable (").append(mensajeError(e)).append(")\n");
+        }
+        try {
+            ConnectivityManager cm = (ConnectivityManager)
+                    c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network activa = cm == null ? null : cm.getActiveNetwork();
+            NetworkCapabilities cap = (cm == null || activa == null)
+                    ? null : cm.getNetworkCapabilities(activa);
+            sb.append("Red activa: ").append(cap == null ? "sin red activa comprobable"
+                    : cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi"
+                    : cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "móvil"
+                    : cap.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "Ethernet"
+                    : cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ? "VPN"
+                    : "otra").append('\n');
+        } catch (Exception e) {
+            sb.append("Red activa: no comprobable (").append(mensajeError(e)).append(")\n");
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            sb.append("SoC: ").append(valor(Build.SOC_MANUFACTURER)).append(" ")
+                    .append(valor(Build.SOC_MODEL)).append('\n');
         }
         sb.append('\n').append(estadoSeguridadDispositivo(c));
         sb.append("\nCVE: GLOBAL CVE en Hallazgos (sin evidencia queda UNKNOWN) solo con marca/modelo/parche. ")
@@ -1694,6 +1795,33 @@ public class Auditoria {
     private static View vistaApps(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        // 041 Aplicaciones: rejilla 3x4 exacta sobre el inventario real.
+        root.addView(cabeceraRejillaAndroid(a, "Aplicaciones", new String[][]{
+                {"asset_aapps_inventario", "Inventario", ""},
+                {"asset_aapps_permisos", "Permisos", ""},
+                {"asset_aapps_componentes", "Componentes", ""},
+                {"asset_aapps_firmas", "Firmas", ""},
+                {"asset_aapps_datos", "Datos", "prox"},
+                {"asset_aapps_cache", "Caché", "prox"},
+                {"asset_aapps_servicios", "Servicios", ""},
+                {"asset_aapps_receptores", "Receptores", ""},
+                {"asset_aapps_proveedores", "Proveedores", ""},
+                {"asset_aapps_exportar", "Exportar", ""},
+                {"asset_aapps_riesgos", "Riesgos", ""},
+                {"asset_aapps_detalle", "Detalle", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Inventario real abajo: lista de PackageManager con buscador y filtros"),
+                v -> Ui.toast(c, "Permisos reales en la auditoría/detalle de cada app abajo"),
+                v -> Ui.toast(c, "Componentes exportados reales en el detalle de cada app abajo"),
+                v -> Ui.toast(c, "Firma/certificado real en el detalle de cada app abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: Android no da acceso a los datos privados de otras apps sin privilegios"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: caché de otras apps no comprobable sin acceso de uso/privilegios; no se inventa tamaño"),
+                v -> Ui.toast(c, "Servicios reales en el detalle de cada app abajo"),
+                v -> Ui.toast(c, "Receptores reales en el detalle de cada app abajo"),
+                v -> Ui.toast(c, "Proveedores reales en el detalle de cada app abajo"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "Riesgos reales abajo: filtro «Con riesgo» y auditoría de seguridad"),
+                v -> Ui.toast(c, "Detalle real: toca una aplicación de la lista de abajo")}));
         root.addView(cabecera(c, "▦", "APLICACIONES", "INSTALADAS",
                 "Gestiona, audita y controla el riesgo de tus apps", "cargando…", false));
         final CheckBox auth = checkAutorizacion(c, "Autorizo auditar las aplicaciones de este dispositivo (es mío).");
@@ -2586,6 +2714,33 @@ public class Auditoria {
     private static View vistaApk(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        // 042 APK: rejilla 3x4 exacta sobre el analizador real.
+        root.addView(cabeceraRejillaAndroid(a, "APK", new String[][]{
+                {"asset_aapk_analizar", "Analizar APK", ""},
+                {"asset_aapk_manifiesto", "Manifiesto", ""},
+                {"asset_aapk_certificado", "Certificado", ""},
+                {"asset_aapk_permisos", "Permisos", ""},
+                {"asset_aapk_dex", "Código DEX", ""},
+                {"asset_aapk_recursos", "Recursos", ""},
+                {"asset_aapk_bibliotecas", "Bibliotecas", ""},
+                {"asset_aapk_firmas", "Firmas", ""},
+                {"asset_aapk_hash", "Hash\nSHA-256", ""},
+                {"asset_aapk_comparar", "Comparar", "prox"},
+                {"asset_aapk_exportar", "Exportar\ninforme", ""},
+                {"asset_aapk_historial", "Historial", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Analizar real abajo: marca autorización y selecciona tu APK/AAB/ZIP; no se instala ni se ejecuta"),
+                v -> Ui.toast(c, "Manifiesto real en el informe de abajo al analizar el archivo"),
+                v -> Ui.toast(c, "Certificado real (SHA-256, titular, validez) en el informe de abajo"),
+                v -> Ui.toast(c, "Permisos declarados reales en el informe de abajo"),
+                v -> Ui.toast(c, "Entradas DEX reales del paquete en el informe de abajo; DEX suelto aún no"),
+                v -> Ui.toast(c, "Recursos/entradas ZIP reales en el informe de abajo"),
+                v -> Ui.toast(c, "Bibliotecas nativas lib/ y .so reales en el informe de abajo"),
+                v -> Ui.toast(c, "Firmas reales en el informe de abajo al analizar"),
+                v -> Ui.toast(c, "Hash SHA-256 real del archivo elegido, en el informe de abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta comparar dos APK lado a lado; analiza uno y su informe queda abajo"),
+                v -> Ui.toast(c, "Exportar real abajo: Copiar informe APK (evidencia completa)"),
+                v -> abrirSeccion(a, "Hallazgos")}));
         root.addView(cabecera(c, "🛡", "APK", "Auditoría FreeLLMAPI",
                 "Analiza, detecta riesgos y genera evidencia. Sin instalar ni ejecutar nada.",
                 "HERRAMIENTA ANDROID", true));
@@ -3062,6 +3217,33 @@ public class Auditoria {
     private static View vistaEcosistemaAndroid(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
+        // 043 Ecosistema Android: rejilla 3x4 exacta sobre los módulos reales.
+        root.addView(cabeceraRejillaAndroid(a, "Ecosistema Android", new String[][]{
+                {"asset_aeco_root", "Root", "prox"},
+                {"asset_aeco_bootloader", "Bootloader", "prox"},
+                {"asset_aeco_vulnerabilidades", "Vulnerabilidades", ""},
+                {"asset_aeco_customrom", "Custom\nROM", "prox"},
+                {"asset_aeco_recovery", "Recovery", "prox"},
+                {"asset_aeco_firmware", "Firmware", "prox"},
+                {"asset_aeco_kernel", "Kernel", "prox"},
+                {"asset_aeco_herramientas", "Herramientas", "prox"},
+                {"asset_aeco_particiones", "Particiones", "prox"},
+                {"asset_aeco_sideload", "Sideload", "prox"},
+                {"asset_aeco_archivos", "Archivos", "prox"},
+                {"asset_aeco_repositorios", "Repositorios", "prox"}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "PRÓXIMAMENTE: ejecución root no conectada ni comprobable sin privilegios; indicadores observables abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: no se desbloquea ni se afirma el bootloader sin privilegios/fastboot; propiedades observables abajo"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: instalar/flashear Custom ROM no conectado; identificar el archivo sí, abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: recovery no comprobable sin reiniciar a recovery; detalle del módulo abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: no se descarga ni flashea firmware; compilación actual real abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: kernel exacto no identificable sin privilegios; detalle abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/Fastboot en la app y autorización del otro aparato; terminal local sí"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: flashear particiones no conectado; identificar .img sí en el módulo de abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: protocolo ADB sideload-host no conectado; identificar el ZIP sí abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/MTP verificado y autorización del objetivo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: sin catálogo de repositorios verificado; no se afirma ninguna fuente")}));
         root.addView(cabecera(c, "🤖", "ECOSISTEMA", "ANDROID · FreeLLMAPI",
                 "Todo para Android. Solo Android. · informativo, sin ejecutar root ni flasheo",
                 "API " + Build.VERSION.SDK_INT, true));
