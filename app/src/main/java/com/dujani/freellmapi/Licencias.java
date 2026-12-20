@@ -123,6 +123,50 @@ public final class Licencias {
         LinearLayout c = Ui.col(a);
         c.addView(Ui.titulo(a, "Acerca de la aplicación"));
         c.addView(Ui.subtitulo(a, "FreeLLMAPI · " + Ui.version(a)));
+        // 011 Acerca de: rejilla 3x3 exacta; versión real, sin v2.4.1 inventada.
+        String[][] tilesAce = {
+                {"asset_ace_version", "Versión", Ui.version(a)},
+                {"asset_ace_desarrollador", "Desarrollador", "Dujani"},
+                {"asset_ace_licencia", "Licencia", "Ver abajo"},
+                {"asset_ace_repositorio", "Repositorio", "Código fuente"},
+                {"asset_ace_creditos", "Créditos", "Comunidad"},
+                {"asset_ace_actualizaciones", "Actualizaciones", "Buscar ahora"},
+                {"asset_ace_privacidad", "Privacidad", "Tus datos"},
+                {"asset_ace_terminos", "Términos", "Condiciones"},
+                {"asset_ace_soporte", "Soporte", "Ayuda y contacto"}};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> Ui.toast(a, "FreeLLMAPI " + Ui.version(a)); break;
+                    case 1: accion = v -> Ui.toast(a, "Desarrollador: Dujani"); break;
+                    case 2: accion = v -> Ui.toast(a, "Licencias completas abajo, sin conexión"); break;
+                    case 3: accion = v -> {
+                        try { a.startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/Dujani/FreeLLMAPI-Android"))); }
+                        catch (Exception e) { Ui.toast(a, "No se pudo abrir: " + e.getMessage()); }
+                    }; break;
+                    case 4: accion = v -> Ui.toast(a, "Créditos y licencias de terceros abajo"); break;
+                    case 5: accion = v -> Actualizador.comprobar(a, true, null); break;
+                    case 6: accion = v -> Ui.dialogo(a).setTitle("Privacidad")
+                            .setMessage("Claves cifradas en el teléfono; el motor escucha solo "
+                                    + "en 127.0.0.1. Nada se envía sin tu acción.")
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    case 7: accion = v -> Ui.dialogo(a).setTitle("Términos")
+                            .setMessage("Uso personal. Componentes de terceros con sus "
+                                    + "licencias, listadas abajo.")
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    default: accion = v -> Ui.toast(a,
+                            "PRÓXIMAMENTE: soporte dentro de la app aún no existe");
+                }
+                fila.addView(a.tileClon(tilesAce[i][0], tilesAce[i][1], tilesAce[i][2],
+                        Omega.CIAN, false, accion, 178, 84, i == 8));
+            }
+            c.addView(fila);
+        }
+
         LinearLayout propia = Ui.col(a);
         propia.addView(Ui.tv(a, "FreeLLMAPI", 20, Tema.texto, true));
         propia.addView(Ui.tv(a, "Versión " + Ui.version(a) + " · motor local, modelos, chat, "

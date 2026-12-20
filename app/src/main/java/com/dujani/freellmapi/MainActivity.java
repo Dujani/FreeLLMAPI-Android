@@ -952,7 +952,7 @@ public class MainActivity extends Activity {
 
     /** Tile con altura y asset medidos por pantalla: 002=142dp, 004=162dp
      *  (con subtítulo), 005=118dp, 006/007=168dp, 008=132dp. */
-    private View tileClon(String asset, String nombre, String sub, int acento,
+    public View tileClon(String asset, String nombre, String sub, int acento,
                           boolean seleccionada, View.OnClickListener accion,
                           int altoDp, int assetDp, boolean proximamente) {
         LinearLayout col = Ui.col(this);
@@ -981,7 +981,7 @@ public class MainActivity extends Activity {
     }
 
     /** Fila de 3 tiles clonación con márgenes de la referencia. */
-    private LinearLayout filaTiles() {
+    public LinearLayout filaTiles() {
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
         fila.setPadding(Ui.dp(this, 7), 0, Ui.dp(this, 7), 0);
@@ -3953,6 +3953,47 @@ public class MainActivity extends Activity {
                 Omega.chipEstado(this, motorActivo() ? "EN VIVO" : MotorService.estado, motorActivo())));
         final JSONArray[] entradas = {new JSONArray()};
         final String[] filtroSel = {"Todos"};
+        final Runnable[] pintarRef0 = new Runnable[1];
+        // 009 Registros: rejilla 3x3 exacta de la imagen, acciones reales.
+        String[][] tilesReg = {
+                {"asset_reg_servidor", "Servidor"}, {"asset_reg_peticiones", "Peticiones"},
+                {"asset_reg_errores", "Errores"}, {"asset_reg_auditoria", "Auditoría"},
+                {"asset_reg_terminal", "Terminal"}, {"asset_reg_sistema", "Sistema"},
+                {"asset_reg_filtrar", "Filtrar"}, {"asset_reg_exportar", "Exportar"},
+                {"asset_reg_borrar", "Borrar"}};
+        int[] acentosReg = {Omega.CIAN, Omega.CIAN, Tema.peligro, Omega.VIOLETA,
+                Omega.CIAN, Omega.CIAN, Omega.VIOLETA, Omega.CIAN, Tema.peligro};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> { filtroSel[0] = "Todos"; if (pintarRef0[0] != null) pintarRef0[0].run(); }; break;
+                    case 1: accion = v -> { filtroSel[0] = "Info"; if (pintarRef0[0] != null) pintarRef0[0].run(); }; break;
+                    case 2: accion = v -> { filtroSel[0] = "Error"; if (pintarRef0[0] != null) pintarRef0[0].run(); }; break;
+                    case 3: accion = v -> irA("auditoria"); break;
+                    case 4: accion = v -> irA("terminal"); break;
+                    case 5: accion = v -> Ui.dialogo(this).setTitle("Sistema")
+                            .setMessage(MotorService.diagnostico())
+                            .setPositiveButton("Cerrar", null).show(); break;
+                    case 6: accion = v -> {
+                        String[] fs = {"Todos", "Info", "Éxito", "Aviso", "Error"};
+                        Ui.dialogo(this).setTitle("Filtrar registros")
+                                .setItems(fs, (d, w) -> { filtroSel[0] = fs[w];
+                                    if (pintarRef0[0] != null) pintarRef0[0].run(); }).show();
+                    }; break;
+                    case 7: accion = v -> exportarRegistros(entradas[0]); break;
+                    default: accion = v -> { entradas[0] = new JSONArray();
+                        if (pintarRef0[0] != null) pintarRef0[0].run();
+                        Ui.toast(this, "Vista limpia; el servidor conserva sus registros"); };
+                }
+                fila.addView(tileClon(tilesReg[i][0], tilesReg[i][1], null, acentosReg[i],
+                        false, accion, 168, 92, false));
+            }
+            c.addView(fila);
+        }
+
         final long[] rangoMs = {24L * 3600 * 1000};
         final boolean[] pausado = {false};
         TextView tTotal = statMini("Total", "—");
@@ -3964,7 +4005,7 @@ public class MainActivity extends Activity {
         filaStats.addView(tTotal, peso()); filaStats.addView(tExito, peso());
         filaStats.addView(tAvisos, peso()); filaStats.addView(tErrores, peso());
         c.addView(filaStats);
-        final Runnable[] pintarRef = new Runnable[1];
+        final Runnable[] pintarRef = pintarRef0;
         LinearLayout filaFiltros = Ui.row(this);
         filaFiltros.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), 0);
         filaFiltros.addView(Ui.tv(this, "⧩ Filtros", 16, Tema.texto, true),
@@ -4156,6 +4197,60 @@ public class MainActivity extends Activity {
         c.addView(cabeceraGrande("⚙", Omega.CIAN, "AJUSTES",
                 "Configura tu experiencia",
                 Omega.chipEstado(this, motorActivo() ? "En línea" : MotorService.estado, motorActivo())));
+
+        // 010 Ajustes: rejilla 3x3 exacta; datos reales (puerto 3001, versión real).
+        String[][] tilesAju = {
+                {"asset_aju_servidor", "Servidor", "Local · Remoto"},
+                {"asset_aju_puerto", "Puerto", Red.PUERTO_MOTOR + " · HTTP"},
+                {"asset_aju_tema", "Tema", Tema.nombreTema},
+                {"asset_aju_idioma", "Idioma", "Español"},
+                {"asset_aju_notificaciones", "Notificaciones",
+                        notificacionesPermitidas() ? "Activadas" : "No permitidas"},
+                {"asset_aju_seguridad", "Seguridad", "Clave local"},
+                {"asset_aju_copia", "Copia", "Respaldo"},
+                {"asset_aju_actualizaciones", "Actualizaciones", Ui.version(this)},
+                {"asset_aju_avanzado", "Avanzado", "Editor de diseño"}};
+        int[] acentosAju = {Omega.CIAN, Omega.VIOLETA, Omega.MAGENTA, Omega.CIAN,
+                Omega.VIOLETA, Omega.CIAN, Omega.CIAN, Omega.VIOLETA, Omega.CIAN};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                View.OnClickListener accion;
+                switch (i) {
+                    case 0: accion = v -> copiar(Red.ENDPOINT_V1); break;
+                    case 1: accion = v -> copiar(String.valueOf(Red.PUERTO_MOTOR)); break;
+                    case 2: accion = v -> irA("temas"); break;
+                    case 3: accion = v -> Ui.toast(this, "Idioma de la aplicación: Español"); break;
+                    case 4: accion = v -> pedirNotificaciones(); break;
+                    case 5: accion = v -> Ui.toast(this,
+                            "PRÓXIMAMENTE: PIN/biometría sin conectar; la clave local está abajo"); break;
+                    case 6: accion = v -> guardarCopiaAjustes(); break;
+                    case 7: accion = v -> Actualizador.comprobar(this, true, null); break;
+                    default: accion = v -> irA("editor-diseno");
+                }
+                fila.addView(tileClon(tilesAju[i][0], tilesAju[i][1], tilesAju[i][2],
+                        acentosAju[i], false, accion, 178, 84, i == 5));
+            }
+            c.addView(fila);
+        }
+        LinearLayout filaLibre = Ui.row(this);
+        filaLibre.addView(Clon.asset(this, "asset_logo_f_hexagonal", 44));
+        LinearLayout textosLibre = Ui.col(this);
+        textosLibre.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        textosLibre.addView(Ui.tv(this, "FreeLLMAPI", 16, Tema.texto, true));
+        textosLibre.addView(Ui.tv(this, motorActivo()
+                ? "Ajustes guardados · Motor en línea" : "Ajustes guardados · Motor detenido",
+                12, Tema.tenue, false));
+        filaLibre.addView(textosLibre,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView chipLibre = Ui.tv(this, motorActivo() ? "● Activo" : "● Detenido", 12,
+                motorActivo() ? Tema.exito : Tema.peligro, true);
+        chipLibre.setBackground(Clon.chipContorno(this,
+                motorActivo() ? Tema.exito : Tema.peligro));
+        chipLibre.setPadding(Ui.dp(this, 12), Ui.dp(this, 5), Ui.dp(this, 12), Ui.dp(this, 5));
+        filaLibre.addView(chipLibre);
+        c.addView(Ui.tarjeta(this, filaLibre));
         // App
         LinearLayout filaApp = Ui.row(this);
         filaApp.addView(Omega.icono(this, "F", Omega.VIOLETA, 52));
@@ -4385,10 +4480,41 @@ public class MainActivity extends Activity {
         c.addView(cabeceraGrande("🎨", Omega.MAGENTA, "TEMAS",
                 "Elige y personaliza tu estilo · se aplica al instante en toda la app",
                 Omega.chipEstado(this, Tema.TEMAS.length + " temas", true)));
-        c.addView(Omega.seccion(this, "Tema", Tema.nombreTema + " activo", null));
+
+        // 012 Temas: rejilla 3x3 exacta; Futurista/Neón reales, resto PRÓXIMAMENTE.
+        String[][] tilesTem = {
+                {"asset_tem_futurista", "Futurista", Tema.indiceTema == 6 ? "Actual ●" : "Cian y violeta"},
+                {"asset_tem_oscuro", "Oscuro", "Noche profunda"},
+                {"asset_tem_claro", "Claro", "Luz diurna"},
+                {"asset_tem_neon", "Neón", Tema.indiceTema == 0 ? "Actual ●" : "Brillo intenso"},
+                {"asset_tem_cristal", "Cristal", "Transparente"},
+                {"asset_tem_metal", "Metal", "Acero pulido"},
+                {"asset_tem_oled", "OLED", "Negro puro"},
+                {"asset_tem_degradado", "Degradado", "Color fluido"},
+                {"asset_tem_personalizado", "Personalizado", "A tu estilo"}};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                boolean prox = i != 0 && i != 3 && i != 8;
+                View.OnClickListener accion;
+                if (i == 0) accion = v -> { Prefs.putInt(Prefs.K_TEMA, 6); refrescar(); };
+                else if (i == 3) accion = v -> { Prefs.putInt(Prefs.K_TEMA, 0); refrescar(); };
+                else if (i == 8) accion = v -> Ui.toast(this,
+                        "Personaliza acento, fondo y relieve en los controles de abajo");
+                else accion = v -> Ui.toast(this,
+                        "PRÓXIMAMENTE: tema " + tilesTem[i][1] + " aún no existe como tema real");
+                fila.addView(tileClon(tilesTem[i][0], tilesTem[i][1], tilesTem[i][2],
+                        Omega.CIAN, (i == 0 && Tema.indiceTema == 6)
+                                || (i == 3 && Tema.indiceTema == 0), accion, 188, 96, prox));
+            }
+            c.addView(fila);
+        }
+        c.addView(Omega.seccion(this, "Más temas", Tema.nombreTema + " activo", null));
         LinearLayout filaActual = null;
         for (int i = 0; i < Tema.TEMAS.length; i++) {
-            if (i % 3 == 0) {
+            if (i == 0 || i == 6) continue;
+            if (filaActual == null || filaActual.getChildCount() >= 3) {
                 filaActual = Ui.row(this);
                 filaActual.setGravity(Gravity.TOP);
                 filaActual.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
@@ -4407,9 +4533,6 @@ public class MainActivity extends Activity {
             col.addView(vistaPrevia);
             col.addView(Ui.uniforme(Ui.tv(this, Tema.TEMAS[idx], 14, Tema.texto, true), 2));
             col.addView(Ui.uniforme(Ui.tv(this, descTema(idx), 11, Tema.tenue, false), 2));
-            View chipActivo = Omega.chipEstado(this, "✓ Activo", true);
-            if (idx != Tema.indiceTema) chipActivo.setVisibility(View.INVISIBLE);
-            col.addView(chipActivo);
             View tarjeta = Ui.tarjeta(this, col);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -4417,10 +4540,9 @@ public class MainActivity extends Activity {
             tarjeta.setLayoutParams(lp);
             tarjeta.setOnClickListener(v -> { Prefs.putInt(Prefs.K_TEMA, idx); refrescar(); });
             filaActual.addView(tarjeta);
-            if (idx == Tema.TEMAS.length - 1 && Tema.TEMAS.length % 3 != 0) {
-                for (int h = Tema.TEMAS.length % 3; h < 3; h++) filaActual.addView(Ui.hueco(this));
-            }
         }
+        if (filaActual != null) while (filaActual.getChildCount() < 3)
+            filaActual.addView(Ui.hueco(this));
         // Vista previa con colores actuales
         LinearLayout previa = Ui.col(this);
         previa.addView(Ui.tv(this, "👁 Vista previa", 16, Tema.texto, true));

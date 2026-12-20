@@ -8,8 +8,8 @@ android {
         applicationId = 'com.dujani.freellmapi'
         minSdk = 31
         targetSdk = 36
-        versionCode = 156
-        versionName = '1.5.4-Alfa'
+        versionCode = 157
+        versionName = '1.5.5-Alfa'
         ndk { abiFilters((project.findProperty('abi') ?: 'arm64-v8a').toString()) }
     }
 

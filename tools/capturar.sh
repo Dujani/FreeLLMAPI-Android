@@ -41,6 +41,7 @@ cap 07-Agentes agentes
 cap 08-Analitica analitica
 cap 09-Registros registros
 cap 10-Ajustes ajustes
+cap 09b-Acerca acerca
 cap 11-Temas temas
 cap 12-Acceso-del-sistema acceso-sistema
 cap 13-Servidor-hibrido hibrido

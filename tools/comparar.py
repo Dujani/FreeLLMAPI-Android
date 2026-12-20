@@ -54,7 +54,9 @@ import numpy as np
 
 MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "04-Claves": "004", "05-Mas": "005", "06-Multimedia": "006",
-        "07-Agentes": "007", "08-Analitica": "008"}
+        "07-Agentes": "007", "08-Analitica": "008",
+        "09-Registros": "009", "10-Ajustes": "010",
+        "11-Temas": "012", "09b-Acerca": "011"}
 EXTS = (".webp", ".png")
 
 
