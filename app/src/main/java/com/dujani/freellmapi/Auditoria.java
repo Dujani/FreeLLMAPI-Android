@@ -4099,7 +4099,6 @@ public class Auditoria {
             root.addView(botonGrandeClon(c, "Restaurar ahora",
                     proxEco(c, motivoRest)));
         }
-        }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
         return root;
