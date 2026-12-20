@@ -118,6 +118,10 @@ cap 69-Auditoria-Android-Ecosistema-Recovery "auditoria:Recovery"
 cap 70-Auditoria-Android-Ecosistema-Firmware "auditoria:Firmware"
 cap 71-Auditoria-Android-Ecosistema-Kernel "auditoria:Kernel"
 cap 72-Auditoria-Android-Ecosistema-Herramientas "auditoria:Herramientas"
+cap 73-Auditoria-Android-Ecosistema-Particiones "auditoria:Particiones"
+cap 74-Auditoria-Android-Ecosistema-Sideload "auditoria:Sideload"
+cap 75-Auditoria-Android-Ecosistema-Archivos "auditoria:Archivos"
+cap 76-Auditoria-Android-Ecosistema-Repositorios "auditoria:Repositorios"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

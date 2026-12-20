@@ -84,7 +84,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "69-Auditoria-Android-Ecosistema-Recovery": "049",
         "70-Auditoria-Android-Ecosistema-Firmware": "050",
         "71-Auditoria-Android-Ecosistema-Kernel": "051",
-        "72-Auditoria-Android-Ecosistema-Herramientas": "052"}
+        "72-Auditoria-Android-Ecosistema-Herramientas": "052",
+        "73-Auditoria-Android-Ecosistema-Particiones": "053",
+        "74-Auditoria-Android-Ecosistema-Sideload": "054",
+        "75-Auditoria-Android-Ecosistema-Archivos": "055",
+        "76-Auditoria-Android-Ecosistema-Repositorios": "056"}
 EXTS = (".webp", ".png")
 
 

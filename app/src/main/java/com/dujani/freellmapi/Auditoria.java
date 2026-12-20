@@ -384,6 +384,14 @@ public class Auditoria {
                 abrirEcoClon(a, "Kernel"); break;
             case "Herramientas":
                 abrirEcoClon(a, "Herramientas"); break;
+            case "Particiones":
+                abrirEcoClon(a, "Particiones"); break;
+            case "Sideload":
+                abrirEcoClon(a, "Sideload"); break;
+            case "Archivos":
+                abrirEcoClon(a, "Archivos"); break;
+            case "Repositorios":
+                abrirEcoClon(a, "Repositorios"); break;
             case "EcosistemaIos":
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"); break;
             default:
@@ -3042,7 +3050,7 @@ public class Auditoria {
 
 
     // ------------------------------------------------------------------
-    // 045-052 clonadas: hero + filas exactas de cada imagen sobre el
+    // 045-056 clonadas: hero + filas exactas de cada imagen sobre el
     // modulo real existente (vistaEcoOpcion), conservado debajo integro.
     // Datos reales en el hero; PRÓXIMAMENTE rojo bajo el nombre con
     // motivo donde no hay capacidad. Nunca se ejecuta root, no se
@@ -3082,6 +3090,18 @@ public class Auditoria {
         if ("Kernel".equals(nombre)) return new String[]{"⚛", "Kernel",
                 "Compilación, módulos, overclock y tuning.", "DESARROLLO", "prox",
                 "La versión observable consta arriba; el kernel exacto y su configuración no siempre son legibles sin privilegios. KernelSU/APatch dependen de él. Abajo puedes identificar una imagen boot/init_boot."};
+        if ("Particiones".equals(nombre)) return new String[]{"🧩", "Particiones",
+                "boot, recovery, vbmeta, super_empty, sparse y extraer .img.", "SISTEMA", "prox",
+                "Inspector de particiones: una imagen .img por partición (boot, init_boot, recovery, vendor_boot, vbmeta, super_empty), coincidencia por nombre, sparse splitting y extraer .img de un ZIP. Identificar archivo funciona abajo; flashear la partición aún no está conectado y no se toca ninguna partición de este teléfono."};
+        if ("Sideload".equals(nombre)) return new String[]{"📲", "Sideload",
+                "ADB Sideload: GApps, Magisk, KernelSU y OTA de recovery.", "SISTEMA", "prox",
+                "ADB Sideload por USB OTG hacia un objetivo propio/autorizado en modo sideload. Identificar el ZIP funciona abajo; el protocolo sideload-host aún no está conectado y no se instala nada."};
+        if ("Archivos".equals(nombre)) return new String[]{"🗂", "Archivos",
+                "Explorador ADB/Recovery/MTP host ↔ objetivo.", "UTILIDADES", "prox",
+                "Explorador entre este teléfono (host) y el objetivo por ADB, Recovery o MTP. Aún no conectado: falta cliente ADB/MTP verificado y autorización del objetivo. El almacenamiento real de este equipo consta arriba."};
+        if ("Repositorios".equals(nombre)) return new String[]{"🗄", "Repositorios",
+                "Fuentes, mirrors y paquetes verificados.", "DESARROLLO", "prox",
+                "Sin catálogo de repositorios verificado en la app: no se afirma ninguna fuente activa ni sincronizada. Usa solo fuentes oficiales del proyecto y comprueba hashes publicados."};
         return new String[]{"🧰", "Herramientas",
                 "ADB, Fastboot, Platform-Tools y utilidades.", "UTILIDADES", "prox",
                 "ADB/Fastboot reales aún no conectados: falta cliente ADB/Fastboot en la app y autorización del otro aparato. La terminal local y la detección USB de abajo sí funcionan."};
@@ -3114,6 +3134,88 @@ public class Auditoria {
                 Ui.toast(c, "PRÓXIMAMENTE: " + motivo);
             }
         };
+    }
+
+
+    /** Tile 053-056: rejilla 2 columnas exacta de la imagen (asset,
+     *  nombre, PRÓXIMAMENTE rojo bajo el nombre si falta capacidad,
+     *  subtítulo, flecha). */
+    private static View tileEco2(Context c, String asset, String nombre,
+            String sub, boolean prox, View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(c);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(c, Clon.CIAN, 18f, false));
+        fila.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 6), Ui.dp(c, 8));
+        if (Clon.hayAsset(c, asset)) fila.addView(Clon.asset(c, asset, 54));
+        LinearLayout textos = Ui.col(c);
+        textos.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 2), 0);
+        textos.addView(Ui.tv(c, nombre, 15, Tema.texto, true));
+        if (prox) {
+            TextView p = Omega.proximamente(c);
+            p.setGravity(Gravity.START);
+            textos.addView(p);
+        }
+        if (sub != null) textos.addView(Ui.tv(c, sub, 11, Tema.tenue, false));
+        fila.addView(textos, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        fila.addView(Ui.tv(c, "›", 18, Omega.CIAN, true));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, Ui.dp(c, prox ? 116 : 100), 1f);
+        lp.setMargins(Ui.dp(c, 4), Ui.dp(c, 5), Ui.dp(c, 4), Ui.dp(c, 5));
+        fila.setLayoutParams(lp);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
+    }
+
+    private static View filaEco2(Context c, View izq, View der) {
+        LinearLayout fila = Ui.row(c);
+        fila.addView(izq);
+        fila.addView(der);
+        return fila;
+    }
+
+    /** Dos botones grandes 053-056 (azul y violeta de la imagen). */
+    private static View botonesEco2(Context c, String izqTexto,
+            View.OnClickListener izqAccion, String derTexto,
+            View.OnClickListener derAccion) {
+        LinearLayout fila = Ui.row(c);
+        Button b1 = Ui.btn(c, izqTexto, true, izqAccion);
+        b1.setTextSize(15);
+        b1.setBackground(Clon.botonRelleno(c, Clon.CIAN, Clon.AZUL, 18f));
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
+                0, Ui.dp(c, 64), 1f);
+        lp1.setMargins(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10));
+        b1.setLayoutParams(lp1);
+        Clon.animarPresion(b1);
+        fila.addView(b1);
+        Button b2 = Ui.btn(c, derTexto, true, derAccion);
+        b2.setTextSize(15);
+        b2.setBackground(Clon.botonRelleno(c, Clon.VIOLETA, Clon.CIAN, 18f));
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                0, Ui.dp(c, 64), 1f);
+        lp2.setMargins(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10));
+        b2.setLayoutParams(lp2);
+        Clon.animarPresion(b2);
+        fila.addView(b2);
+        return fila;
+    }
+
+    /** Porcentaje real de almacenamiento interno usado (StatFs), o -1. */
+    private static int almacenamientoUsadoPct() {
+        try {
+            StatFs st = new StatFs(Environment.getDataDirectory().getPath());
+            long total = st.getTotalBytes();
+            if (total <= 0) return -1;
+            return (int) Math.round(100.0 * (total - st.getAvailableBytes()) / total);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static String textoAlmacenamiento() {
+        int pct = almacenamientoUsadoPct();
+        return pct < 0 ? "Almacenamiento no comprobable desde aquí"
+                : "Almacenamiento usado real: " + pct + "% (StatFs)";
     }
 
     private static View vistaEcoClon(final MainActivity a, String nombre) {
@@ -3419,7 +3521,7 @@ public class Auditoria {
                                     vistaDispositivo(a)), "Dispositivo Android");
                         }
                     }));
-        } else {
+        } else if ("Herramientas".equals(nombre)) {
             // 052 Herramientas: hero + 6 filas exactas.
             root.addView(heroClon(c, "asset_aherr_hero", "Herramientas de Android",
                     "Utilidades del ecosistema",
@@ -3451,6 +3553,244 @@ public class Auditoria {
                     new View.OnClickListener() {
                         public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
                     }));
+
+        } else if ("Particiones".equals(nombre)) {
+            // 053 Particiones: hero + rejilla 2x4 + 2 botones exactos.
+            // Sin «Ranura activa: A / Integridad verificada / 68%» fijos
+            // de la imagen: ranura y almacenamiento reales o no consta.
+            String ranura = propiedadSistema("ro.boot.slot_suffix");
+            root.addView(heroClon(c, "asset_apart_hero", "Particiones",
+                    "Mapa del almacenamiento del dispositivo",
+                    (ranura.length() == 0
+                            ? "Ranura activa no comprobable sin privilegios"
+                            : "Ranura activa real: " + ranura)
+                            + " · " + textoAlmacenamiento()));
+            String motivoPart = "las particiones de este teléfono no son "
+                    + "enumerables ni tocables sin privilegios; identificar "
+                    + "una .img sí, en el módulo de abajo. No se flashea nada";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_apart_boot", "boot", "Arranque", true,
+                            proxEco(c, motivoPart)),
+                    tileEco2(c, "asset_apart_system", "system", "Sistema", true,
+                            proxEco(c, motivoPart))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_apart_vendor", "vendor", "Proveedor", true,
+                            proxEco(c, motivoPart)),
+                    tileEco2(c, "asset_apart_recovery", "recovery", "Recuperación", true,
+                            proxEco(c, motivoPart))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_apart_userdata", "userdata", "Datos de usuario",
+                            false, new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, textoAlmacenamiento()
+                                            + " · detalle en Dispositivo");
+                                    a.mostrar(envolver(a, "Dispositivo Android",
+                                            vistaDispositivo(a)), "Dispositivo Android");
+                                }
+                            }),
+                    tileEco2(c, "asset_apart_super", "super", "Particiones dinámicas",
+                            true, proxEco(c, motivoPart))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_apart_vbmeta", "vbmeta",
+                            "Verificación de arranque", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    String vb = propiedadSistema(
+                                            "ro.boot.vbmeta.device_state");
+                                    Ui.toast(c, vb.length() == 0
+                                            ? "vbmeta no comprobable sin privilegios ni fastboot"
+                                            : "vbmeta.device_state real: " + vb);
+                                }
+                            }),
+                    tileEco2(c, "asset_apart_copia", "Copia de seguridad",
+                            "Respaldar particiones", true,
+                            proxEco(c, "respaldar particiones exige privilegios/recovery verificado; no se afirma ninguna copia"))));
+            root.addView(botonesEco2(c, "Escanear particiones",
+                    proxEco(c, motivoPart),
+                    "Exportar mapa",
+                    proxEco(c, "sin mapa de particiones legible no hay nada real que exportar; no se inventa ningún mapa")));
+        } else if ("Sideload".equals(nombre)) {
+            // 054 Sideload: hero + rejilla 2x4 + 2 botones exactos.
+            // Sin «ADB conectado / Firma verificada» de la imagen.
+            root.addView(heroClon(c, "asset_asidel_hero", "Sideload",
+                    "Instalación lateral de paquetes",
+                    "ADB sideload-host aún no conectado · progreso real: sin instalación en curso (0%)"));
+            String motivoSide = "falta protocolo ADB sideload-host verificado "
+                    + "y objetivo propio/autorizado en modo sideload; "
+                    + "identificar el ZIP sí, abajo. No se instala nada";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_asidel_cargar", "Cargar APK",
+                            "Seleccionar archivo", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Selecciona e identifica el APK/ZIP "
+                                            + "en el módulo de abajo; no se instala");
+                                }
+                            }),
+                    tileEco2(c, "asset_asidel_adb", "ADB sideload",
+                            "Instalar por USB", true, proxEco(c, motivoSide))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_asidel_recovery", "Recovery",
+                            "Modo de recuperación", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirEcoClon(a, "Recovery");
+                                }
+                            }),
+                    tileEco2(c, "asset_asidel_firma", "Firma y hash",
+                            "Verificar integridad", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Hash e identificación reales del "
+                                            + "archivo en el módulo de abajo; la firma "
+                                            + "OTA no se valida sin la clave del fabricante");
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_asidel_origenes", "Orígenes desconocidos",
+                            "Permisos de instalación", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    try {
+                                        Intent i = new Intent(Settings
+                                                .ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        c.startActivity(i);
+                                    } catch (Exception e) {
+                                        Ui.toast(c, "No se pudo abrir el ajuste: "
+                                                + mensajeError(e));
+                                    }
+                                }
+                            }),
+                    tileEco2(c, "asset_asidel_historial", "Historial",
+                            "Instalaciones recientes", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Hallazgos");
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_asidel_riesgos", "Riesgos",
+                            "Análisis de seguridad", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirEcoClon(a, "Vulnerabilidades");
+                                }
+                            }),
+                    tileEco2(c, "asset_asidel_registro", "Registro",
+                            "Salida de la instalación", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Hallazgos");
+                                }
+                            })));
+            root.addView(botonesEco2(c, "Seleccionar archivo",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "Selecciona e identifica el archivo "
+                                    + "en el módulo de abajo; no se instala");
+                        }
+                    },
+                    "Instalar por ADB", proxEco(c, motivoSide)));
+        } else if ("Archivos".equals(nombre)) {
+            // 055 Archivos: buscador + hero + rejilla 2x4 + 2 botones.
+            // Sin «Acceso concedido / 68%» fijos: almacenamiento real.
+            EditText buscarArch = Ui.input(c, "🔍  Buscar archivos…", false);
+            buscarArch.setSingleLine(true);
+            root.addView(buscarArch);
+            root.addView(heroClon(c, "asset_aarch_hero", "Archivos",
+                    "Explorador del almacenamiento",
+                    "Almacenamiento interno · " + textoAlmacenamiento()
+                            + " · explorador del objetivo aún no conectado"));
+            String motivoArch = "falta cliente ADB/MTP verificado y "
+                    + "autorización del objetivo; detectar USB OTG sí, abajo";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aarch_descargas", "Descargas",
+                            "Archivos descargados", true, proxEco(c, motivoArch)),
+                    tileEco2(c, "asset_aarch_documentos", "Documentos",
+                            "PDF y texto", true, proxEco(c, motivoArch))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aarch_imagenes", "Imágenes",
+                            "Fotos y capturas", true, proxEco(c, motivoArch)),
+                    tileEco2(c, "asset_aarch_copias", "Copias de seguridad",
+                            "Respaldos", true,
+                            proxEco(c, "copia/restauración completa no conectada sin privilegios/recovery; no se afirma ningún respaldo"))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aarch_sistema", "Archivos del sistema",
+                            "Solo lectura", true,
+                            proxEco(c, "los archivos del sistema no son enumerables sin privilegios; no se afirma ningún listado")),
+                    tileEco2(c, "asset_aarch_apk", "APK guardados",
+                            "Paquetes locales", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
+                                }
+                            })));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_aarch_papelera", "Papelera",
+                            "Elementos eliminados", true,
+                            proxEco(c, "la papelera del sistema/objetivo no es accesible sin cliente verificado; no se borra ni restaura nada")),
+                    tileEco2(c, "asset_aarch_permisos", "Permisos",
+                            "Acceso a archivos", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.mostrar(envolver(a, "Aplicaciones",
+                                            vistaApps(a)), "Aplicaciones");
+                                }
+                            })));
+            root.addView(botonesEco2(c, "Abrir explorador",
+                    proxEco(c, motivoArch),
+                    "Analizar archivos",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
+                        }
+                    }));
+        } else {
+            // 056 Repositorios: hero + rejilla 2x4 + 2 botones exactos.
+            // Sin «4 fuentes activas / Sincronizado / hace 12 min» fijos.
+            root.addView(heroClon(c, "asset_arepo_hero", "Repositorios",
+                    "Fuentes de aplicaciones y paquetes",
+                    "Sin catálogo verificado: 0 fuentes afirmadas · ninguna sincronización realizada"));
+            String motivoRepo = "sin catálogo de repositorios verificado en "
+                    + "la app; no se afirma ninguna fuente ni se descarga nada";
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_arepo_fdroid", "F-Droid",
+                            "Catálogo libre", true, proxEco(c, motivoRepo)),
+                    tileEco2(c, "asset_arepo_github", "GitHub",
+                            "Lanzamientos", true, proxEco(c, motivoRepo))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_arepo_personalizados", "Personalizados",
+                            "Fuentes propias", true, proxEco(c, motivoRepo)),
+                    tileEco2(c, "asset_arepo_anadir", "Añadir repositorio",
+                            "Nueva fuente", true, proxEco(c, motivoRepo))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_arepo_firmas", "Firmas y claves",
+                            "Verificación", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    Ui.toast(c, "Comprueba siempre el hash/firma "
+                                            + "publicado por la fuente oficial; "
+                                            + "identificar un APK y su certificado sí, en APK");
+                                    a.mostrar(envolver(a, "APK", vistaApk(a)), "APK");
+                                }
+                            }),
+                    tileEco2(c, "asset_arepo_actualizaciones", "Actualizaciones",
+                            "Paquetes nuevos", true, proxEco(c, motivoRepo))));
+            root.addView(filaEco2(c,
+                    tileEco2(c, "asset_arepo_espejos", "Espejos",
+                            "Servidores alternativos", true, proxEco(c, motivoRepo)),
+                    tileEco2(c, "asset_arepo_historial", "Historial",
+                            "Sincronizaciones", false,
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    abrirSeccion(a, "Hallazgos");
+                                }
+                            })));
+            root.addView(botonesEco2(c, "Sincronizar ahora",
+                    proxEco(c, motivoRepo),
+                    "Añadir fuente", proxEco(c, motivoRepo)));
+        }
         }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
@@ -3681,10 +4021,10 @@ public class Auditoria {
                 v -> abrirEcoClon(a, "Firmware"),
                 v -> abrirEcoClon(a, "Kernel"),
                 v -> abrirEcoClon(a, "Herramientas"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: flashear particiones no conectado; identificar .img sí en el módulo de abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: protocolo ADB sideload-host no conectado; identificar el ZIP sí abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/MTP verificado y autorización del objetivo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: sin catálogo de repositorios verificado; no se afirma ninguna fuente")}));
+                v -> abrirEcoClon(a, "Particiones"),
+                v -> abrirEcoClon(a, "Sideload"),
+                v -> abrirEcoClon(a, "Archivos"),
+                v -> abrirEcoClon(a, "Repositorios")}));
         root.addView(cabecera(c, "🤖", "ECOSISTEMA", "ANDROID · FreeLLMAPI",
                 "Todo para Android. Solo Android. · informativo, sin ejecutar root ni flasheo",
                 "API " + Build.VERSION.SDK_INT, true));
@@ -3774,7 +4114,11 @@ public class Auditoria {
                                     || "Recovery".equals(m[1])
                                     || "Firmware".equals(m[1])
                                     || "Kernel".equals(m[1])
-                                    || "Herramientas".equals(m[1])) {
+                                    || "Herramientas".equals(m[1])
+                                    || "Particiones".equals(m[1])
+                                    || "Sideload".equals(m[1])
+                                    || "Archivos".equals(m[1])
+                                    || "Repositorios".equals(m[1])) {
                                 abrirEcoClon(a, m[1]);
                                 return;
                             }
