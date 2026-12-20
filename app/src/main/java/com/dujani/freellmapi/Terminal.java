@@ -165,9 +165,9 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-092: terminal:estilo|api|boot|tasker|float|widget|colores|
+        // 074-096: terminal:estilo|api|boot|tasker|float|widget|colores|
         // fuentes|termux|kali|parrot|debian|ubuntu|arch|fedora|alpine|
-        // nethunter|blackarch|backbox
+        // nethunter|blackarch|backbox|pentoo|opensuse|void|gentoo
         // abren la pantalla clonada de cada módulo (entradas reales
         // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
@@ -191,6 +191,10 @@ public final class Terminal {
         if ("nethunter".equals(modoClon)) return vistaDistro089(a, "nethunter");
         if ("blackarch".equals(modoClon)) return vistaDistro089(a, "blackarch");
         if ("backbox".equals(modoClon)) return vistaDistro089(a, "backbox");
+        if ("pentoo".equals(modoClon)) return vistaDistro093(a, "pentoo");
+        if ("opensuse".equals(modoClon)) return vistaDistro093(a, "opensuse");
+        if ("void".equals(modoClon)) return vistaDistro093(a, "void");
+        if ("gentoo".equals(modoClon)) return vistaDistro093(a, "gentoo");
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -1842,6 +1846,262 @@ public final class Terminal {
         });
         Clon.animarPresion(tile);
         return tile;
+    }
+
+    /** 093 Pentoo / 094 openSUSE / 095 Void / 096 Gentoo clonadas:
+     *  hero + 3 tiles + Detalles (4 filas) + progreso +
+     *  Descargar/Abrir terminal + consola, sobre el módulo real
+     *  conservado debajo (opción 2, honesto: no desde cero ni 1:1).
+     *  Sin «v1.5.0» fijo: estado, ABI y bytes reales. Void/Gentoo
+     *  descargan su rootfs ARM64 verificado con progreso 0-100
+     *  sincronizado y reanudable (tar.xz verificado, sin fingir
+     *  instalado); Pentoo/openSUSE sin rootfs ARM64 oficial
+     *  verificable: PRÓXIMAMENTE rojo con el motivo exacto. ACTIVO
+     *  solo descargada/instalada + seleccionada. */
+    private static View vistaDistro093(final MainActivity a,
+            final String id) {
+        final Context c = a.ctx();
+        final Distro d = distroPorId(id);
+        final boolean conUrl = d.url != null;
+        final boolean prox = !conUrl;
+        final String titulo = d.corto;
+        final String subtitulo = "pentoo".equals(id)
+                ? "Distribución de pentesting basada en Gentoo"
+                : "opensuse".equals(id)
+                        ? "Sistema estable y potente con YaST"
+                : "void".equals(id) ? "Ligera y rápida, sin systemd"
+                : "Compilada desde código fuente, a tu medida";
+        final String insignia = "pentoo".equals(id) ? "Pentesting"
+                : "opensuse".equals(id) ? "Estable"
+                : "void".equals(id) ? "Ligera" : "Avanzada";
+        LinearLayout root = raizClonTerMigas(a, titulo,
+                "Más  ›  Terminal  ›  Distribución  ›  " + titulo,
+                "Terminal", () -> crear(a, null));
+        final Runnable refrescar = new Runnable() {
+            public void run() { a.mostrar(vistaDistro093(a, id), titulo); }
+        };
+        File archivoRootfs = new File(new File(c.getFilesDir(), "distros"),
+                id + "-rootfs.tar.gz");
+        File parcial = new File(archivoRootfs.getParentFile(),
+                archivoRootfs.getName() + ".part");
+        boolean descargada = archivoRootfs.isFile()
+                && archivoRootfs.length() > 0;
+        boolean instalada = new File(new File(c.getFilesDir(), "distros"),
+                id + "/rootfs").isDirectory();
+        boolean seleccionada = id.equals(
+                Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux"));
+        boolean activa = (instalada || descargada) && seleccionada;
+        int pctReal = descargada || instalada ? 100
+                : conUrl && parcial.isFile() && d.bytesMin > 0
+                        ? (int) Math.min(99,
+                                parcial.length() * 100 / d.bytesMin)
+                        : 0;
+        String abi = Build.SUPPORTED_ABIS != null
+                && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+        String prefijo = "asset_t" + id + "_";
+        String estadoReal = activa ? "● ACTIVO"
+                : instalada ? "● Instalada"
+                : descargada ? "⬇ Descargada" : "○ No instalada";
+        // Hero exacto: icono + nombre + subtítulo + insignia + estado.
+        LinearLayout hero = Ui.row(c);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "hero")) {
+            hero.addView(Clon.asset(c, prefijo + "hero", 96));
+        }
+        LinearLayout textosHero = Ui.col(c);
+        textosHero.setPadding(Ui.dp(c, 14), 0, 0, 0);
+        textosHero.addView(Ui.tv(c, d.nombre, 26, Tema.texto, true));
+        if (prox) {
+            TextView proxHero = Omega.proximamente(c);
+            proxHero.setGravity(Gravity.START);
+            textosHero.addView(proxHero);
+        }
+        textosHero.addView(Ui.tv(c, subtitulo, 14, Tema.tenue, false));
+        textosHero.addView(Ui.tv(c, insignia + "  ·  " + estadoReal,
+                14, activa || instalada || descargada
+                        ? C_EXITO : C_AVISO, true));
+        textosHero.addView(Ui.tv(c, conUrl
+                        ? "Rootfs ARM64 verificado · "
+                                + formatoBytes(d.bytesMin) + " ("
+                                + d.bytesMin + " bytes)"
+                        : "Motivo: " + d.motivo,
+                11, Tema.tenue, false));
+        hero.addView(textosHero, new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(Ui.tarjeta(c, hero));
+        // 3 tiles exactos de cada imagen.
+        String[][] tiles = "pentoo".equals(id)
+                ? new String[][]{{"base", "Base", "Gentoo"},
+                        {"paquetes", "Paquetes", "Portage"},
+                        {"arm64", "ARM64", "Compatible"}}
+                : "opensuse".equals(id)
+                ? new String[][]{{"edicion", "Edición", "Tumbleweed"},
+                        {"paquetes", "Paquetes", "Zypper"},
+                        {"arm64", "ARM64", "Compatible"}}
+                : "void".equals(id)
+                ? new String[][]{{"init", "Init", "runit"},
+                        {"paquetes", "Paquetes", "XBPS"},
+                        {"arm64", "ARM64", "Compatible"}}
+                : new String[][]{{"sistema", "Sistema", "Portage"},
+                        {"paquetes", "Paquetes", "emerge"},
+                        {"arm64", "ARM64", "Compatible"}};
+        LinearLayout filaTiles = Ui.row(c);
+        for (String[] tile : tiles) {
+            String info = "arm64".equals(tile[0])
+                    ? "ABI real de este dispositivo: " + abi
+                    : prox ? "PRÓXIMAMENTE: " + tile[1] + " de " + titulo
+                            + " exige " + d.motivo
+                    : "PRÓXIMAMENTE: " + tile[1] + " de " + titulo
+                            + " exige login del rootfs (lanzador proot "
+                            + "sin verificar)";
+            filaTiles.addView(tileDistroClon(c, prefijo + tile[0],
+                    tile[1], tile[2], info),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        root.addView(filaTiles);
+        // Detalles exactos: 4 filas con valores reales.
+        root.addView(Ui.tv(c, "Detalles", 18, Tema.texto, true));
+        String[][] detalles = "pentoo".equals(id)
+                ? new String[][]{{"gestor", "Gestor de paquetes", "emerge"},
+                        {"herramientas", "Herramientas",
+                                "Auditoría y seguridad"},
+                        {"estado", "Estado", estadoReal},
+                        {"descargar", "Tamaño de descarga",
+                                "Ver al descargar"}}
+                : "opensuse".equals(id)
+                ? new String[][]{{"gestor", "Gestor de paquetes",
+                                "zypper · RPM"},
+                        {"administracion", "Administración", "YaST"},
+                        {"estado", "Estado", estadoReal},
+                        {"descargar", "Tamaño de descarga",
+                                "Ver al descargar"}}
+                : "void".equals(id)
+                ? new String[][]{{"gestor", "Gestor de paquetes",
+                                "xbps-install"},
+                        {"biblioteca", "Biblioteca C", "glibc · musl"},
+                        {"estado", "Estado", estadoReal},
+                        {"descargar", "Tamaño de descarga",
+                                formatoBytes(d.bytesMin) + " ("
+                                        + d.bytesMin + " bytes)"}}
+                : new String[][]{{"gestor", "Gestor de paquetes",
+                                "emerge · Portage"},
+                        {"personalizacion", "Personalización", "USE flags"},
+                        {"estado", "Estado", estadoReal},
+                        {"descargar", "Tamaño de descarga",
+                                formatoBytes(d.bytesMin) + " ("
+                                        + d.bytesMin + " bytes)"}};
+        LinearLayout tarjetaDetalles = Ui.col(c);
+        for (String[] fila : detalles) {
+            LinearLayout r = Ui.row(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
+            if (Clon.hayAsset(c, prefijo + fila[0])) {
+                r.addView(Clon.asset(c, prefijo + fila[0], 44));
+            }
+            TextView etiqueta = Ui.tv(c, fila[1], 15, Tema.texto, true);
+            etiqueta.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+            r.addView(etiqueta, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(Ui.tv(c, fila[2], 13,
+                    "estado".equals(fila[0])
+                            && !(activa || instalada || descargada)
+                            ? C_AVISO : Tema.tenue, false));
+            tarjetaDetalles.addView(r);
+        }
+        root.addView(Ui.tarjeta(c, tarjetaDetalles));
+        // Progreso real 0-100 sincronizado.
+        final ProgressBar barra = new ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setProgress(pctReal);
+        root.addView(barra);
+        final TextView estadoDescarga = Ui.tv(c, descargada
+                        ? "100 % · Rootfs descargado y verificado · "
+                                + formatoBytes(archivoRootfs.length())
+                                + " · login PRÓXIMAMENTE (proot)"
+                        : instalada
+                                ? "100 % · Rootfs instalado · login "
+                                        + "PRÓXIMAMENTE (proot)"
+                        : conUrl && parcial.isFile()
+                                ? pctReal + " % · Parcial conservado: "
+                                        + formatoBytes(parcial.length())
+                                        + " de " + formatoBytes(d.bytesMin)
+                                        + " · reanudable"
+                        : conUrl ? "0 % · Sin descargar"
+                        : "0 % · Sin descargar: " + d.motivo,
+                12, descargada || instalada ? C_EXITO : Tema.tenue, false);
+        root.addView(estadoDescarga);
+        // Descargar + Abrir terminal exactos.
+        LinearLayout filaBotones = Ui.row(c);
+        Button btnDescargar = Ui.btn(c, "⬇  Descargar", true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (prox) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la descarga");
+                            return;
+                        }
+                        if (descargada || instalada) {
+                            Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                            Ui.toast(c, titulo + " ACTIVO · login "
+                                    + "PRÓXIMAMENTE: lanzador proot sin "
+                                    + "verificar dentro de FreeLLMAPI");
+                            refrescar.run();
+                            return;
+                        }
+                        Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                        Estado e = new Estado();
+                        e.act = a;
+                        e.ctx = c;
+                        e.distroSel = id;
+                        descargarDistro(e, d, barra, estadoDescarga,
+                                estadoDescarga);
+                    }
+                });
+        btnDescargar.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 60), 1.4f));
+        filaBotones.addView(btnDescargar);
+        Button btnTerminal = Ui.btn(c, ">_  Abrir terminal", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(crear(a, null), "Terminal");
+                    }
+                });
+        btnTerminal.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 60), 1f));
+        filaBotones.addView(btnTerminal);
+        root.addView(filaBotones);
+        // Consola exacta con estado real, sin «Listo» fingido si no
+        // hay rootfs verificable.
+        LinearLayout consola = Ui.col(c);
+        consola.addView(Ui.tv(c, "● ● ●   " + id + " — "
+                + (instalada || descargada ? "rootfs presente"
+                        : "sin rootfs"), 12, Tema.tenue, true));
+        String comando = "pentoo".equals(id) || "gentoo".equals(id)
+                ? "emerge --sync"
+                : "opensuse".equals(id) ? "zypper refresh"
+                : "xbps-install -Su";
+        consola.addView(Ui.tv(c, "~ $ " + comando + "\n"
+                + (activa ? "ACTIVO · login PRÓXIMAMENTE (proot)"
+                        : instalada ? "Instalada · login PRÓXIMAMENTE (proot)"
+                        : descargada
+                                ? "Descargada y verificada · login "
+                                        + "PRÓXIMAMENTE (proot)"
+                        : prox ? "PRÓXIMAMENTE · " + d.motivo
+                        : "No instalada · toca Descargar para bajar "
+                                + formatoBytes(d.bytesMin) + " reales"),
+                13, Tema.texto, false));
+        root.addView(Ui.tarjeta(c, consola));
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tv(c, "Módulo real conservado", 15,
+                Tema.texto, true));
+        Estado e = new Estado();
+        e.act = a;
+        e.ctx = c;
+        e.distroSel = id;
+        e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        root.addView(seccionDistribucion(e));
+        return Ui.scroll(c, root);
     }
 
     /** 089 Alpine / 090 NetHunter / 091 BlackArch / 092 BackBox
@@ -3967,8 +4227,11 @@ public final class Terminal {
                         : tamanoNivel(e, d), 10,
                 descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
         celda.setOnClickListener(v -> {
-            // 082-092 clonadas; el resto conserva su diálogo real.
-            if ("alpine".equals(d.id) || "nethunter".equals(d.id)
+            // 082-096 clonadas; el resto conserva su diálogo real.
+            if ("pentoo".equals(d.id) || "opensuse".equals(d.id)
+                    || "void".equals(d.id) || "gentoo".equals(d.id)) {
+                e.act.mostrar(vistaDistro093(e.act, d.id), d.corto);
+            } else if ("alpine".equals(d.id) || "nethunter".equals(d.id)
                     || "blackarch".equals(d.id) || "backbox".equals(d.id)) {
                 e.act.mostrar(vistaDistro089(e.act, d.id), d.corto);
             } else if ("termux".equals(d.id) || "kali".equals(d.id)

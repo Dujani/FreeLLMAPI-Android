@@ -62,3 +62,19 @@ referencias 089–092 presentes, capturas 109–112 mapeadas,
 `comparar.py` compila y `capturar.sh` sintaxis OK. Honesto: clase
 E esperada, no 1:1 ni perfecto.
 Siguiente pantalla del bucle: 093 Pentoo.
+
+## Entrega (cierre 2026-12-20)
+Push main 7528604 (incluye informe v1.7.4 cerrado, ya idéntico en
+repo) + b0fc76c (chips de nivel en una línea y Pausar sin emoji,
+tras ver la captura 109), CI verde 50614724152 (pruebas CVE,
+compilar y emulador ADB), capturas 109–112 limpias. Firmada
+Termux CN=Dujani v3 (certificado 49348fd3…fc8a), 97.730.981
+bytes, SHA-256
+76e5ac2bfc5e325301c78bac1eef511395bf2b163b8eaaad1ff82cd6fe277d7e.
+APK your_files/FreeLLMAPI v1.7.5 Alfa.apk + captura real 089.
+Instalable encima de v1.7.4 deteniendo servidor 3001. Sin
+release/instalar/Shizuku. Snapshot v1.7.5-snapshot-local.tgz.
+SSIM/PSNR/DeltaE (strict no, pad; captura 976×2192): 089
+0,2959/11,77/26,52 (ref 1008×2128) · 090 0,3092/11,60/27,23
+(ref 1008×2240) · 091 0,3105/11,39/27,53 (ref 1024×2304) · 092
+0,2979/11,71/26,64 (ref 1008×2128). Clase E, no 1:1.

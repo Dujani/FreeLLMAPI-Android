@@ -160,6 +160,10 @@ cap 109-Terminal-Distribucion-Alpine "terminal:alpine"
 cap 110-Terminal-Distribucion-NetHunter "terminal:nethunter"
 cap 111-Terminal-Distribucion-BlackArch "terminal:blackarch"
 cap 112-Terminal-Distribucion-BackBox "terminal:backbox"
+cap 113-Terminal-Distribucion-Pentoo "terminal:pentoo"
+cap 114-Terminal-Distribucion-openSUSE "terminal:opensuse"
+cap 115-Terminal-Distribucion-Void "terminal:void"
+cap 116-Terminal-Distribucion-Gentoo "terminal:gentoo"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
