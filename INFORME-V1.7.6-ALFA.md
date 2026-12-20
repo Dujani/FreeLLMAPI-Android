@@ -56,3 +56,18 @@ referencias 093–096 presentes, capturas 113–116 mapeadas,
 `comparar.py` compila y `capturar.sh` sintaxis OK. Honesto: clase
 E esperada, no 1:1 ni perfecto.
 Siguiente pantalla del bucle: 097 Manjaro.
+
+## Entrega (cierre 2026-12-20)
+Push main 61a52dd (incluye informe v1.7.5 cerrado), CI verde
+50619489336 (pruebas CVE 29 s, compilar 2m6s y emulador ADB
+33m5s), capturas 113–116 limpias (113 revisada visualmente, sin
+diálogo del emulador). Firmada Termux CN=Dujani v3 (certificado
+49348fd3…fc8a), 99.973.515 bytes, SHA-256
+70712f6046e17ced66e4df238750020aacf9566e8ec392bbf637c1cc429e4cb0.
+APK your_files/FreeLLMAPI v1.7.6 Alfa.apk + captura real 093.
+Instalable encima de v1.7.5 deteniendo servidor 3001. Sin
+release/instalar/Shizuku. Snapshot v1.7.6-snapshot-local.tgz.
+SSIM/PSNR/DeltaE (strict no, pad; captura 976×2192): 093
+0,3138/11,94/25,33 (ref 1008×2240) · 094 0,2954/11,93/26,72
+(ref 1008×2128) · 095 0,3114/12,27/24,68 (ref 1008×2128) · 096
+0,3113/11,93/25,62 (ref 1008×2128). Clase E, no 1:1.

@@ -164,6 +164,10 @@ cap 113-Terminal-Distribucion-Pentoo "terminal:pentoo"
 cap 114-Terminal-Distribucion-openSUSE "terminal:opensuse"
 cap 115-Terminal-Distribucion-Void "terminal:void"
 cap 116-Terminal-Distribucion-Gentoo "terminal:gentoo"
+cap 117-Terminal-Distribucion-Manjaro "terminal:manjaro"
+cap 118-Terminal-Distribucion-Artix "terminal:artix"
+cap 119-Terminal-Distribucion-NixOS "terminal:nixos"
+cap 120-Dialogos-Descargar-distribucion "terminal:descargar"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

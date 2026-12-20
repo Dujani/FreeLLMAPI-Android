@@ -165,9 +165,10 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-096: terminal:estilo|api|boot|tasker|float|widget|colores|
+        // 074-100: terminal:estilo|api|boot|tasker|float|widget|colores|
         // fuentes|termux|kali|parrot|debian|ubuntu|arch|fedora|alpine|
-        // nethunter|blackarch|backbox|pentoo|opensuse|void|gentoo
+        // nethunter|blackarch|backbox|pentoo|opensuse|void|gentoo|
+        // manjaro|artix|nixos|descargar (100 diálogo)
         // abren la pantalla clonada de cada módulo (entradas reales
         // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
@@ -195,6 +196,10 @@ public final class Terminal {
         if ("opensuse".equals(modoClon)) return vistaDistro093(a, "opensuse");
         if ("void".equals(modoClon)) return vistaDistro093(a, "void");
         if ("gentoo".equals(modoClon)) return vistaDistro093(a, "gentoo");
+        if ("manjaro".equals(modoClon)) return vistaDistro097(a, "manjaro");
+        if ("artix".equals(modoClon)) return vistaDistro097(a, "artix");
+        if ("nixos".equals(modoClon)) return vistaDistro097(a, "nixos");
+        if ("descargar".equals(modoClon)) return vistaDialogo100(a);
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -1846,6 +1851,527 @@ public final class Terminal {
         });
         Clon.animarPresion(tile);
         return tile;
+    }
+
+    /** 100 Diálogo Descargar distribución clonado: orbe + título +
+     *  Mínima/Normal/Completa con radio + Progreso %/MB + barra
+     *  0-100 + Cancelar/Descargar, sobre el diálogo real de cada
+     *  distribución (opción 2, honesto: no desde cero ni 1:1).
+     *  Datos reales: con rootfs ARM64 verificado la Mínima se
+     *  descarga de verdad con progreso sincronizado y reanudable;
+     *  Normal/Completa PRÓXIMAMENTE rojo (paquetes tras el primer
+     *  login, peso no fijable); sin rootfs oficial todo el diálogo
+     *  dice PRÓXIMAMENTE rojo con el motivo exacto y el progreso
+     *  queda a 0 sin fingir descarga. */
+    private static View construirDialogo100(final Estado e,
+            final Distro d, final Runnable alCerrar,
+            final Runnable alCambiar) {
+        final Context c = e.ctx;
+        File archivo = archivoDistro(e, d);
+        final boolean descargada = archivo.isFile()
+                && archivo.length() > 0;
+        final boolean conUrl = d.url != null;
+        final String nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL,
+                "normal");
+        LinearLayout col = Ui.col(c);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        if (Clon.hayAsset(c, "asset_tdialogo100_descargar")) {
+            col.addView(Clon.asset(c, "asset_tdialogo100_descargar",
+                    96));
+        }
+        TextView titulo = Ui.tv(c, "Descargar distribución", 24,
+                Tema.texto, true);
+        titulo.setGravity(Gravity.CENTER);
+        col.addView(titulo);
+        TextView sub = Ui.tv(c, d.nombre
+                + " · Elige el tamaño de la descarga.\n"
+                + "Podrás pausar y reanudar.", 13, Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER);
+        col.addView(sub);
+        if (!conUrl) {
+            TextView p = Omega.proximamente(c);
+            p.setGravity(Gravity.CENTER);
+            col.addView(p);
+            TextView motivo = Ui.tv(c, "Motivo exacto: " + d.motivo
+                    + ". No se apunta a una URL no oficial ni se "
+                    + "finge la descarga.", 12, C_AVISO, false);
+            motivo.setGravity(Gravity.CENTER);
+            col.addView(motivo);
+        } else {
+            TextView fuente = Ui.tv(c,
+                    "Fuente oficial ARM64 verificada · Mínima "
+                            + formatoBytes(d.bytesMin) + " ("
+                            + d.bytesMin + " bytes)",
+                    11, Tema.tenue, false);
+            fuente.setGravity(Gravity.CENTER);
+            col.addView(fuente);
+        }
+        String[][] niveles = {
+                {"minima", "Mínima", "Descarga ligera",
+                        conUrl ? formatoBytes(d.bytesMin) + " real"
+                                : d.min + " orientativo"},
+                {"normal", "Normal", "Recomendada",
+                        d.normal + " orientativo"},
+                {"completo", "Completa", "Todas las herramientas",
+                        d.completo + " orientativo"}};
+        for (String[] nivel : niveles) {
+            final String nivelId = nivel[0];
+            boolean elegido = nivelId.equals(nivelSel)
+                    || ("minimo".equals(nivelSel)
+                            && "minima".equals(nivelId));
+            boolean proxNivel = !conUrl
+                    || !"minima".equals(nivelId);
+            col.addView(filaClonTer(c, "asset_tdialogo100_"
+                            + ("completo".equals(nivelId)
+                                    ? "completa" : nivelId),
+                    nivel[1], nivel[2] + " · " + nivel[3], proxNivel,
+                    elegido ? "●" : "○",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Prefs.put(Prefs.K_TERMINAL_NIVEL,
+                                    nivelId);
+                            if (proxNivel) {
+                                Ui.toast(c, "PRÓXIMAMENTE: "
+                                        + (!conUrl ? d.motivo
+                                                : nivel[1] + " se forma "
+                                                        + "instalando "
+                                                        + "paquetes tras "
+                                                        + "el primer login; "
+                                                        + "su peso no es "
+                                                        + "fijable antes"));
+                            }
+                            if (alCambiar != null) alCambiar.run();
+                        }
+                    }));
+        }
+        LinearLayout filaProgreso = Ui.row(c);
+        filaProgreso.setGravity(Gravity.CENTER_VERTICAL);
+        TextView etiqueta = Ui.tv(c, "Progreso", 14, Tema.tenue,
+                false);
+        filaProgreso.addView(etiqueta,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView progreso = Ui.tv(c, descargada
+                ? "100%  " + formatoBytes(archivo.length())
+                : "0%  0 MB", 15, Omega.CIAN, true);
+        filaProgreso.addView(progreso);
+        col.addView(filaProgreso);
+        final ProgressBar barra = new ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setProgress(descargada ? 100 : 0);
+        col.addView(barra);
+        final TextView estado = Ui.tv(c, descargada
+                ? "100 % · Rootfs descargado · login PRÓXIMAMENTE "
+                        + "(lanzador proot sin verificar)"
+                : conUrl ? "0 % · Esperando inicio de descarga…"
+                : "0 % · Sin descarga: " + d.motivo,
+                12, descargada ? C_EXITO : Tema.tenue, false);
+        col.addView(estado);
+        LinearLayout filaBotones = Ui.row(c);
+        Button cancelar = Ui.btn(c, "Cancelar", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (e.descargandoId != null) {
+                            e.cancelarDescarga = true;
+                            if (e.conexionDescarga != null) {
+                                e.conexionDescarga.disconnect();
+                            }
+                            Ui.toast(c, "Descarga cancelada; "
+                                    + "parcial conservado para "
+                                    + "reanudar");
+                        }
+                        if (alCerrar != null) alCerrar.run();
+                    }
+                });
+        cancelar.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 56), 1f));
+        filaBotones.addView(cancelar);
+        Button descargar = Ui.btn(c, "⬇  Descargar", true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (!conUrl) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la "
+                                    + "descarga");
+                            return;
+                        }
+                        if (!"minima".equals(nivelSel)
+                                && !"minimo".equals(nivelSel)) {
+                            Ui.toast(c, "PRÓXIMAMENTE: ese nivel "
+                                    + "se forma con paquetes tras "
+                                    + "el primer login; toca Mínima "
+                                    + "para descargar el rootfs real "
+                                    + "de " + formatoBytes(d.bytesMin));
+                            return;
+                        }
+                        e.distroSel = d.id;
+                        Prefs.put(Prefs.K_TERMINAL_DISTRO, d.id);
+                        e.distroProgresoId = d.id;
+                        descargarDistro(e, d, barra, progreso,
+                                estado);
+                    }
+                });
+        descargar.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 56), 1f));
+        filaBotones.addView(descargar);
+        col.addView(filaBotones);
+        if (descargada) {
+            col.addView(Ui.filaBotones(c,
+                    Ui.btnProximamente(c, "Ejecutar (login)", true,
+                            v -> explicarEjecucionDistro(e, d,
+                                    archivo)),
+                    Ui.btn(c, "🗑 Eliminar", false, v -> {
+                        archivo.delete();
+                        Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id,
+                                "");
+                        Ui.toast(c, d.nombre + " eliminada");
+                        if (alCerrar != null) alCerrar.run();
+                        refrescarDistros(e);
+                    })));
+        }
+        return col;
+    }
+
+    /** 100 como pantalla (captura CI y entrada terminal:descargar):
+     *  migas Diálogos › Descargar distribución + consola + el
+     *  diálogo 100 real de la distribución seleccionada. */
+    private static View vistaDialogo100(final MainActivity a) {
+        final Context c = a.ctx();
+        final Distro d = distroPorId(Prefs.get(
+                Prefs.K_TERMINAL_DISTRO, "manjaro"));
+        LinearLayout root = raizClonTerMigas(a,
+                "Descargar distribución",
+                "Diálogos  ›  Descargar distribución", "Terminal",
+                () -> crear(a, null));
+        LinearLayout consola = Ui.col(c);
+        consola.addView(Ui.tv(c, "● ● ●   /freellmapi — "
+                + (TermuxInterno.instalado(c) ? "bash" : "sh"),
+                12, Tema.tenue, true));
+        consola.addView(Ui.tv(c, "~ $ pkg update -y\n"
+                + "Distribución seleccionada: " + d.nombre + " · "
+                + (d.url != null
+                        ? "Mínima real " + formatoBytes(d.bytesMin)
+                        : "PRÓXIMAMENTE · " + d.motivo),
+                13, Tema.texto, false));
+        root.addView(Ui.tarjeta(c, consola));
+        Estado e = new Estado();
+        e.act = a;
+        e.ctx = c;
+        e.distroSel = d.id;
+        e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        root.addView(Ui.tarjeta(c, construirDialogo100(e, d,
+                new Runnable() {
+                    public void run() {
+                        a.mostrar(crear(a, null), "Terminal");
+                    }
+                }, new Runnable() {
+                    public void run() {
+                        a.mostrar(vistaDialogo100(a),
+                                "Descargar distribución");
+                    }
+                })));
+        root.addView(Ui.tv(c, "Módulo real conservado", 15,
+                Tema.texto, true));
+        root.addView(seccionDistribucion(e));
+        return Ui.scroll(c, root);
+    }
+
+    /** 097 Manjaro / 098 Artix / 099 NixOS clonadas, organización
+     *  tal cual cada imagen sobre el módulo real conservado debajo
+     *  (opción 2, honesto: no desde cero ni 1:1). 097: hero +
+     *  consola pacman + tarjeta Descargar Manjaro con niveles.
+     *  098/099: hero con Descargar/Detalles + rejilla 2x2
+     *  (Tamaño/Paquetes/Inicio/Compatibilidad) + consola con
+     *  progreso + Instalar grande. Sin rootfs ARM64 oficial
+     *  verificable en las tres: PRÓXIMAMENTE rojo con el motivo
+     *  exacto, progreso a 0 sin fingir, tamaños orientativos
+     *  marcados y ACTIVO solo descargada/instalada + seleccionada
+     *  (no se afirma «listo para instalar» ni «~180 MB» fijos). */
+    private static View vistaDistro097(final MainActivity a,
+            final String id) {
+        final Context c = a.ctx();
+        final Distro d = distroPorId(id);
+        final String titulo = d.corto;
+        final String subtitulo = "manjaro".equals(id)
+                ? "Distribución Linux · Terminal"
+                : "artix".equals(id) ? "Basada en Arch · sin systemd"
+                : "Declarativa · reproducible";
+        LinearLayout root = raizClonTerMigas(a, titulo,
+                "Más  ›  Terminal  ›  Distribución  ›  " + titulo,
+                "Terminal", () -> crear(a, null));
+        final Runnable refrescar = new Runnable() {
+            public void run() {
+                a.mostrar(vistaDistro097(a, id), titulo);
+            }
+        };
+        File archivoRootfs = new File(new File(c.getFilesDir(),
+                "distros"), id + "-rootfs.tar.gz");
+        boolean descargada = archivoRootfs.isFile()
+                && archivoRootfs.length() > 0;
+        boolean instalada = new File(new File(c.getFilesDir(),
+                "distros"), id + "/rootfs").isDirectory();
+        boolean seleccionada = id.equals(
+                Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux"));
+        boolean activa = (instalada || descargada) && seleccionada;
+        String abi = Build.SUPPORTED_ABIS != null
+                && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+        String prefijo = "asset_t" + id + "_";
+        String estadoReal = activa ? "● ACTIVO"
+                : instalada ? "● Instalada"
+                : descargada ? "⬇ Descargada" : "○ No instalada";
+        // Hero exacto: icono + nombre + subtítulo + estado.
+        LinearLayout hero = Ui.row(c);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "hero")) {
+            hero.addView(Clon.asset(c, prefijo + "hero", 96));
+        }
+        LinearLayout textosHero = Ui.col(c);
+        textosHero.setPadding(Ui.dp(c, 14), 0, 0, 0);
+        textosHero.addView(Ui.tv(c, d.nombre, 26, Tema.texto, true));
+        TextView proxHero = Omega.proximamente(c);
+        proxHero.setGravity(Gravity.START);
+        textosHero.addView(proxHero);
+        textosHero.addView(Ui.tv(c, subtitulo, 14, Tema.tenue,
+                false));
+        textosHero.addView(Ui.tv(c, estadoReal, 14,
+                activa || instalada || descargada
+                        ? C_EXITO : C_PELIGRO, true));
+        textosHero.addView(Ui.tv(c, "Motivo: " + d.motivo, 11,
+                Tema.tenue, false));
+        hero.addView(textosHero,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(Ui.tarjeta(c, hero));
+        if ("manjaro".equals(id)) {
+            // Consola exacta con estado real.
+            LinearLayout consola = Ui.col(c);
+            consola.addView(Ui.tv(c, "● ● ●   /manjaro — "
+                    + (instalada || descargada ? "rootfs presente"
+                            : "sin rootfs"), 12, Tema.tenue, true));
+            consola.addView(Ui.tv(c, "~ $\npacman -Syu\n"
+                    + "PRÓXIMAMENTE · " + d.motivo + "\n"
+                    + "Tamaños orientativos: Mínima " + d.min
+                    + " · Normal " + d.normal + " · Completa "
+                    + d.completo, 13, Tema.texto, false));
+            root.addView(Ui.tarjeta(c, consola));
+            // Tarjeta Descargar Manjaro exacta con niveles.
+            LinearLayout tarjeta = Ui.col(c);
+            LinearLayout cab = Ui.row(c);
+            cab.setGravity(Gravity.CENTER_VERTICAL);
+            if (Clon.hayAsset(c, prefijo + "descargar")) {
+                cab.addView(Clon.asset(c, prefijo + "descargar",
+                        56));
+            }
+            LinearLayout textosCab = Ui.col(c);
+            textosCab.setPadding(Ui.dp(c, 12), 0, 0, 0);
+            textosCab.addView(Ui.tv(c, "Descargar Manjaro", 20,
+                    Tema.texto, true));
+            textosCab.addView(Ui.tv(c,
+                    "Elige el tamaño de la instalación", 13,
+                    Tema.tenue, false));
+            cab.addView(textosCab,
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            tarjeta.addView(cab);
+            final String nivelSel = Prefs.get(
+                    Prefs.K_TERMINAL_NIVEL, "normal");
+            String[][] niveles = {
+                    {"minima", "Mínima",
+                            "Solo lo esencial para empezar", d.min},
+                    {"normal", "Normal", "Herramientas recomendadas",
+                            d.normal},
+                    {"completo", "Completa",
+                            "Todo el entorno y utilidades",
+                            d.completo}};
+            for (String[] nivel : niveles) {
+                final String nivelId = nivel[0];
+                boolean elegido = nivelId.equals(nivelSel)
+                        || ("minimo".equals(nivelSel)
+                                && "minima".equals(nivelId));
+                tarjeta.addView(filaClonTer(c, prefijo
+                                + ("completo".equals(nivelId)
+                                        ? "completa" : nivelId),
+                        nivel[1], nivel[2] + " · " + nivel[3]
+                                + " orientativo", true,
+                        elegido ? "●" : "○",
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                Prefs.put(Prefs.K_TERMINAL_NIVEL,
+                                        nivelId);
+                                Ui.toast(c, "PRÓXIMAMENTE: "
+                                        + d.motivo);
+                                refrescar.run();
+                            }
+                        }));
+            }
+            TextView nota = Ui.tv(c, "↻  Descarga reanudable · "
+                    + "Progreso de 0 a 100 % cuando haya rootfs "
+                    + "oficial verificable", 12, Tema.tenue, false);
+            nota.setGravity(Gravity.CENTER);
+            tarjeta.addView(nota);
+            final ProgressBar barra = new ProgressBar(c, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            barra.setMax(100);
+            barra.setProgress(descargada || instalada ? 100 : 0);
+            tarjeta.addView(barra);
+            tarjeta.addView(Ui.tv(c, descargada || instalada
+                    ? "100 % · Rootfs presente · login "
+                            + "PRÓXIMAMENTE (proot)"
+                    : "0 % · Sin descargar: " + d.motivo,
+                    12, Tema.tenue, false));
+            LinearLayout filaBotones = Ui.row(c);
+            Button cancelar = Ui.btn(c, "Cancelar", false,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            a.mostrar(crear(a, null), "Terminal");
+                        }
+                    });
+            cancelar.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, Ui.dp(c, 56), 1f));
+            filaBotones.addView(cancelar);
+            Button descargar = Ui.btn(c, "⬇  Descargar", true,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la "
+                                    + "descarga");
+                        }
+                    });
+            descargar.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, Ui.dp(c, 56), 1f));
+            filaBotones.addView(descargar);
+            tarjeta.addView(filaBotones);
+            root.addView(Ui.tarjeta(c, tarjeta));
+        } else {
+            // Descargar / Detalles exactos del hero.
+            LinearLayout filaHero = Ui.row(c);
+            Button btnDescargar = Ui.btn(c, "⬇  Descargar", true,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la "
+                                    + "descarga");
+                        }
+                    });
+            btnDescargar.setLayoutParams(
+                    new LinearLayout.LayoutParams(0, Ui.dp(c, 56),
+                            1.2f));
+            filaHero.addView(btnDescargar);
+            Button btnDetalles = Ui.btn(c, "ⓘ  Detalles", false,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.dialogo(c).setTitle(d.nombre)
+                                    .setMessage(d.desc + "\n\nEstado: "
+                                            + estadoReal
+                                            + "\nABI real: " + abi
+                                            + "\nTamaños orientativos: "
+                                            + "Mínima " + d.min
+                                            + " · Normal " + d.normal
+                                            + " · Completa "
+                                            + d.completo
+                                            + "\n\nPRÓXIMAMENTE: "
+                                            + d.motivo)
+                                    .setPositiveButton("Entendido",
+                                            null)
+                                    .show();
+                        }
+                    });
+            btnDetalles.setLayoutParams(
+                    new LinearLayout.LayoutParams(0, Ui.dp(c, 56),
+                            1f));
+            filaHero.addView(btnDetalles);
+            root.addView(filaHero);
+            // Rejilla 2x2 exacta.
+            String[][] tiles = "artix".equals(id)
+                    ? new String[][]{
+                            {"tamano", "Tamaño",
+                                    "Mínima · Normal · Completa"},
+                            {"paquetes", "Paquetes", "pacman"},
+                            {"inicio", "Inicio", "proot · OpenRC"},
+                            {"compatibilidad", "Compatibilidad",
+                                    "ARM64"}}
+                    : new String[][]{
+                            {"tamano", "Tamaño",
+                                    "Mínima · Normal · Completa"},
+                            {"paquetes", "Paquetes", "nix · flakes"},
+                            {"inicio", "Inicio", "proot · sin root"},
+                            {"compatibilidad", "Compatibilidad",
+                                    "ARM64"}};
+            for (int i = 0; i < tiles.length; i += 2) {
+                LinearLayout fila = Ui.row(c);
+                for (int j = i; j < i + 2; j++) {
+                    String info = "compatibilidad".equals(tiles[j][0])
+                            ? "ABI real de este dispositivo: " + abi
+                                    + "; " + d.motivo
+                            : "tamano".equals(tiles[j][0])
+                            ? "Tamaños orientativos: Mínima " + d.min
+                                    + " · Normal " + d.normal
+                                    + " · Completa " + d.completo
+                            : "PRÓXIMAMENTE: " + tiles[j][1] + " de "
+                                    + titulo + " exige el rootfs; "
+                                    + d.motivo;
+                    fila.addView(tileDistroClon(c,
+                            prefijo + tiles[j][0], tiles[j][1],
+                            tiles[j][2], info),
+                            new LinearLayout.LayoutParams(0, -2, 1f));
+                }
+                root.addView(fila);
+            }
+            // Consola exacta con progreso real a 0.
+            LinearLayout consola = Ui.col(c);
+            consola.addView(Ui.tv(c, "● ● ●   " + id + " — "
+                    + (instalada || descargada ? "rootfs presente"
+                            : "sin rootfs"), 12, Tema.tenue, true));
+            consola.addView(Ui.tv(c, "~ $ "
+                    + ("artix".equals(id) ? "pacman -Syu"
+                            : "nix profile install")
+                    + "\n" + (descargada || instalada
+                            ? "Rootfs presente · login PRÓXIMAMENTE "
+                                    + "(proot)"
+                            : "Esperando instalación… "
+                                    + "PRÓXIMAMENTE · " + d.motivo),
+                    13, Tema.texto, false));
+            final ProgressBar barra = new ProgressBar(c, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            barra.setMax(100);
+            barra.setProgress(descargada || instalada ? 100 : 0);
+            consola.addView(barra);
+            consola.addView(Ui.tv(c, descargada || instalada
+                    ? "100 % · Rootfs presente"
+                    : "0 % · Sin descargar · proot-distro",
+                    12, Tema.tenue, false));
+            root.addView(Ui.tarjeta(c, consola));
+            // Instalar <distro> grande exacto.
+            root.addView(botonGrandeTer(c, "⬇  Instalar " + titulo,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la "
+                                    + "instalación");
+                        }
+                    }));
+            if ("nixos".equals(id)) {
+                TextView nota = Ui.tv(c, "Requiere conexión · "
+                        + "tamaños orientativos Mínima " + d.min
+                        + " · Normal " + d.normal, 12, Tema.tenue,
+                        false);
+                nota.setGravity(Gravity.CENTER);
+                root.addView(nota);
+            }
+        }
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tv(c, "Módulo real conservado", 15,
+                Tema.texto, true));
+        Estado e = new Estado();
+        e.act = a;
+        e.ctx = c;
+        e.distroSel = id;
+        e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        root.addView(seccionDistribucion(e));
+        return Ui.scroll(c, root);
     }
 
     /** 093 Pentoo / 094 openSUSE / 095 Void / 096 Gentoo clonadas:
@@ -4227,8 +4753,11 @@ public final class Terminal {
                         : tamanoNivel(e, d), 10,
                 descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
         celda.setOnClickListener(v -> {
-            // 082-096 clonadas; el resto conserva su diálogo real.
-            if ("pentoo".equals(d.id) || "opensuse".equals(d.id)
+            // 082-099 clonadas; el diálogo real es el 100.
+            if ("manjaro".equals(d.id) || "artix".equals(d.id)
+                    || "nixos".equals(d.id)) {
+                e.act.mostrar(vistaDistro097(e.act, d.id), d.corto);
+            } else if ("pentoo".equals(d.id) || "opensuse".equals(d.id)
                     || "void".equals(d.id) || "gentoo".equals(d.id)) {
                 e.act.mostrar(vistaDistro093(e.act, d.id), d.corto);
             } else if ("alpine".equals(d.id) || "nethunter".equals(d.id)
@@ -4249,87 +4778,31 @@ public final class Terminal {
     /** Diálogo futurista de distribución: Descargar + niveles con
      *  pesos reales verificados; Normal/Completa PRÓXIMAMENTE con
      *  motivo (paquetes tras el primer login, peso no fijable). */
-    private static void dialogoDistro(Estado e, Distro d) {
+    private static void dialogoDistro(final Estado e,
+            final Distro d) {
         if ("termux".equals(d.id)) {
             e.distroSel = d.id;
             Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
             refrescarDistros(e);
             Ui.toast(e.ctx, TermuxInterno.instalado(e.ctx)
-                    ? "Termux ACTIVO" : "Instala el bootstrap abajo en Terminal");
+                    ? "Termux ACTIVO"
+                    : "Instala el bootstrap abajo en Terminal");
             return;
         }
-        File archivo = archivoDistro(e, d);
-        boolean descargada = archivo.isFile() && archivo.length() > 0;
-        LinearLayout col = Ui.col(e.ctx);
-        LinearLayout filaNombre = Ui.row(e.ctx);
-        filaNombre.addView(Omega.icono(e.ctx, d.icono, d.color, 50));
-        LinearLayout textos = Ui.col(e.ctx);
-        textos.setPadding(Ui.dp(e.ctx, 10), 0, 0, 0);
-        textos.addView(Ui.tv(e.ctx, d.nombre, 18, Tema.texto, true));
-        textos.addView(Ui.tv(e.ctx, d.desc, 12, Tema.tenue, false));
-        filaNombre.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
-        col.addView(filaNombre);
-        ProgressBar barra = new ProgressBar(e.ctx, null,
-                android.R.attr.progressBarStyleHorizontal);
-        barra.setMax(100);
-        barra.setVisibility(descargada ? View.VISIBLE : View.GONE);
-        barra.setProgress(descargada ? 100 : 0);
-        col.addView(barra);
-        TextView progreso = Ui.tv(e.ctx, descargada
-                ? "100 % · " + formatoBytes(archivo.length()) + " descargada" : "",
-                12, Tema.tenue, false);
-        col.addView(progreso);
-        AlertDialog[] ref = new AlertDialog[1];
-        if (d.url == null) {
-            col.addView(Omega.proximamente(e.ctx));
-            col.addView(Ui.tv(e.ctx, "Motivo exacto: " + d.motivo
-                    + ". No se apunta a una URL no oficial ni se finge la descarga.",
-                    12, C_AVISO, false));
-        } else {
-            col.addView(Ui.tv(e.ctx, "Fuente oficial ARM64 verificada · Mínima "
-                    + formatoBytes(d.bytesMin) + " (" + d.bytesMin + " bytes)",
-                    11, Tema.tenue, false));
-            LinearLayout filaNiveles = Ui.row(e.ctx);
-            Button minima = Ui.btn(e.ctx, descargada
-                    ? "✓ Mínima\n" + formatoBytes(archivo.length())
-                    : "⬇ Mínima\n" + formatoBytes(d.bytesMin), true, v -> {
-                e.distroSel = d.id;
-                Prefs.put(Prefs.K_TERMINAL_DISTRO, e.distroSel);
-                e.distroProgresoId = d.id;
-                refrescarDistros(e);
-                descargarDistro(e, d, barra, progreso, progreso);
-            });
-            minima.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-            filaNiveles.addView(minima);
-            for (String nivel : new String[]{"Normal", "Completa"}) {
-                LinearLayout celdaNivel = Ui.col(e.ctx);
-                View b = Ui.btnProximamente(e.ctx, nivel, false, v ->
-                        Ui.toast(e.ctx, "PRÓXIMAMENTE: " + nivel
-                                + " se forma instalando paquetes tras el primer "
-                                + "login; su peso no es fijable ni verificable antes"));
-                celdaNivel.addView(b);
-                celdaNivel.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                filaNiveles.addView(celdaNivel);
-            }
-            col.addView(filaNiveles);
-            if (descargada) {
-                col.addView(Ui.filaBotones(e.ctx,
-                        Ui.btnProximamente(e.ctx, "Ejecutar (login)", true,
-                                v -> explicarEjecucionDistro(e, d, archivo)),
-                        Ui.btn(e.ctx, "🗑 Eliminar", false, v -> {
-                            archivo.delete();
-                            Prefs.put(Prefs.K_DISTRO_PREFIJO + d.id, "");
-                            if (ref[0] != null) ref[0].dismiss();
-                            refrescarDistros(e);
-                        })));
-            }
-        }
-        Button cerrar = Ui.btn(e.ctx, "Cerrar", false,
-                v -> { if (ref[0] != null) ref[0].dismiss(); });
-        cerrar.setLayoutParams(Ui.lp(-1, -2));
-        col.addView(cerrar);
+        // 100: el diálogo real con la organización clonada.
+        final AlertDialog[] ref = new AlertDialog[1];
         ScrollView scroll = new ScrollView(e.ctx);
-        scroll.addView(col);
+        scroll.addView(construirDialogo100(e, d, new Runnable() {
+            public void run() {
+                if (ref[0] != null) ref[0].dismiss();
+                refrescarDistros(e);
+            }
+        }, new Runnable() {
+            public void run() {
+                if (ref[0] != null) ref[0].dismiss();
+                dialogoDistro(e, d);
+            }
+        }));
         ref[0] = TermuxEstilo.crearDialogo(e.ctx, scroll);
         ref[0].show();
     }
