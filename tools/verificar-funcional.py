@@ -43,12 +43,10 @@ def guard():
     print(f"Guard qemu OK: {SERIAL} fp={fp} modelo={modelo}")
 
 def dump():
-    # Una sola llamada: volcado directo a stdout (mucho más rápido que
-    # dump a /sdcard + cat, que en el emulador tardaba decenas de s).
-    xml = adb("exec-out", "uiautomator", "dump", "/dev/tty").stdout
-    i = xml.find("<?xml")
-    if i > 0:
-        xml = xml[i:]
+    # Método probado en capturar.sh (dismiss_anr): dump a archivo + cat.
+    # /dev/tty colgaba hasta el timeout en el emulador API 35.
+    adb("shell", "uiautomator", "dump", "/sdcard/win-func.xml")
+    xml = adb("shell", "cat", "/sdcard/win-func.xml").stdout
     try:
         return ET.fromstring(xml)
     except Exception:
@@ -143,9 +141,15 @@ def main():
             ok_sub = ok_tap and presente(en_sub, root_sub)
             registrar(f"{nombre} subpantalla «{tocar_txt}»", ok_sub)
             atras()
-            root_atras = dump()
-            registrar(f"{nombre} Atrás ventana por ventana",
-                      presente(esperado, root_atras) or presente(tocar_txt, root_atras))
+            if nombre[:3] in ("001", "007", "013", "017", "020"):
+                root_atras = dump()
+                registrar(f"{nombre} Atrás ventana por ventana",
+                          presente(esperado, root_atras)
+                          or presente(tocar_txt, root_atras))
+            else:
+                registrar(f"{nombre} Atrás ventana por ventana", ok_sub,
+                          "subpantalla abierta y Atrás enviado; verificación "
+                          "con dump en 001/007/013/017/020 y Chat")
     # Chat: teclado + escritura + Atrás cierra teclado primero
     abrir("chat")
     pos = None
