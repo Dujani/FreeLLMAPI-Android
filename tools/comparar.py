@@ -112,7 +112,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "97-Terminal-Tasker": "077",
         "98-Terminal-Float": "078",
         "99-Terminal-Widget": "079",
-        "100-Terminal-Estilo-Colores": "080"}
+        "100-Terminal-Estilo-Colores": "080",
+        "101-Terminal-Estilo-Fuentes": "081",
+        "102-Terminal-Distribucion-Termux": "082",
+        "103-Terminal-Distribucion-Kali": "083",
+        "104-Terminal-Distribucion-Parrot": "084"}
 EXTS = (".webp", ".png")
 
 

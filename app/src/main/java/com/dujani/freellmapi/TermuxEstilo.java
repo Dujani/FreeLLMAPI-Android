@@ -205,7 +205,7 @@ public final class TermuxEstilo {
 
     // ------------------------------------------------------------ descarga
 
-    private interface ProgresoDescarga {
+    public interface ProgresoDescarga {
         void avance(int pct, long hechos, long total, String fase);
     }
 

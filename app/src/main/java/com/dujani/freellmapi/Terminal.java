@@ -21,6 +21,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -164,7 +165,8 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-080: terminal:estilo|api|boot|tasker|float|widget|colores
+        // 074-084: terminal:estilo|api|boot|tasker|float|widget|colores|
+        // fuentes|termux|kali|parrot
         // abren la pantalla clonada de cada módulo (entradas reales
         // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
@@ -176,6 +178,10 @@ public final class Terminal {
         if ("float".equals(modoClon)) return vistaFloatClon(a);
         if ("widget".equals(modoClon)) return vistaWidgetClon(a);
         if ("colores".equals(modoClon)) return vistaColoresClon(a);
+        if ("fuentes".equals(modoClon)) return vistaFuentesClon(a);
+        if ("termux".equals(modoClon)) return vistaDistroClon(a, "termux");
+        if ("kali".equals(modoClon)) return vistaDistroClon(a, "kali");
+        if ("parrot".equals(modoClon)) return vistaDistroClon(a, "parrot");
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -761,7 +767,8 @@ public final class Terminal {
                 false, null,
                 new View.OnClickListener() {
                     public void onClick(View v) {
-                        TermuxEstilo.mostrarSelector(c, false, refrescar);
+                        // 081 Fuentes clonada; selector real dentro.
+                        a.mostrar(vistaFuentesClon(a), "Fuentes");
                     }
                 }));
         root.addView(filaClonTer(c, "asset_testilo_fondo", "Fondo",
@@ -1577,6 +1584,558 @@ public final class Terminal {
         // Módulo real conservado debajo íntegro.
         root.addView(Ui.tarjeta(c,
                 TermuxEstilo.crearSelector(c, refrescar)));
+        return Ui.scroll(c, root);
+    }
+
+    // ------------------------------------------------------------------
+    // 081-084 clonadas: organización tal cual imagen sobre el módulo
+    // real existente, conservado debajo. Datos reales; lo que no tiene
+    // capacidad real lleva PRÓXIMAMENTE rojo bajo el nombre y motivo.
+    // Atrás ventana por ventana (081 a Estilo; 082-084 a Terminal).
+    // ------------------------------------------------------------------
+
+    /** 081 Fuentes clonada: vista previa real + tamaño 10-22 sp +
+     *  5 familias exactas + Aplicar/Restablecer sobre el selector
+     *  real conservado debajo. Sin «14 sp / 5 fuentes» fijos: tamaño,
+     *  fuente seleccionada y total del catálogo reales; las 5 familias
+     *  existen en el catálogo termux-styling y se descargan/aplican
+     *  de verdad con progreso 0-100. */
+    private static View vistaFuentesClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTerMigas(a, "Fuentes",
+                "Más  ›  Terminal  ›  Estilo  ›  Fuentes", "Estilo",
+                () -> vistaEstiloClon(a));
+        final Runnable refrescar = new Runnable() {
+            public void run() { a.mostrar(vistaFuentesClon(a), "Fuentes"); }
+        };
+        // Vista previa de la imagen con fuente/tamaño reales aplicados.
+        LinearLayout previa = Ui.col(c);
+        LinearLayout cabPrevia = Ui.row(c);
+        cabPrevia.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_tfuentes_hero")) {
+            cabPrevia.addView(Clon.asset(c, "asset_tfuentes_hero", 36));
+        }
+        TextView tituloPrevia = Ui.tv(c, "● ● ●   ~/freellmapi — "
+                + (TermuxInterno.instalado(c)
+                        ? "bash (bootstrap interno)" : "/system/bin/sh"),
+                13, Tema.tenue, true);
+        tituloPrevia.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        cabPrevia.addView(tituloPrevia);
+        previa.addView(cabPrevia);
+        TextView consola = Ui.tv(c, "~ $ apt update\n"
+                + "Leyendo listas de paquetes… (vista previa)\n"
+                + "FreeLLMAPI Terminal\n"
+                + "AaBb 0123 !@#$% &*()\n"
+                + "Fuente: " + TermuxEstilo.nombreVisible(
+                        TermuxEstilo.fuenteActual())
+                + " · " + TermuxEstilo.tamanoFuente() + " sp",
+                TermuxEstilo.tamanoFuente(), TermuxEstilo.texto(), false);
+        consola.setTypeface(TermuxEstilo.fuente(c));
+        consola.setBackgroundColor(TermuxEstilo.fondo());
+        consola.setPadding(Ui.dp(c, 12), Ui.dp(c, 12),
+                Ui.dp(c, 12), Ui.dp(c, 12));
+        previa.addView(consola);
+        root.addView(Ui.tarjeta(c, previa));
+        // Tamaño de fuente: slider real 10-22 sp de la imagen.
+        LinearLayout tarjetaTamano = Ui.col(c);
+        LinearLayout filaTamano = Ui.row(c);
+        filaTamano.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_tfuentes_tamano")) {
+            filaTamano.addView(Clon.asset(c, "asset_tfuentes_tamano", 64));
+        }
+        LinearLayout textosTamano = Ui.col(c);
+        textosTamano.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        textosTamano.addView(Ui.tv(c, "Tamaño de fuente", 17,
+                Tema.texto, true));
+        textosTamano.addView(Ui.tv(c,
+                "Ajusta el tamaño del texto en la terminal", 12,
+                Tema.tenue, false));
+        filaTamano.addView(textosTamano,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView chipTamano = Ui.tv(c,
+                TermuxEstilo.tamanoFuente() + " sp", 16, Omega.CIAN, true);
+        filaTamano.addView(chipTamano);
+        tarjetaTamano.addView(filaTamano);
+        android.widget.SeekBar slider = new android.widget.SeekBar(c);
+        slider.setMin(10);
+        slider.setMax(22);
+        slider.setProgress(Math.max(10,
+                Math.min(22, TermuxEstilo.tamanoFuente())));
+        slider.setOnSeekBarChangeListener(
+                new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    public void onProgressChanged(
+                            android.widget.SeekBar s, int p, boolean usuario) {
+                        chipTamano.setText(p + " sp");
+                    }
+                    public void onStartTrackingTouch(
+                            android.widget.SeekBar s) { }
+                    public void onStopTrackingTouch(
+                            android.widget.SeekBar s) {
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX,
+                                s.getProgress());
+                        Ui.toast(c, "Tamaño de fuente: "
+                                + s.getProgress() + " sp");
+                        refrescar.run();
+                    }
+                });
+        tarjetaTamano.addView(slider);
+        LinearLayout filaEscala = Ui.row(c);
+        filaEscala.addView(Ui.tv(c, "10   A", 12, Tema.tenue, false),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView escalaCentro = Ui.tv(c, "A", 14, Tema.tenue, false);
+        escalaCentro.setGravity(Gravity.CENTER);
+        filaEscala.addView(escalaCentro,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView escalaFin = Ui.tv(c, "22", 12, Tema.tenue, false);
+        escalaFin.setGravity(Gravity.END);
+        filaEscala.addView(escalaFin,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        tarjetaTamano.addView(filaEscala);
+        root.addView(Ui.tarjeta(c, tarjetaTamano));
+        // Familias tipográficas exactas de la imagen.
+        LinearLayout filaFamilias = Ui.row(c);
+        filaFamilias.setGravity(Gravity.CENTER_VERTICAL);
+        filaFamilias.addView(Ui.tv(c, "Familias tipográficas", 17,
+                Tema.texto, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        filaFamilias.addView(Ui.tv(c, "5 de "
+                + (TermuxEstilo.FUENTES_CATALOGO.length + 1) + " fuentes",
+                13, Omega.CIAN, true));
+        root.addView(filaFamilias);
+        final ProgressBar barraFuente = new ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barraFuente.setMax(100);
+        barraFuente.setProgress(0);
+        barraFuente.setVisibility(View.GONE);
+        root.addView(barraFuente);
+        final TextView estadoFuente = Ui.tv(c, "", 12, Tema.tenue, false);
+        root.addView(estadoFuente);
+        String[][] familias = {
+                {"asset_tfuentes_jetbrains", "JetBrains-Mono", "pkg update"},
+                {"asset_tfuentes_fira", "Fira-Code", "git status"},
+                {"asset_tfuentes_roboto", "Roboto-Mono", "ls -la"},
+                {"asset_tfuentes_ubuntu", "Ubuntu-Mono", "apt install"},
+                {"asset_tfuentes_hack", "Hack", "whoami"}};
+        for (String[] familia : familias) {
+            final String archivo = familia[1];
+            boolean seleccionada = archivo.equals(
+                    TermuxEstilo.fuenteActual());
+            root.addView(filaClonTer(c, familia[0],
+                    TermuxEstilo.nombreVisible(archivo),
+                    "AaBb 0123 ~/ $ " + familia[2]
+                            + (seleccionada ? "\n✓ Seleccionada" : ""),
+                    false, seleccionada ? "Aa ✓" : "Aa ○",
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            aplicarFuenteClon(c, archivo, barraFuente,
+                                    estadoFuente, refrescar);
+                        }
+                    }));
+        }
+        // Aplicar / Restablecer exactos de la imagen, reales.
+        LinearLayout filaBotones = Ui.row(c);
+        filaBotones.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_tfuentes_aplicar")) {
+            filaBotones.addView(Clon.asset(c, "asset_tfuentes_aplicar", 40));
+        }
+        Button btnAplicar = Ui.btn(c, "Aplicar", true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        aplicarFuenteClon(c, TermuxEstilo.fuenteActual(),
+                                barraFuente, estadoFuente, refrescar);
+                    }
+                });
+        btnAplicar.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        filaBotones.addView(btnAplicar);
+        if (Clon.hayAsset(c, "asset_tfuentes_restablecer")) {
+            filaBotones.addView(
+                    Clon.asset(c, "asset_tfuentes_restablecer", 40));
+        }
+        Button btnRestablecer = Ui.btn(c, "Restablecer", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_FUENTE_PX, 13);
+                        aplicarFuenteClon(c, TermuxEstilo.PREDETERMINADA,
+                                barraFuente, estadoFuente, refrescar);
+                    }
+                });
+        btnRestablecer.setLayoutParams(
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        filaBotones.addView(btnRestablecer);
+        root.addView(filaBotones);
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tarjeta(c,
+                TermuxEstilo.crearSelector(c, refrescar)));
+        return Ui.scroll(c, root);
+    }
+
+    /** Descarga/aplica una fuente real con progreso 0-100 sincronizado. */
+    private static void aplicarFuenteClon(final Context c,
+            final String archivo, final ProgressBar barra,
+            final TextView estado, final Runnable refrescar) {
+        barra.setVisibility(View.VISIBLE);
+        barra.setProgress(0);
+        estado.setText("0 % · Preparando "
+                + TermuxEstilo.nombreVisible(archivo) + "…");
+        TermuxEstilo.aplicarFuente(c, archivo,
+                (pct, hechos, total, fase) -> MAIN.post(new Runnable() {
+                    public void run() {
+                        barra.setProgress(pct);
+                        estado.setText(pct + " % · " + fase + " · "
+                                + formatoBytes(hechos)
+                                + (total > 0
+                                        ? " de " + formatoBytes(total) : ""));
+                    }
+                }),
+                new Runnable() {
+                    public void run() {
+                        barra.setProgress(100);
+                        estado.setText("100 % · Aplicada: "
+                                + TermuxEstilo.nombreVisible(archivo)
+                                + " · " + TermuxEstilo.tamanoFuente()
+                                + " sp");
+                        Ui.toast(c, "Fuente aplicada: "
+                                + TermuxEstilo.nombreVisible(archivo));
+                        refrescar.run();
+                    }
+                },
+                mensaje -> {
+                    barra.setVisibility(View.GONE);
+                    estado.setText("No se aplicó: " + mensaje
+                            + ". Sin red no se finge; la fuente anterior sigue.");
+                });
+    }
+
+    private static Distro distroPorId(String id) {
+        for (Distro d : DISTROS) if (d.id.equals(id)) return d;
+        return DISTROS[0];
+    }
+
+    /** Tile de la fila de 3 de 082-084 (asset + nombre + dato real). */
+    private static View tileDistroClon(final Context c, String asset,
+            String nombre, String dato, final String info) {
+        LinearLayout tile = Ui.col(c);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setBackground(Clon.cristal(c, Clon.CIAN, 18f, false));
+        tile.setPadding(Ui.dp(c, 6), Ui.dp(c, 10),
+                Ui.dp(c, 6), Ui.dp(c, 10));
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.setMargins(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3));
+        tile.setLayoutParams(lp);
+        if (Clon.hayAsset(c, asset)) tile.addView(Clon.asset(c, asset, 64));
+        TextView n = Ui.tv(c, nombre, 14, Tema.texto, true);
+        n.setGravity(Gravity.CENTER);
+        tile.addView(n);
+        TextView d = Ui.tv(c, dato, 12, Omega.CIAN, false);
+        d.setGravity(Gravity.CENTER);
+        tile.addView(d);
+        tile.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { Ui.toast(c, info); }
+        });
+        Clon.animarPresion(tile);
+        return tile;
+    }
+
+    /** 082 Termux / 083 Kali / 084 Parrot clonadas: hero + 3 tiles +
+     *  Descargar con Mínima/Normal/Completa + progreso + Descargar/
+     *  Cancelar exactos sobre el módulo real conservado debajo.
+     *  Sin «v0.118 / v2.4.1 / ~28-320 MB / ~220 MB-3,8 GB / ~1,2-6,5 GB»
+     *  fijos: bootstrap, bytes, arquitectura y estado reales en 082;
+     *  en 083/084 los tamaños son los orientativos ya existentes,
+     *  marcados como tales, y la descarga lleva PRÓXIMAMENTE rojo con
+     *  el motivo exacto (sin rootfs ARM64 oficial verificable).
+     *  ACTIVO solo descargada/instalada + seleccionada. */
+    private static View vistaDistroClon(final MainActivity a,
+            final String id) {
+        final Context c = a.ctx();
+        final Distro d = distroPorId(id);
+        final boolean esTermux = "termux".equals(id);
+        final String titulo = d.corto;
+        LinearLayout root = raizClonTerMigas(a, titulo,
+                "Más  ›  Terminal  ›  Distribución  ›  " + titulo,
+                "Terminal", () -> crear(a, null));
+        final Runnable refrescar = new Runnable() {
+            public void run() {
+                a.mostrar(vistaDistroClon(a, id), titulo);
+            }
+        };
+        String abi = Build.SUPPORTED_ABIS != null
+                && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "no comprobable";
+        boolean instalada = esTermux && TermuxInterno.instalado(c);
+        boolean seleccionada = id.equals(
+                Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux"));
+        boolean activa = instalada && seleccionada;
+        String prefijo = "asset_t" + id + "_";
+        // Hero exacto de la imagen con estado real.
+        LinearLayout hero = Ui.row(c);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "hero")) {
+            hero.addView(Clon.asset(c, prefijo + "hero", 96));
+        }
+        LinearLayout textosHero = Ui.col(c);
+        textosHero.setPadding(Ui.dp(c, 14), 0, 0, 0);
+        textosHero.addView(Ui.tv(c, d.nombre, 26, Tema.texto, true));
+        if (!esTermux) {
+            TextView proxHero = Omega.proximamente(c);
+            proxHero.setGravity(Gravity.START);
+            textosHero.addView(proxHero);
+        }
+        textosHero.addView(Ui.tv(c, esTermux
+                        ? "Entorno Linux nativo para Android"
+                        : "kali".equals(id)
+                                ? "Distribución de seguridad y auditoría"
+                                : "Seguridad, privacidad y desarrollo",
+                14, Tema.tenue, false));
+        textosHero.addView(Ui.tv(c, activa ? "● ACTIVO"
+                        : instalada ? "● Instalado" : "○ No instalado",
+                14, activa || instalada ? C_EXITO : C_AVISO, true));
+        textosHero.addView(Ui.tv(c, esTermux
+                        ? TermuxInterno.BOOTSTRAP_VERSION + " · "
+                                + formatoBytes(TermuxInterno.BOOTSTRAP_BYTES)
+                        : "Motivo: " + d.motivo,
+                11, Tema.tenue, false));
+        hero.addView(textosHero, new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(Ui.tarjeta(c, hero));
+        // Fila de 3 tiles exacta de cada imagen.
+        LinearLayout filaTiles = Ui.row(c);
+        filaTiles.addView(tileDistroClon(c, prefijo + "arquitectura",
+                "Arquitectura", abi,
+                "Arquitectura real del dispositivo: " + abi),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        if (esTermux) {
+            filaTiles.addView(tileDistroClon(c, prefijo + "paquetes",
+                    "Paquetes", "apt / pkg",
+                    instalada
+                            ? "apt/pkg reales del bootstrap interno instalado"
+                            : "apt/pkg tras instalar el bootstrap interno"),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            filaTiles.addView(tileDistroClon(c, prefijo + "shell",
+                    "Shell", instalada ? "Bash" : "/system/bin/sh",
+                    instalada
+                            ? "Shell real: bash del bootstrap interno"
+                            : "Shell actual: /system/bin/sh (sin bootstrap)"),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+        } else if ("kali".equals(id)) {
+            filaTiles.addView(tileDistroClon(c, prefijo + "base",
+                    "Base", "Debian",
+                    "Kali se basa en Debian; sin rootfs oficial no se descarga"),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            filaTiles.addView(tileDistroClon(c, prefijo + "herramientas",
+                    "Herramientas", "de auditoría",
+                    "Herramientas de auditoría: PRÓXIMAMENTE, " + d.motivo),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+        } else {
+            filaTiles.addView(tileDistroClon(c, prefijo + "base",
+                    "Base", "Debian",
+                    "Parrot OS se basa en Debian; sin rootfs oficial no se descarga"),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            filaTiles.addView(tileDistroClon(c, prefijo + "privacidad",
+                    "Privacidad y auditoría", "Seguridad",
+                    "Privacidad y auditoría: PRÓXIMAMENTE, " + d.motivo),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        root.addView(filaTiles);
+        // Descargar <distro> exacto de la imagen.
+        LinearLayout cabDescarga = Ui.row(c);
+        cabDescarga.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "descargar")) {
+            cabDescarga.addView(Clon.asset(c, prefijo + "descargar", 48));
+        }
+        LinearLayout textosDescarga = Ui.col(c);
+        textosDescarga.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        textosDescarga.addView(Ui.tv(c, "Descargar " + titulo, 20,
+                Tema.texto, true));
+        textosDescarga.addView(Ui.tv(c, esTermux
+                        ? "Elige el tamaño de instalación"
+                        : "kali".equals(id)
+                                ? "Elige el tipo de instalación"
+                                : "Elige la versión para tu dispositivo",
+                13, Tema.tenue, false));
+        cabDescarga.addView(textosDescarga,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        cabDescarga.addView(Ui.tv(c, esTermux
+                        ? formatoBytes(TermuxInterno.BOOTSTRAP_BYTES)
+                        : "PRÓXIMAMENTE",
+                13, esTermux ? Omega.CIAN : C_PELIGRO, true));
+        root.addView(cabDescarga);
+        final String nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        String[][] niveles = esTermux
+                ? new String[][]{
+                        {"minima", "Mínima",
+                                "Solo lo esencial para empezar",
+                                formatoBytes(TermuxInterno.BOOTSTRAP_BYTES)},
+                        {"normal", "Normal ★ Recomendada",
+                                "Equilibrio ideal para uso diario",
+                                "según paquetes"},
+                        {"completo", "Completa",
+                                "Herramientas extra para desarrollo",
+                                "según paquetes"}}
+                : "kali".equals(id)
+                ? new String[][]{
+                        {"minima", "Mínima",
+                                "Solo base del sistema. Ligera y rápida.",
+                                d.min + " orientativo"},
+                        {"normal", "Normal ★ Recomendada",
+                                "Incluye herramientas esenciales de auditoría.",
+                                d.normal + " orientativo"},
+                        {"completo", "Completa",
+                                "Todas las herramientas de pentesting incluidas.",
+                                d.completo + " orientativo"}}
+                : new String[][]{
+                        {"minima", "Mínima",
+                                "Solo sistema base, ligera y rápida",
+                                d.min + " orientativo"},
+                        {"normal", "Normal ★ RECOMENDADA",
+                                "Equilibrio ideal para uso diario y auditoría",
+                                d.normal + " orientativo"},
+                        {"completo", "Completa",
+                                "Todas las herramientas de pentesting incluidas",
+                                d.completo + " orientativo"}};
+        for (String[] nivel : niveles) {
+            final String nivelId = nivel[0];
+            boolean elegido = nivelId.equals(nivelSel)
+                    || ("minimo".equals(nivelSel)
+                            && "minima".equals(nivelId));
+            boolean proxNivel = !esTermux || !"minima".equals(nivelId);
+            root.addView(filaClonTer(c, prefijo
+                            + ("completo".equals(nivelId) ? "completa" : nivelId), nivel[1],
+                    nivel[2], proxNivel,
+                    (elegido ? "● " : "○ ") + nivel[3],
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Prefs.put(Prefs.K_TERMINAL_NIVEL, nivelId);
+                            if (proxNivel) {
+                                Ui.toast(c, "PRÓXIMAMENTE: "
+                                        + (esTermux
+                                                ? "este nivel se forma instalando paquetes con apt/pkg tras el bootstrap; su peso no es fijable antes. La Mínima (bootstrap) sí se descarga de verdad"
+                                                : d.motivo));
+                            }
+                            refrescar.run();
+                        }
+                    }));
+        }
+        // Progreso 0-100 sincronizado con la descarga real (082);
+        // en 083/084 queda a 0 con el motivo, sin fingir descarga.
+        final ProgressBar barra = new ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setProgress(instalada ? 100 : 0);
+        root.addView(barra);
+        final TextView estadoDescarga = Ui.tv(c, esTermux
+                        ? instalada
+                                ? "100 % · Bootstrap instalado · "
+                                        + TermuxInterno.prefix(c)
+                                                .getAbsolutePath()
+                                : "0 % · Esperando inicio de descarga…"
+                        : "0 % · Sin descarga: " + d.motivo,
+                12, instalada ? C_EXITO : Tema.tenue, false);
+        root.addView(estadoDescarga);
+        final boolean[] descargando = {false};
+        String textoDescargar = !esTermux ? "Descargar"
+                : instalada && !seleccionada ? "Activar Termux"
+                : instalada ? "Reinstalar bootstrap" : "Descargar";
+        root.addView(botonGrandeTer(c, textoDescargar,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (!esTermux) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no oficial ni se finge la descarga");
+                            return;
+                        }
+                        if (descargando[0]) {
+                            Ui.toast(c, "Descarga ya en curso");
+                            return;
+                        }
+                        Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                        if (instalada && !seleccionada) {
+                            Ui.toast(c, "Termux ACTIVO");
+                            refrescar.run();
+                            return;
+                        }
+                        if (!instalada && !"minima".equals(nivelSel)
+                                && !"minimo".equals(nivelSel)) {
+                            Ui.toast(c, "PRÓXIMAMENTE: ese nivel se forma "
+                                    + "con apt/pkg tras el bootstrap; "
+                                    + "toca Mínima para descargar el "
+                                    + "bootstrap real de "
+                                    + formatoBytes(
+                                            TermuxInterno.BOOTSTRAP_BYTES));
+                            return;
+                        }
+                        descargando[0] = true;
+                        barra.setProgress(0);
+                        estadoDescarga.setText(
+                                "0 % · Preparando bootstrap oficial…");
+                        final long inicio = System.currentTimeMillis();
+                        new Thread(new Runnable() {
+                            public void run() {
+                                try {
+                                    TermuxInterno.instalar(c,
+                                            (pct, hechos, total, fase) ->
+                                                    MAIN.post(new Runnable() {
+                                                        public void run() {
+                                                            barra.setProgress(pct);
+                                                            double seg = Math.max(0.1,
+                                                                    (System.currentTimeMillis() - inicio) / 1000.0);
+                                                            estadoDescarga.setText(pct
+                                                                    + " % · " + fase
+                                                                    + (total > 0
+                                                                            ? " · " + formatoBytes(hechos)
+                                                                                    + " de " + formatoBytes(total)
+                                                                                    + " · " + formatoVelocidad((long) (hechos / seg))
+                                                                            : ""));
+                                                        }
+                                                    }));
+                                    MAIN.post(new Runnable() {
+                                        public void run() {
+                                            barra.setProgress(100);
+                                            Ui.toast(c, "Termux ACTIVO");
+                                            refrescar.run();
+                                        }
+                                    });
+                                } catch (Exception ex) {
+                                    final String mensaje = String.valueOf(
+                                            ex.getMessage());
+                                    MAIN.post(new Runnable() {
+                                        public void run() {
+                                            descargando[0] = false;
+                                            estadoDescarga.setText(
+                                                    "Descarga interrumpida: "
+                                                            + mensaje
+                                                            + ". No se finge éxito");
+                                            estadoDescarga.setTextColor(
+                                                    C_PELIGRO);
+                                        }
+                                    });
+                                }
+                            }
+                        }, "termux-instalar-clon").start();
+                    }
+                }));
+        root.addView(botonGrandeTer(c, "Cancelar",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (descargando[0]) {
+                            Ui.toast(c, "Descarga en curso: no cancelable "
+                                    + "desde aquí; espera a que termine");
+                        } else {
+                            a.mostrar(crear(a, null), "Terminal");
+                        }
+                    }
+                }));
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tv(c, "Módulo real conservado", 15,
+                Tema.texto, true));
+        if (esTermux) {
+            root.addView(TermuxInterno.crearSeccion(a, refrescar));
+        } else {
+            Estado e = new Estado();
+            e.act = a;
+            e.ctx = c;
+            e.distroSel = id;
+            e.nivelSel = nivelSel;
+            root.addView(seccionDistribucion(e));
+        }
         return Ui.scroll(c, root);
     }
 
@@ -2916,7 +3475,15 @@ public final class Terminal {
                         : d.bytesMin > 0 ? "Mínima " + formatoBytes(d.bytesMin)
                         : tamanoNivel(e, d), 10,
                 descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
-        celda.setOnClickListener(v -> dialogoDistro(e, d));
+        celda.setOnClickListener(v -> {
+            // 082-084 clonadas; el resto conserva su diálogo real.
+            if ("termux".equals(d.id) || "kali".equals(d.id)
+                    || "parrot".equals(d.id)) {
+                e.act.mostrar(vistaDistroClon(e.act, d.id), d.corto);
+            } else {
+                dialogoDistro(e, d);
+            }
+        });
         return celda;
     }
 

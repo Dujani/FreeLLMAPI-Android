@@ -148,6 +148,10 @@ cap 97-Terminal-Tasker "terminal:tasker"
 cap 98-Terminal-Float "terminal:float"
 cap 99-Terminal-Widget "terminal:widget"
 cap 100-Terminal-Estilo-Colores "terminal:colores"
+cap 101-Terminal-Estilo-Fuentes "terminal:fuentes"
+cap 102-Terminal-Distribucion-Termux "terminal:termux"
+cap 103-Terminal-Distribucion-Kali "terminal:kali"
+cap 104-Terminal-Distribucion-Parrot "terminal:parrot"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
