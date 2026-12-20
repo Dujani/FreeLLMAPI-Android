@@ -74,6 +74,10 @@ cap 37-Plan "auditoria:Plan"
 cap 38-Flujo "auditoria:Flujo"
 cap 39-Agente-de-pantalla agente-pantalla
 cap 40-Editor-de-diseno editor-diseno
+cap 41-Multimedia-Imagen "multimedia:Imagen"
+cap 42-Multimedia-Video "multimedia:Vídeo"
+cap 43-Multimedia-Texto-a-voz "multimedia:Texto a voz"
+cap 44-Multimedia-Transcripcion "multimedia:Transcripción"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

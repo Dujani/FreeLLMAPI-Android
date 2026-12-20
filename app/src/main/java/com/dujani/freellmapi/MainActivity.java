@@ -86,6 +86,7 @@ public class MainActivity extends Activity {
     private volatile int pctDescargaLocal = 0;
     private volatile String detalleDescargaLocal = "";
     private String herramientaMulti = "Imagen";
+    private boolean subMulti = false; // 021-024: subpantalla dedicada
     private String modeloMulti = "auto";
     private String tamanoImagen = "1024x1024";
     private String vozMulti = "alloy";
@@ -401,6 +402,10 @@ public class MainActivity extends Activity {
         if (seccion.startsWith("pantalla:")) seccion = "inicio";
         if (seccion.startsWith("auditoria:")) seccion = "auditoria";
         if (seccion.startsWith("terminal:")) seccion = "terminal";
+        if (seccion.startsWith("multimedia:")) {
+            herramientaMulti = seccion.substring("multimedia:".length());
+            subMulti = true; seccion = "multimedia";
+        }
         // Diseño editable por apartado sobre el global.
         Tema.cargar(this);
         Diseno.aplicarApartado(seccion);
@@ -3335,7 +3340,13 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- MULTIMEDIA (06) ----------------
+    private boolean esSubMulti(String h) {
+        return h.equals("Imagen") || h.equals("Vídeo")
+                || h.equals("Texto a voz") || h.equals("Transcripción");
+    }
+
     private View vistaMultimedia() {
+        if (subMulti && esSubMulti(herramientaMulti)) return vistaHerramientaMulti();
         LinearLayout c = Ui.col(this);
         // 006 clonada: cabecera de sección + rejilla 3x2 con assets exactos
         LinearLayout cabMm = Ui.row(this);
@@ -3365,7 +3376,7 @@ public class MainActivity extends Activity {
                 boolean pendiente = h[0].equals("Vídeo") || h[0].equals("Transcripción");
                 fila.addView(tileClon(h[1], h[0], h[2], acentosMm[colI],
                         h[0].equals(herramientaMulti),
-                        v -> { herramientaMulti = h[0]; irA("multimedia"); },
+                        v -> { herramientaMulti = h[0]; subMulti = esSubMulti(h[0]); irA("multimedia"); },
                         178, 84, pendiente));
             }
             rejillaHerramientas.addView(fila);
@@ -3380,7 +3391,7 @@ public class MainActivity extends Activity {
         textosAudio.addView(Ui.tv(this, "Voces neuronales · " + (motorActivo() ? "motor operativo" : "motor detenido"), 12.5f, Tema.tenue, false));
         filaAudio.addView(textosAudio, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaAudio.addView(Ui.tv(this, "▶", 20, Omega.CIAN, true));
-        filaAudio.setOnClickListener(v -> { herramientaMulti = "Texto a voz"; irA("multimedia"); });
+        filaAudio.setOnClickListener(v -> { herramientaMulti = "Texto a voz"; subMulti = true; irA("multimedia"); });
         Clon.animarPresion(filaAudio);
         c.addView(tarjetaCompacta(filaAudio));
         // Panel de la herramienta seleccionada
@@ -3469,6 +3480,225 @@ public class MainActivity extends Activity {
             public void err(String m) { }
         });
         return Ui.scroll(this, c);
+    }
+
+    /** 021-024 clonadas: subpantalla por herramienta (Imagen/Vídeo/Texto a
+     *  voz/Transcripción) con hero y tiles de assets recortados exactos,
+     *  orden de la imagen y panel real conservado debajo. El hero es arte
+     *  de referencia hasta generar: al generar Imagen se sustituye por la
+     *  imagen real; Vídeo/Transcripción PRÓXIMAMENTE rojo sin fingir. */
+    private View vistaHerramientaMulti() {
+        final String h = herramientaMulti;
+        String pref = h.equals("Imagen") ? "asset_mimg_"
+                : h.equals("Vídeo") ? "asset_mvid_"
+                : h.equals("Texto a voz") ? "asset_mvoz_" : "asset_mtra_";
+        LinearLayout c = Ui.col(this);
+        TextView migas = Ui.tv(this, "Más  ›  Multimedia  ›  " + h, 13, Omega.CIAN, true);
+        migas.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 2));
+        c.addView(migas);
+        TextView titulo = Ui.tv(this, h, 30, Tema.texto, true);
+        titulo.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 6));
+        c.addView(titulo);
+        // Hero / vista previa
+        android.widget.ImageView hero = new android.widget.ImageView(this);
+        int idHero = getResources().getIdentifier(pref + "hero", "drawable", getPackageName());
+        if (idHero != 0) hero.setImageResource(idHero);
+        hero.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        hero.setBackground(Clon.cristal(this, Clon.CIAN, 20f, false));
+        LinearLayout.LayoutParams parHero = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 230));
+        parHero.setMargins(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 6));
+        hero.setLayoutParams(parHero);
+        c.addView(hero);
+        final byte[][] imgBytes = {null};
+        TextView salida = Ui.tv(this, motorActivo()
+                ? "Vista previa de referencia; la respuesta real del motor aparecerá aquí y sustituirá la previa al generar."
+                : "Inicia el motor en Ajustes; si ningún proveedor conectado lo admite, verás el error real.",
+                13, Tema.texto, false);
+        salida.setTextIsSelectable(true);
+        // Entrada según imagen
+        String hint = h.equals("Imagen") ? "Describe tu imagen"
+                : h.equals("Vídeo") ? "Describe tu vídeo"
+                : h.equals("Texto a voz") ? "Escribe tu texto"
+                : "La transcripción necesita un archivo de audio…";
+        android.widget.EditText entrada = Ui.input(this, hint, false);
+        entrada.setSingleLine(false);
+        entrada.setMinLines(h.equals("Texto a voz") ? 4 : 2);
+        LinearLayout cajaEntrada = Ui.col(this);
+        cajaEntrada.addView(entrada);
+        c.addView(tarjetaCompacta(cajaEntrada));
+        boolean pendiente = h.equals("Vídeo") || h.equals("Transcripción");
+        View.OnClickListener prox = v -> salida.setText("PRÓXIMAMENTE: "
+                + h.toLowerCase(Locale.US)
+                + " depende de un proveedor conectado que lo admita y de conectar su endpoint en el motor.");
+        // Botones principales en el orden de cada imagen
+        LinearLayout filaBotones = Ui.row(this);
+        filaBotones.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        if (h.equals("Imagen")) {
+            Button gen = Ui.btn(this, "✨ Generar imagen", true,
+                    v -> ejecutarMultimedia(entrada.getText().toString(), salida, hero, imgBytes));
+            gen.setLayoutParams(pesoTarjeta()); filaBotones.addView(gen);
+            View edi = Ui.btnProximamente(this, "Editar imagen", false, v -> salida.setText(
+                    "PRÓXIMAMENTE: editar imagen necesita conectar el endpoint de edición del proveedor en el motor."));
+            edi.setLayoutParams(pesoTarjeta()); filaBotones.addView(edi);
+        } else if (h.equals("Vídeo")) {
+            View gen = Ui.btnProximamente(this, "Generar vídeo", true, prox);
+            gen.setLayoutParams(pesoTarjeta()); filaBotones.addView(gen);
+        } else if (h.equals("Texto a voz")) {
+            Button gen = Ui.btn(this, "✨ Generar audio", true,
+                    v -> ejecutarMultimedia(entrada.getText().toString(), salida, hero, imgBytes));
+            gen.setLayoutParams(pesoTarjeta()); filaBotones.addView(gen);
+            View rep = Ui.btnProximamente(this, "▶ Reproducir", false, v -> salida.setText(
+                    "PRÓXIMAMENTE: reproducir el audio generado necesita guardar el binario de /v1/audio/speech; hoy la respuesta real se muestra abajo."));
+            rep.setLayoutParams(pesoTarjeta()); filaBotones.addView(rep);
+        } else {
+            View sub = Ui.btnProximamente(this, "Subir audio", false, prox);
+            sub.setLayoutParams(pesoTarjeta()); filaBotones.addView(sub);
+            View gra = Ui.btnProximamente(this, "● Grabar", false, prox);
+            gra.setLayoutParams(pesoTarjeta()); filaBotones.addView(gra);
+        }
+        c.addView(filaBotones);
+        if (h.equals("Transcripción")) {
+            LinearLayout filaTr = Ui.row(this);
+            filaTr.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            View tr = Ui.btnProximamente(this, "Transcribir", true, prox);
+            tr.setLayoutParams(pesoTarjeta()); filaTr.addView(tr);
+            c.addView(filaTr);
+        }
+        if (pendiente) c.addView(Omega.proximamente(this));
+        // Tiles en el orden exacto de cada imagen
+        int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        if (h.equals("Imagen") || h.equals("Vídeo") || h.equals("Texto a voz")) {
+            String[][] tiles = h.equals("Imagen")
+                    ? new String[][]{{"modelo", "Modelo"}, {"tamano", "Tamaño"}, {"estilo", "Estilo"}}
+                    : h.equals("Vídeo")
+                    ? new String[][]{{"modelo", "Modelo"}, {"duracion", "Duración"}, {"resolucion", "Resolución"},
+                            {"formato", "Formato"}, {"historial", "Historial"}, {"descargar", "Descargar"}}
+                    : new String[][]{{"voz", "Voz"}, {"idioma", "Idioma"}, {"espanol", "Español"},
+                            {"velocidad", "Velocidad"}, {"tono", "Tono"}, {"descargar", "Descargar"}};
+            for (int f = 0; f < tiles.length / 3; f++) {
+                LinearLayout fila = filaTiles();
+                for (int colI = 0; colI < 3; colI++) {
+                    String[] t = tiles[f * 3 + colI];
+                    boolean proxTile = !(t[1].equals("Modelo") || t[1].equals("Tamaño")
+                            || t[1].equals("Historial") || t[1].equals("Voz"));
+                    fila.addView(tileClon(pref + t[0], t[1], null, acentos[colI], false,
+                            accionTileMulti(t[1], salida, imgBytes), 150, 76, proxTile));
+                }
+                c.addView(fila);
+            }
+        }
+        if (h.equals("Imagen")) {
+            LinearLayout fila = Ui.row(this);
+            fila.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            fila.addView(tileAnchoMulti(pref + "historial", "Historial",
+                    v -> irA("registros")));
+            fila.addView(tileAnchoMulti(pref + "descargar", "Descargar",
+                    v -> guardarImagenPrevia(imgBytes[0], salida)));
+            c.addView(fila);
+        }
+        if (h.equals("Transcripción")) {
+            String[][] anchos = {{"idioma", "Idioma\nEspañol"}, {"modelo", "Modelo\nResultado"},
+                    {"copiar", "Copiar"}, {"descargar", "Descargar"}};
+            for (int f = 0; f < 2; f++) {
+                LinearLayout fila = Ui.row(this);
+                fila.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+                for (int colI = 0; colI < 2; colI++) {
+                    String[] t = anchos[f * 2 + colI];
+                    View.OnClickListener acc = t[0].equals("modelo")
+                            ? v -> dialogoModeloMulti()
+                            : t[0].equals("copiar") ? v -> copiar(salida.getText().toString())
+                            : v -> salida.setText("PRÓXIMAMENTE: " + t[1].replace("\n", " ")
+                                    + " sin transcripción real todavía.");
+                    fila.addView(tileAnchoMulti(pref + t[0], t[1], acc));
+                }
+                c.addView(fila);
+            }
+        }
+        // Panel real conservado debajo: modelo, chips y salida
+        LinearLayout panel = Ui.col(this);
+        LinearLayout filaModelo = Ui.row(this);
+        filaModelo.addView(Ui.tv(this, "Modelo elegido: " + modeloMulti, 15, Tema.texto, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaModelo.addView(Ui.btn(this, "Cambiar", false, v -> dialogoModeloMulti()));
+        panel.addView(filaModelo);
+        if (h.equals("Imagen")) {
+            String[] tamanos = {"1024x1024", "512x512", "1792x1024", "1024x1792"};
+            int sel = Math.max(0, java.util.Arrays.asList(tamanos).indexOf(tamanoImagen));
+            panel.addView(filaChips(new String[]{"1:1 · 1024 × 1024", "512 × 512",
+                    "16:9 · 1792 × 1024", "9:16 · 1024 × 1792"},
+                    sel, i -> { tamanoImagen = tamanos[i]; irA("multimedia"); }));
+        } else if (h.equals("Texto a voz")) {
+            String[] voces = {"alloy", "echo", "fable", "onyx", "nova", "shimmer"};
+            int sel = Math.max(0, java.util.Arrays.asList(voces).indexOf(vozMulti));
+            panel.addView(filaChips(voces, sel, i -> { vozMulti = voces[i]; irA("multimedia"); }));
+        }
+        panel.addView(salida);
+        LinearLayout filaPrevia = Ui.row(this);
+        Button bGuardar = Ui.btn(this, "⬇ Guardar", false,
+                v -> guardarImagenPrevia(imgBytes[0], salida));
+        bGuardar.setLayoutParams(pesoTarjeta()); filaPrevia.addView(bGuardar);
+        Button bCompartir = Ui.btn(this, "Compartir", false,
+                v -> compartirImagenPrevia(imgBytes[0], salida));
+        bCompartir.setLayoutParams(pesoTarjeta()); filaPrevia.addView(bCompartir);
+        Button bCopiar = Ui.btn(this, "Copiar prompt", false,
+                v -> copiar(entrada.getText().toString()));
+        bCopiar.setLayoutParams(pesoTarjeta()); filaPrevia.addView(bCopiar);
+        panel.addView(filaPrevia);
+        panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
+                12, Tema.tenue, false));
+        c.addView(Ui.tarjeta(this, panel));
+        if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
+            public void ok(JSONArray a) { modelosCache = a; }
+            public void err(String m) { }
+        });
+        return Ui.scroll(this, c);
+    }
+
+    /** Acción real o PRÓXIMAMENTE con motivo para tiles 021-023. */
+    private View.OnClickListener accionTileMulti(String nombre, TextView salida, byte[][] imgBytes) {
+        switch (nombre) {
+            case "Modelo": return v -> dialogoModeloMulti();
+            case "Historial": return v -> irA("registros");
+            case "Tamaño": return v -> {
+                String[] tamanos = {"1024x1024", "512x512", "1792x1024", "1024x1792"};
+                Ui.dialogo(this).setTitle("Tamaño de imagen")
+                        .setItems(new String[]{"1:1 · 1024 × 1024", "512 × 512",
+                                "16:9 · 1792 × 1024", "9:16 · 1024 × 1792"},
+                                (d, w) -> { tamanoImagen = tamanos[w]; irA("multimedia"); })
+                        .show();
+            };
+            case "Voz": return v -> {
+                String[] voces = {"alloy", "echo", "fable", "onyx", "nova", "shimmer"};
+                Ui.dialogo(this).setTitle("Voz")
+                        .setItems(voces, (d, w) -> { vozMulti = voces[w]; irA("multimedia"); })
+                        .show();
+            };
+            case "Descargar": return v -> guardarImagenPrevia(imgBytes[0], salida);
+            default: return v -> salida.setText("PRÓXIMAMENTE: " + nombre
+                    + " aún no tiene capacidad real conectada en el motor.");
+        }
+    }
+
+    /** Tile ancho (2 columnas) 021/024: asset a la izquierda y nombre. */
+    private View tileAnchoMulti(String asset, String nombre, View.OnClickListener accion) {
+        LinearLayout fila = Ui.row(this);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        fila.setBackground(Clon.cristal(this, Clon.VIOLETA, 18f, false));
+        fila.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+        fila.addView(Clon.asset(this, asset, 64));
+        TextView n = Ui.tv(this, nombre, 16, Tema.texto, true);
+        n.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        fila.addView(n, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fila.addView(Ui.tv(this, "›", 20, Omega.CIAN, true));
+        LinearLayout.LayoutParams par = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 104), 1);
+        par.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
+        fila.setLayoutParams(par);
+        fila.setOnClickListener(accion);
+        Clon.animarPresion(fila);
+        return fila;
     }
 
     private String hintHerramienta() {
