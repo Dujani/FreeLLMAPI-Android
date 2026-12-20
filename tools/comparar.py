@@ -120,7 +120,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "105-Terminal-Distribucion-Debian": "085",
         "106-Terminal-Distribucion-Ubuntu": "086",
         "107-Terminal-Distribucion-Arch": "087",
-        "108-Terminal-Distribucion-Fedora": "088"}
+        "108-Terminal-Distribucion-Fedora": "088",
+        "109-Terminal-Distribucion-Alpine": "089",
+        "110-Terminal-Distribucion-NetHunter": "090",
+        "111-Terminal-Distribucion-BlackArch": "091",
+        "112-Terminal-Distribucion-BackBox": "092"}
 EXTS = (".webp", ".png")
 
 

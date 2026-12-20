@@ -156,6 +156,10 @@ cap 105-Terminal-Distribucion-Debian "terminal:debian"
 cap 106-Terminal-Distribucion-Ubuntu "terminal:ubuntu"
 cap 107-Terminal-Distribucion-Arch "terminal:arch"
 cap 108-Terminal-Distribucion-Fedora "terminal:fedora"
+cap 109-Terminal-Distribucion-Alpine "terminal:alpine"
+cap 110-Terminal-Distribucion-NetHunter "terminal:nethunter"
+cap 111-Terminal-Distribucion-BlackArch "terminal:blackarch"
+cap 112-Terminal-Distribucion-BackBox "terminal:backbox"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

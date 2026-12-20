@@ -165,8 +165,9 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-088: terminal:estilo|api|boot|tasker|float|widget|colores|
-        // fuentes|termux|kali|parrot|debian|ubuntu|arch|fedora
+        // 074-092: terminal:estilo|api|boot|tasker|float|widget|colores|
+        // fuentes|termux|kali|parrot|debian|ubuntu|arch|fedora|alpine|
+        // nethunter|blackarch|backbox
         // abren la pantalla clonada de cada módulo (entradas reales
         // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
@@ -186,6 +187,10 @@ public final class Terminal {
         if ("ubuntu".equals(modoClon)) return vistaDistroClon(a, "ubuntu");
         if ("arch".equals(modoClon)) return vistaDistroClon(a, "arch");
         if ("fedora".equals(modoClon)) return vistaDistroClon(a, "fedora");
+        if ("alpine".equals(modoClon)) return vistaDistro089(a, "alpine");
+        if ("nethunter".equals(modoClon)) return vistaDistro089(a, "nethunter");
+        if ("blackarch".equals(modoClon)) return vistaDistro089(a, "blackarch");
+        if ("backbox".equals(modoClon)) return vistaDistro089(a, "backbox");
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -1837,6 +1842,358 @@ public final class Terminal {
         });
         Clon.animarPresion(tile);
         return tile;
+    }
+
+    /** 089 Alpine / 090 NetHunter / 091 BlackArch / 092 BackBox
+     *  clonadas: hero con chips Mínima/Normal/Completa + tarjeta de
+     *  descarga con Pausar/Cancelar + Iniciar + Abrir terminal +
+     *  rejilla 3x2 exacta + consola, sobre el módulo real conservado
+     *  debajo (opción 2, honesto: no desde cero ni 1:1). Sin
+     *  «68/42/85/27 %», «v2.4.1» ni «OK» fijos: porcentaje, bytes y
+     *  estado reales. Alpine descarga su minirootfs ARM64 verificado
+     *  (3.947.906 bytes) con progreso 0-100 sincronizado, reanudable;
+     *  NetHunter/BlackArch/BackBox sin rootfs ARM64 oficial:
+     *  PRÓXIMAMENTE rojo con el motivo exacto. ACTIVO solo
+     *  descargada/instalada + seleccionada. */
+    private static View vistaDistro089(final MainActivity a,
+            final String id) {
+        final Context c = a.ctx();
+        final Distro d = distroPorId(id);
+        final boolean conUrl = d.url != null;
+        final boolean prox = !conUrl;
+        final String titulo = d.corto;
+        final String nombreHero = "nethunter".equals(id)
+                ? "Kali NetHunter" : d.nombre;
+        final String subtitulo = "alpine".equals(id)
+                ? "Ligera, segura y rápida"
+                : "nethunter".equals(id) ? "Auditoría móvil completa"
+                : "blackarch".equals(id)
+                        ? "Arsenal de auditoría sobre Arch"
+                        : "Pruebas de penetración listas";
+        LinearLayout root = raizClonTerMigas(a, titulo,
+                "Más  ›  Terminal  ›  Distribución  ›  " + titulo,
+                "Terminal", () -> crear(a, null));
+        final Runnable refrescar = new Runnable() {
+            public void run() {
+                a.mostrar(vistaDistro089(a, id), titulo);
+            }
+        };
+        File archivoRootfs = new File(new File(c.getFilesDir(), "distros"),
+                id + "-rootfs.tar.gz");
+        File parcial = new File(archivoRootfs.getParentFile(),
+                archivoRootfs.getName() + ".part");
+        boolean descargada = archivoRootfs.isFile()
+                && archivoRootfs.length() > 0;
+        boolean instalada = new File(new File(c.getFilesDir(), "distros"),
+                id + "/rootfs").isDirectory();
+        boolean seleccionada = id.equals(
+                Prefs.get(Prefs.K_TERMINAL_DISTRO, "termux"));
+        boolean activa = (instalada || descargada) && seleccionada;
+        int pctReal = descargada || instalada ? 100
+                : conUrl && parcial.isFile() && d.bytesMin > 0
+                        ? (int) Math.min(99,
+                                parcial.length() * 100 / d.bytesMin)
+                        : 0;
+        String prefijo = "asset_t" + id + "_";
+        final String nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
+        // Hero exacto: icono + nombre + subtítulo + chips de nivel.
+        LinearLayout hero = Ui.row(c);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "hero")) {
+            hero.addView(Clon.asset(c, prefijo + "hero", 96));
+        }
+        LinearLayout textosHero = Ui.col(c);
+        textosHero.setPadding(Ui.dp(c, 14), 0, 0, 0);
+        textosHero.addView(Ui.tv(c, nombreHero, 26, Tema.texto, true));
+        if (prox) {
+            TextView proxHero = Omega.proximamente(c);
+            proxHero.setGravity(Gravity.START);
+            textosHero.addView(proxHero);
+        }
+        textosHero.addView(Ui.tv(c, subtitulo, 14, Tema.tenue, false));
+        textosHero.addView(Ui.tv(c, activa ? "● ACTIVO"
+                        : instalada ? "● Instalada"
+                        : descargada ? "⬇ Descargada"
+                        : "○ No instalada",
+                14, activa || instalada || descargada
+                        ? C_EXITO : C_AVISO, true));
+        textosHero.addView(Ui.tv(c, conUrl
+                        ? "Rootfs ARM64 verificado · Mínima "
+                                + formatoBytes(d.bytesMin) + " ("
+                                + d.bytesMin + " bytes)"
+                        : "Motivo: " + d.motivo,
+                11, Tema.tenue, false));
+        LinearLayout chips = Ui.row(c);
+        String[][] niveles = {{"minima", "Mínima"},
+                {"normal", "Normal"}, {"completo", "Completa"}};
+        for (String[] nivel : niveles) {
+            final String nivelId = nivel[0];
+            boolean elegido = nivelId.equals(nivelSel)
+                    || ("minimo".equals(nivelSel)
+                            && "minima".equals(nivelId));
+            boolean proxNivel = prox || !"minima".equals(nivelId);
+            Button chip = Ui.btn(c, nivel[1], elegido,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            Prefs.put(Prefs.K_TERMINAL_NIVEL, nivelId);
+                            if (proxNivel) {
+                                Ui.toast(c, "PRÓXIMAMENTE: "
+                                        + (prox ? d.motivo
+                                                : "este nivel se forma instalando paquetes tras el primer login; su peso no es fijable antes. La Mínima (rootfs verificado) sí se descarga de verdad"));
+                            }
+                            refrescar.run();
+                        }
+                    });
+            LinearLayout.LayoutParams lpChip =
+                    new LinearLayout.LayoutParams(0, Ui.dp(c, 44), 1f);
+            lpChip.setMargins(Ui.dp(c, 2), Ui.dp(c, 6),
+                    Ui.dp(c, 2), Ui.dp(c, 2));
+            chip.setLayoutParams(lpChip);
+            chips.addView(chip);
+        }
+        textosHero.addView(chips);
+        hero.addView(textosHero, new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(Ui.tarjeta(c, hero));
+        // Tarjeta de descarga exacta con progreso real 0-100.
+        LinearLayout tarjetaDescarga = Ui.col(c);
+        LinearLayout cabDescarga = Ui.row(c);
+        cabDescarga.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, prefijo + "descargar")) {
+            cabDescarga.addView(Clon.asset(c, prefijo + "descargar", 48));
+        }
+        LinearLayout textosDescarga = Ui.col(c);
+        textosDescarga.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        textosDescarga.addView(Ui.tv(c, descargada || instalada
+                        ? "Distribución descargada"
+                        : prox ? "Descarga no disponible"
+                        : "Descargar distribución",
+                17, Tema.texto, true));
+        textosDescarga.addView(Ui.tv(c, conUrl
+                        ? "Mínima real: " + formatoBytes(d.bytesMin)
+                                + " · Normal/Completa orientativos "
+                                + d.normal + " / " + d.completo
+                        : d.min + " / " + d.normal + " / " + d.completo
+                                + " orientativos · " + d.motivo,
+                12, Tema.tenue, false));
+        cabDescarga.addView(textosDescarga,
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        cabDescarga.addView(Ui.tv(c, pctReal + "%", 22,
+                prox ? C_PELIGRO : Omega.CIAN, true));
+        tarjetaDescarga.addView(cabDescarga);
+        final ProgressBar barra = new ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setProgress(pctReal);
+        tarjetaDescarga.addView(barra);
+        final TextView estadoDescarga = Ui.tv(c, descargada
+                        ? "100 % · Rootfs descargado · "
+                                + formatoBytes(archivoRootfs.length())
+                                + " · login PRÓXIMAMENTE (proot)"
+                        : instalada
+                                ? "100 % · Rootfs instalado · login "
+                                        + "PRÓXIMAMENTE (proot)"
+                        : conUrl && parcial.isFile()
+                                ? pctReal + " % · Parcial conservado: "
+                                        + formatoBytes(parcial.length())
+                                        + " de " + formatoBytes(d.bytesMin)
+                                        + " · reanudable"
+                        : conUrl
+                                ? "0 % · Esperando inicio de descarga…"
+                                : "0 % · Sin descarga: " + d.motivo,
+                12, descargada || instalada ? C_EXITO : Tema.tenue, false);
+        tarjetaDescarga.addView(estadoDescarga);
+        final boolean[] descargando = {false};
+        final Estado[] estadoRef = {null};
+        LinearLayout filaPausar = Ui.row(c);
+        Button btnPausar = Ui.btn(c, "⏸ Pausar", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (descargando[0] && estadoRef[0] != null) {
+                            estadoRef[0].cancelarDescarga = true;
+                            if (estadoRef[0].conexionDescarga != null) {
+                                estadoRef[0].conexionDescarga.disconnect();
+                            }
+                            descargando[0] = false;
+                            Ui.toast(c, "Descarga pausada; parcial "
+                                    + "conservado para reanudar");
+                        } else {
+                            Ui.toast(c, prox
+                                    ? "PRÓXIMAMENTE: " + d.motivo
+                                    : "Sin descarga en curso que pausar");
+                        }
+                    }
+                });
+        btnPausar.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 52), 1f));
+        filaPausar.addView(btnPausar);
+        Button btnCancelar = Ui.btn(c, "✕ Cancelar", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (descargando[0] && estadoRef[0] != null) {
+                            estadoRef[0].cancelarDescarga = true;
+                            if (estadoRef[0].conexionDescarga != null) {
+                                estadoRef[0].conexionDescarga.disconnect();
+                            }
+                            descargando[0] = false;
+                            Ui.toast(c, "Descarga cancelada; parcial "
+                                    + "conservado para reanudar");
+                        } else if (parcial.isFile()) {
+                            boolean borrado = parcial.delete();
+                            Ui.toast(c, borrado
+                                    ? "Parcial de descarga borrado"
+                                    : "No se pudo borrar el parcial");
+                            refrescar.run();
+                        } else {
+                            a.mostrar(crear(a, null), "Terminal");
+                        }
+                    }
+                });
+        btnCancelar.setLayoutParams(
+                new LinearLayout.LayoutParams(0, Ui.dp(c, 52), 1f));
+        filaPausar.addView(btnCancelar);
+        tarjetaDescarga.addView(filaPausar);
+        root.addView(Ui.tarjeta(c, tarjetaDescarga));
+        // Iniciar <distro> exacto.
+        root.addView(botonGrandeTer(c, "▶  Iniciar " + titulo,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (prox) {
+                            Ui.toast(c, "PRÓXIMAMENTE: " + d.motivo
+                                    + ". No se apunta a una URL no "
+                                    + "oficial ni se finge la descarga");
+                            return;
+                        }
+                        if (descargada || instalada) {
+                            Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                            Ui.toast(c, titulo + " ACTIVO · login "
+                                    + "PRÓXIMAMENTE: lanzador proot sin "
+                                    + "verificar dentro de FreeLLMAPI");
+                            refrescar.run();
+                            return;
+                        }
+                        if (!"minima".equals(nivelSel)
+                                && !"minimo".equals(nivelSel)) {
+                            Ui.toast(c, "PRÓXIMAMENTE: ese nivel se "
+                                    + "forma con paquetes tras el primer "
+                                    + "login; toca Mínima para descargar "
+                                    + "el rootfs real de "
+                                    + formatoBytes(d.bytesMin));
+                            return;
+                        }
+                        if (descargando[0]) {
+                            Ui.toast(c, "Descarga ya en curso");
+                            return;
+                        }
+                        Prefs.put(Prefs.K_TERMINAL_DISTRO, id);
+                        descargando[0] = true;
+                        Estado e = new Estado();
+                        e.act = a;
+                        e.ctx = c;
+                        e.distroSel = id;
+                        e.nivelSel = nivelSel;
+                        estadoRef[0] = e;
+                        descargarDistro(e, d, barra, estadoDescarga,
+                                estadoDescarga);
+                    }
+                }));
+        // Abrir terminal exacto: consola real de FreeLLMAPI.
+        Button btnTerminal = Ui.btn(c, ">_  Abrir terminal", false,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(crear(a, null), "Terminal");
+                    }
+                });
+        LinearLayout.LayoutParams lpTerm = Ui.lp(-1, Ui.dp(c, 56));
+        lpTerm.setMargins(Ui.dp(c, 2), Ui.dp(c, 2),
+                Ui.dp(c, 2), Ui.dp(c, 10));
+        btnTerminal.setLayoutParams(lpTerm);
+        root.addView(btnTerminal);
+        // Rejilla 3x2 exacta de cada imagen.
+        String[][] tiles = "alpine".equals(id)
+                ? new String[][]{
+                        {"paquetes", "Paquetes", "apk add"},
+                        {"repositorios", "Repositorios", "/etc/apk"},
+                        {"actualizar", "Actualizar", "apk upgrade"},
+                        {"archivos", "Archivos", "raíz Alpine"},
+                        {"red", "Red", "DNS · proxy"},
+                        {"ajustes", "Ajustes", "inicio y shell"}}
+                : "nethunter".equals(id)
+                ? new String[][]{
+                        {"herramientas", "Herramientas", "Kali"},
+                        {"wifi", "Wi-Fi", "monitor"},
+                        {"hid", "HID", "teclado USB"},
+                        {"red", "Red", "Nmap"},
+                        {"paquetes", "Paquetes", "apt"},
+                        {"ajustes", "Ajustes", "inicio y shell"}}
+                : "blackarch".equals(id)
+                ? new String[][]{
+                        {"herramientas", "Herramientas", "catálogo"},
+                        {"paquetes", "Paquetes", "pacman"},
+                        {"repositorios", "Repositorios", "mirrorlist"},
+                        {"actualizar", "Actualizar", "pacman -Syu"},
+                        {"archivos", "Archivos", "raíz Arch"},
+                        {"ajustes", "Ajustes", "inicio y shell"}}
+                : new String[][]{
+                        {"herramientas", "Herramientas", "pentesting"},
+                        {"paquetes", "Paquetes", "apt"},
+                        {"repositorios", "Repositorios", "sources.list"},
+                        {"actualizar", "Actualizar", "apt upgrade"},
+                        {"archivos", "Archivos", "raíz Ubuntu"},
+                        {"ajustes", "Ajustes", "inicio y shell"}};
+        for (int fila = 0; fila < 2; fila++) {
+            LinearLayout filaTiles = Ui.row(c);
+            for (int col = 0; col < 3; col++) {
+                String[] tile = tiles[fila * 3 + col];
+                final String nombreTile = tile[1];
+                boolean esAjustes = "ajustes".equals(tile[0]);
+                View vistaTile = tileDistroClon(c, prefijo + tile[0],
+                        nombreTile, tile[2],
+                        esAjustes ? "Ajustes reales de FreeLLMAPI"
+                                : "PRÓXIMAMENTE: " + nombreTile + " de "
+                                        + titulo + " exige "
+                                        + (prox ? d.motivo
+                                                : "login del rootfs (lanzador proot sin verificar)"));
+                if (esAjustes) {
+                    vistaTile.setOnClickListener(
+                            new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    a.irA("ajustes");
+                                }
+                            });
+                }
+                filaTiles.addView(vistaTile,
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            root.addView(filaTiles);
+        }
+        // Consola exacta con estado real, sin «OK» fingido.
+        LinearLayout consola = Ui.col(c);
+        consola.addView(Ui.tv(c, "● ● ●   " + id + " — "
+                + (instalada || descargada ? "rootfs presente"
+                        : "sin rootfs"), 12, Tema.tenue, true));
+        String comando = "alpine".equals(id) ? "apk update"
+                : "nethunter".equals(id) ? "nethunter"
+                : "blackarch".equals(id) ? "pacman -Syu" : "apt update";
+        consola.addView(Ui.tv(c, "~ $ " + comando + "\n"
+                + (activa ? "ACTIVO · login PRÓXIMAMENTE (proot)"
+                        : instalada ? "Instalada · login PRÓXIMAMENTE (proot)"
+                        : descargada ? "Descargada · login PRÓXIMAMENTE (proot)"
+                        : prox ? "PRÓXIMAMENTE · " + d.motivo
+                        : "No instalada · toca Iniciar " + titulo
+                                + " con Mínima para descargar "
+                                + formatoBytes(d.bytesMin)),
+                13, Tema.texto, false));
+        root.addView(Ui.tarjeta(c, consola));
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tv(c, "Módulo real conservado", 15,
+                Tema.texto, true));
+        Estado e = new Estado();
+        e.act = a;
+        e.ctx = c;
+        e.distroSel = id;
+        e.nivelSel = nivelSel;
+        root.addView(seccionDistribucion(e));
+        return Ui.scroll(c, root);
     }
 
     /** 082 Termux / 083 Kali / 084 Parrot / 085 Debian / 086 Ubuntu /
@@ -3607,8 +3964,11 @@ public final class Terminal {
                         : tamanoNivel(e, d), 10,
                 descargada ? C_EXITO : (activa ? Tema.sobreAcento : Tema.tenue), false));
         celda.setOnClickListener(v -> {
-            // 082-088 clonadas; el resto conserva su diálogo real.
-            if ("termux".equals(d.id) || "kali".equals(d.id)
+            // 082-092 clonadas; el resto conserva su diálogo real.
+            if ("alpine".equals(d.id) || "nethunter".equals(d.id)
+                    || "blackarch".equals(d.id) || "backbox".equals(d.id)) {
+                e.act.mostrar(vistaDistro089(e.act, d.id), d.corto);
+            } else if ("termux".equals(d.id) || "kali".equals(d.id)
                     || "parrot".equals(d.id) || "debian".equals(d.id)
                     || "ubuntu".equals(d.id) || "arch".equals(d.id)
                     || "fedora".equals(d.id)) {
