@@ -90,6 +90,10 @@ cap 53-Auditoria-Codigo "auditoria:Código"
 cap 54-Auditoria-Nube-IoT "auditoria:Nube/IoT"
 cap 55-Auditoria-Depuracion-USB "auditoria:Depuración USB"
 cap 56-Auditoria-Depuracion-inalambrica "auditoria:Depuración inalámbrica"
+cap 57-Auditoria-Conexion-USB-universal "auditoria:Conexión USB universal"
+cap 58-Auditoria-Hallazgos "auditoria:Hallazgos"
+cap 59-Auditoria-Plan "auditoria:Plan"
+cap 60-Auditoria-Flujo "auditoria:Flujo"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

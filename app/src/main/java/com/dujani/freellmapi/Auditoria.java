@@ -5794,10 +5794,52 @@ public class Auditoria {
         LinearLayout cabeceraCol = Ui.col(c);
         List<UsbDevice> dispositivos = dispositivosUsb(c);
         UsbDevice primero = dispositivos.isEmpty() ? null : dispositivos.get(0);
-        cabeceraCol.addView(cabecera(c, "🔌", "CONEXIÓN USB", "UNIVERSAL",
-                "TODO AUDITAR · descriptores reales y auditoría de este dispositivo",
-                dispositivos.isEmpty() ? "SIN DISPOSITIVO VISIBLE" : "CONECTADO",
-                !dispositivos.isEmpty()));
+        // 037 Conexión USB universal clonada: hero + Detectar + rejilla
+        // 3x2 exacta + filas, sobre descriptores/UsbRed reales de abajo.
+        cabeceraCol.addView(tituloClon(c, "Conexión USB universal", null));
+        cabeceraCol.addView(heroClon(c, "asset_ausbuni_hero", "USB universal",
+                "BadUSB · Ducky · HID",
+                dispositivos.isEmpty() ? "● Sin dispositivo conectado"
+                        : "● " + dispositivos.size() + " dispositivo(s) visible(s)"));
+        cabeceraCol.addView(botonGrandeClon(c, "Detectar dispositivos  ›",
+                v -> abrirSeccion(a, "Conexión USB universal")));
+        String[][] tilesUsb = {
+                {"asset_ausbuni_adb", "ADB", "Depuración Android"},
+                {"asset_ausbuni_fastboot", "Fastboot", "Modo bootloader"},
+                {"asset_ausbuni_mtp", "MTP", "Transferencia de archivos"},
+                {"asset_ausbuni_hid", "HID", "Teclado y ratón"},
+                {"asset_ausbuni_badusb", "BadUSB", "Pruebas controladas"},
+                {"asset_ausbuni_ducky", "Ducky", "Scripts HID"}};
+        View.OnClickListener[] accUsb = {
+                v -> abrirSeccion(a, "Depuración USB"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: fastboot no conectado; no se entra en bootloader ni se flashea nada"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: transferencia MTP no conectada; descriptores reales abajo"),
+                v -> Ui.toast(c, "Clase HID en el descriptor real de abajo si el dispositivo la declara"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: pruebas BadUSB no ejecutadas; solo descriptores y auditoría de este dispositivo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: scripts HID/Ducky no ejecutados desde la app")};
+        boolean[] proxUsb = {false, true, true, false, true, true};
+        int[] acentosUsb = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 2; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                fila.addView(a.tileClon(tilesUsb[i][0], tilesUsb[i][1],
+                        tilesUsb[i][2], acentosUsb[colI], false, accUsb[i],
+                        196, 80, proxUsb[i]));
+            }
+            cabeceraCol.addView(fila);
+        }
+        cabeceraCol.addView(filaClonLista(c, "asset_ausbuni_permisos",
+                "Permisos USB", "Lo concede Android al conectar (OTG)", false, null,
+                v -> Ui.toast(c, "Permiso OTG: lo concede Android al conectar; sin permiso, descriptores parciales abajo")));
+        cabeceraCol.addView(filaClonLista(c, "asset_ausbuni_autorizados",
+                "Dispositivos autorizados", null, true, null,
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB/USB host completo para listar autorizados")));
+        cabeceraCol.addView(filaClonLista(c, "asset_ausbuni_registro",
+                "Registro de conexión", "Descriptor real abajo", false, null,
+                v -> Ui.toast(c, dispositivos.isEmpty()
+                        ? "Sin descriptor: UsbManager no ve ningún dispositivo OTG ahora"
+                        : "Descriptor leído de " + dispositivos.size() + " dispositivo(s); detalle abajo")));
         String nombreDisp = primero == null ? "Dispositivo no detectado"
                 : (primero.getProductName() != null && primero.getProductName().length() > 0
                         ? primero.getProductName() : "Dispositivo USB sin nombre de producto");
@@ -5918,9 +5960,51 @@ public class Auditoria {
     private static View vistaHallazgos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "🛡", "HALLAZGOS", "FreeLLMAPI",
-                "Seguridad · evidencia y corrección de cada hallazgo guardado",
-                hallazgosGuardados().length() + " guardados", hallazgosGuardados().length() > 0));
+        // 038 Hallazgos clonada: hero informe + riesgo real + 4 conteos
+        // reales + filas por severidad + Exportar/Compartir, sobre la
+        // lista real de hallazgos de abajo (sin cifras de la imagen).
+        int[] nCab = contarSeveridades(hallazgosGuardados());
+        int totalCab = hallazgosGuardados().length();
+        int riesgoCab = totalCab == 0 ? 0
+                : Math.min(100, (nCab[0] * 100 + nCab[1] * 70 + nCab[2] * 40 + nCab[3] * 15) / totalCab);
+        root.addView(tituloClon(c, "Hallazgos", null));
+        root.addView(heroClon(c, "asset_ahall_informe", "Informe de auditoría",
+                "CVSS · Reporte · " + totalCab + " hallazgo(s) guardado(s)",
+                "Riesgo " + riesgoCab + " / 100 según severidades guardadas"));
+        root.addView(new Omega.Barra(c, riesgoCab));
+        String[][] statsHall = {
+                {"asset_ahall_criticos", String.valueOf(nCab[0]), "Críticos"},
+                {"asset_ahall_altos", String.valueOf(nCab[1]), "Altos"},
+                {"asset_ahall_medios", String.valueOf(nCab[2]), "Medios"},
+                {"asset_ahall_bajos", String.valueOf(nCab[3]), "Bajos"}};
+        LinearLayout filaStats = a.filaTiles();
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            filaStats.addView(a.tileClon(statsHall[i][0], statsHall[i][1],
+                    statsHall[i][2], Clon.MAGENTA, false,
+                    v -> Ui.toast(c, statsHall[idx][2] + ": " + statsHall[idx][1]
+                            + " guardado(s); lista y filtros abajo"),
+                    150, 64, false));
+        }
+        root.addView(filaStats);
+        root.addView(filaClonLista(c, "asset_ahall_critica",
+                "Vulnerabilidad crítica", "Revisar evidencia", false, "CRÍTICO",
+                v -> Ui.toast(c, nCab[0] + " crítica(s) guardada(s); evidencia abajo")));
+        root.addView(filaClonLista(c, "asset_ahall_alta",
+                "Configuración insegura", "Permisos y ajustes", false, "ALTO",
+                v -> Ui.toast(c, nCab[1] + " alta(s) guardada(s); evidencia abajo")));
+        root.addView(filaClonLista(c, "asset_ahall_media",
+                "Componente expuesto", "Superficie de ataque", false, "MEDIO",
+                v -> Ui.toast(c, nCab[2] + " media(s) guardada(s); evidencia abajo")));
+        root.addView(filaClonLista(c, "asset_ahall_baja",
+                "Buena práctica", "Recomendación", false, "BAJO",
+                v -> Ui.toast(c, nCab[3] + " baja(s) guardada(s); evidencia abajo")));
+        LinearLayout filaExportarHall = Ui.row(c);
+        filaExportarHall.addView(botonFila(c, "Exportar informe",
+                v -> copiar(c, textoInformeHallazgos())));
+        filaExportarHall.addView(botonFila(c, "Compartir",
+                v -> copiar(c, textoInformeHallazgos())));
+        root.addView(filaExportarHall);
         final EditText buscador = Ui.input(c, "🔍  Buscar hallazgo, CVE, endpoint…", false);
         buscador.setSingleLine(true);
         root.addView(buscador);
@@ -6149,9 +6233,47 @@ public class Auditoria {
     private static View vistaPlan(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "📋", "PLAN DE", "AUDITORÍA",
-                "Define el objetivo, autoriza el análisis y genera un plan estructurado para tu proyecto.",
-                "AUDITORÍA INTELIGENTE", true));
+        // 039 Plan clonada: hero Metodología + progreso real (planes
+        // guardados) + 5 pasos exactos + Crear plan/Plantillas, sobre
+        // el generador real de abajo (sin «1 de 5 · 20%» inventado).
+        int planesCab = 0;
+        try {
+            JSONArray arrPlanesCab = Prefs.getArr(Prefs.K_PLANES);
+            planesCab = arrPlanesCab == null ? 0 : arrPlanesCab.length();
+        } catch (Exception ignored) { }
+        final int planesGuardados = planesCab;
+        root.addView(tituloClon(c, "Plan", null));
+        root.addView(heroClon(c, "asset_aplan_metodologia", "Metodología",
+                "Plan paso a paso",
+                planesGuardados == 0 ? "Sin plan generado todavía"
+                        : planesGuardados + " plan(es) guardado(s) en la app"));
+        root.addView(new Omega.Barra(c, planesGuardados == 0 ? 0 : 20));
+        root.addView(tenue(c, "Progreso del plan: " + (planesGuardados == 0
+                ? "0 de 5 · 0% (sin plan generado; completa Alcance abajo)"
+                : "1 de 5 · 20% (plan generado y guardado)")));
+        String[][] pasosCab = {
+                {"asset_aplan_alcance", "1 · Alcance", "Objetivos y límites"},
+                {"asset_aplan_reconocimiento", "2 · Reconocimiento", "Información del objetivo"},
+                {"asset_aplan_escaneo", "3 · Escaneo", "Puertos y servicios"},
+                {"asset_aplan_analisis", "4 · Análisis", "Vulnerabilidades"},
+                {"asset_aplan_informe", "5 · Informe", "Hallazgos y recomendaciones"}};
+        String[] estadosCab = planesGuardados == 0
+                ? new String[]{"En curso", "Pendiente", "Pendiente", "Pendiente", "Pendiente"}
+                : new String[]{"Listo", "En curso", "Pendiente", "Pendiente", "Pendiente"};
+        String[] destinosCab = {"Plan", "Android", "Red", "Hallazgos", "Hallazgos"};
+        for (int i = 0; i < pasosCab.length; i++) {
+            final String destino = destinosCab[i];
+            root.addView(filaClonLista(c, pasosCab[i][0], pasosCab[i][1],
+                    pasosCab[i][2], false, estadosCab[i],
+                    v -> abrirSeccion(a, destino)));
+        }
+        LinearLayout filaCrearPlan = Ui.row(c);
+        filaCrearPlan.addView(botonFila(c, "+ Crear plan",
+                v -> Ui.toast(c, "Completa objetivo, autorización y alcance abajo y pulsa GENERAR PLAN")));
+        filaCrearPlan.addView(botonFilaProximamente(c, "Plantillas",
+                accionProximamente(c, "Plantillas",
+                        "Falta catálogo de plantillas de plan; el generador de abajo sí crea planes copiables.")));
+        root.addView(filaCrearPlan);
         root.addView(estadisticas(c, new String[][]{
                 {"7", "Secciones"},
                 {"IA", "Asistente en el chat"},
@@ -6387,9 +6509,52 @@ public class Auditoria {
     private static View vistaFlujo(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "⬡", "Auditoría", "FreeLLMAPI · FLUJO",
-                "Flujo completo de revisión de seguridad para tu instancia y modelos locales.",
-                "Motor " + MotorService.estado, "ACTIVO".equals(MotorService.estado)));
+        // 040 Flujo clonada: hero Automatización con 5 nodos exactos +
+        // 2x2 + Ejecutar ahora + Automatización, sobre el progreso por
+        // evidencia real de abajo. Programar/Editar/automatizar sin
+        // motor de reglas: PRÓXIMAMENTE rojo con motivo.
+        root.addView(tituloClon(c, "Flujo", null));
+        root.addView(heroClon(c, "asset_aflujo_inicio", "Automatización",
+                "Flujo de auditoría · 5 nodos",
+                "Motor " + MotorService.estado));
+        String[][] nodosCab = {
+                {"asset_aflujo_inicio", "Inicio", "Punto de partida", "Plan"},
+                {"asset_aflujo_escaneo", "Escaneo", "Red · Web · Sistemas", "Red"},
+                {"asset_aflujo_analisis", "Análisis", "Vulnerabilidades · IA", "Hallazgos"},
+                {"asset_aflujo_hallazgos", "Hallazgos", "CVSS · Evidencia", "Hallazgos"},
+                {"asset_aflujo_informe", "Informe", "Reporte final", "Hallazgos"}};
+        for (String[] nodo : nodosCab) {
+            final String destino = nodo[3];
+            root.addView(filaClonLista(c, nodo[0], nodo[1], nodo[2], false, null,
+                    v -> abrirSeccion(a, destino)));
+        }
+        String[][] tilesFlujo = {
+                {"asset_aflujo_ejecutar", "Ejecutar flujo", "Inicia ahora"},
+                {"asset_aflujo_programar", "Programar", "Horario y repetición"},
+                {"asset_aflujo_historial", "Historial", "Ejecuciones recientes"},
+                {"asset_aflujo_editar", "Editar nodos", "Añadir · Reordenar"}};
+        View.OnClickListener[] accFlujo = {
+                v -> abrirSeccion(a, "Plan"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta programador de ejecuciones; cada escaneo se lanza en su pantalla"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: editor de nodos no conectado; el flujo de 7 fases de abajo sí guía por evidencia")};
+        boolean[] proxFlujo = {false, true, false, true};
+        for (int f = 0; f < 2; f++) {
+            LinearLayout fila = Ui.row(c);
+            for (int colI = 0; colI < 2; colI++) {
+                int i = f * 2 + colI;
+                LinearLayout celda = Ui.col(c);
+                celda.addView(filaClonLista(c, tilesFlujo[i][0], tilesFlujo[i][1],
+                        tilesFlujo[i][2], proxFlujo[i], null, accFlujo[i]));
+                fila.addView(celda, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            }
+            root.addView(fila);
+        }
+        root.addView(botonGrandeClon(c, "▶  Ejecutar ahora  ›",
+                v -> abrirSeccion(a, "Plan")));
+        root.addView(filaClonLista(c, "asset_aflujo_automatizacion",
+                "Automatización", "Ejecutar según reglas", true, null,
+                v -> Ui.toast(c, "PRÓXIMAMENTE: sin motor de reglas no se automatiza ni se afirma «Activada»")));
 
         int planes = 0;
         try {
