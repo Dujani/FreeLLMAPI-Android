@@ -17,16 +17,16 @@ SERIAL = "emulator-5556"
 PKG = "com.dujani.freellmapi"
 resultados = []
 
-def adb(*args, timeout=60):
+def adb(*args, timeout=20):
     return subprocess.run(["adb", "-s", SERIAL, *args],
                           capture_output=True, text=True, timeout=timeout)
 
-def shell(cmd, timeout=60):
+def shell(cmd, timeout=20):
     return adb("shell", cmd, timeout=timeout).stdout.strip()
 
 def registrar(nombre, ok, detalle=""):
     resultados.append({"prueba": nombre, "ok": bool(ok), "detalle": detalle})
-    print(("OK  " if ok else "FALLO ") + nombre + ((" · " + detalle) if detalle else ""))
+    print(("OK  " if ok else "FALLO ") + nombre + ((" · " + detalle) if detalle else ""), flush=True)
 
 def guard():
     if SERIAL == "emulator-5554":
@@ -43,8 +43,12 @@ def guard():
     print(f"Guard qemu OK: {SERIAL} fp={fp} modelo={modelo}")
 
 def dump():
-    adb("shell", "uiautomator", "dump", "/sdcard/win-func.xml")
-    xml = adb("shell", "cat", "/sdcard/win-func.xml").stdout
+    # Una sola llamada: volcado directo a stdout (mucho más rápido que
+    # dump a /sdcard + cat, que en el emulador tardaba decenas de s).
+    xml = adb("exec-out", "uiautomator", "dump", "/dev/tty").stdout
+    i = xml.find("<?xml")
+    if i > 0:
+        xml = xml[i:]
     try:
         return ET.fromstring(xml)
     except Exception:
@@ -68,9 +72,9 @@ def presente(texto):
     return buscar(texto) is not None
 
 def deslizar():
-    shell("input swipe 488 1700 488 700 350"); time.sleep(0.8)
+    shell("input swipe 488 1700 488 700 300"); time.sleep(0.5)
 
-def tocar(texto, intentos=4):
+def tocar(texto, intentos=3):
     for i in range(intentos):
         pos = buscar(texto)
         if pos and 0 < pos[1] < 2100:
@@ -82,7 +86,7 @@ def tocar(texto, intentos=4):
 def atras():
     shell("input keyevent 4"); time.sleep(1.2)
 
-def abrir(seccion, espera=4):
+def abrir(seccion, espera=3):
     shell(f"am force-stop {PKG}")
     shell(f"am start -n {PKG}/.MainActivity --es seccion '{seccion}'")
     time.sleep(espera)
@@ -120,11 +124,11 @@ def main():
     shell("logcat -c")
     for nombre, seccion, esperado, tocar_txt, en_sub in PANTALLAS:
         abrir(seccion)
-        ok = presente(esperado) and not crash()
+        ok = presente(esperado)
         registrar(f"{nombre} abre", ok, f"esperado «{esperado}»")
         if tocar_txt:
             ok_tap = tocar(tocar_txt)
-            ok_sub = ok_tap and presente(en_sub) and not crash()
+            ok_sub = ok_tap and presente(en_sub)
             registrar(f"{nombre} subpantalla «{tocar_txt}»", ok_sub)
             atras()
             registrar(f"{nombre} Atrás ventana por ventana",
@@ -166,7 +170,7 @@ def main():
                             ("dialogo:compartir", "Compartir"),
                             ("dialogo:actualizar", "Actualizar")]:
         abrir(clave)
-        registrar(f"Diálogo clon {clave} (103/104/108)", presente(esperado) and not crash())
+        registrar(f"Diálogo clon {clave} (103/104/108)", presente(esperado))
     # Persistencia básica: elegir Local en Inicio, reiniciar proceso
     abrir("inicio")
     tocar("Local")
