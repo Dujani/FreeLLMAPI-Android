@@ -14,10 +14,20 @@ adb shell wm density
 adb install -r app/build/outputs/apk/debug/*.apk || exit 1
 adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
 mkdir -p capturas-adb
+dismiss_anr() {
+  if adb shell uiautomator dump /sdcard/win.xml > /dev/null 2>&1; then
+    if adb shell cat /sdcard/win.xml 2>/dev/null | grep -q "Quickstep"; then
+      echo "ANR Quickstep detectado, tocando Wait"
+      adb shell input tap 340 1210
+      sleep 3
+    fi
+  fi
+}
 cap() {
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
   sleep 6
+  dismiss_anr
   adb exec-out screencap -p > "capturas-adb/$1.png"
   # Reintento si la captura salió negra/vacía (arranque lento en emulador)
   tam=$(stat -c%s "capturas-adb/$1.png" 2>/dev/null || echo 0)
@@ -31,6 +41,7 @@ cap() {
 adb shell am force-stop com.dujani.freellmapi
 adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion inicio > /dev/null
 sleep 9
+dismiss_anr
 adb exec-out screencap -p > "capturas-adb/01-Inicio.png"
 echo "capturada 01-Inicio (inicio, arranque en frio)"
 cap 02-Modelos modelos
