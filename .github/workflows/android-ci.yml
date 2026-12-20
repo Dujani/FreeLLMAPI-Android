@@ -57,7 +57,7 @@ jobs:
           profile: pixel_6
           # v1.8.0: puerto 5556 siempre, nunca emulator-5554 (RedMagic).
           emulator-options: -port 5556 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 900 python3 tools/verificar-funcional.py; F=$?; timeout 2400 bash tools/capturar.sh; exit $F
+          script: timeout 900 python3 tools/verificar-funcional.py; F=$?; timeout 1500 bash tools/capturar.sh; exit $F
       # Sin reescalar nunca: crop de barra de estado (64 px medidos) + pad.
       # 01-Inicio..05-Mas mapean a referencias/001-..005- (976x2192, mismo
       # tamaño que la captura: strict). El resto cae a las referencias
