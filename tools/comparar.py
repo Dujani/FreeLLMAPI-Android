@@ -136,7 +136,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "121-Dialogos-Ordenar-catalogo-local": "101",
         "122-Dialogos-Cambiar-modelo-Chat": "102",
         "123-Dialogos-Confirmar-detener-servidor": "103",
-        "124-Dialogos-Compartir-endpoint": "104"}
+        "124-Dialogos-Compartir-endpoint": "104",
+        "125-Dialogos-Puerto-ocupado": "105",
+        "126-Dialogos-Sin-conexion": "106",
+        "127-Dialogos-Primera-configuracion": "107",
+        "128-Dialogos-Actualizar-aplicacion": "108"}
 EXTS = (".webp", ".png")
 
 

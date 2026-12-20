@@ -50,5 +50,20 @@ presentes, capturas 121–124 mapeadas, `comparar.py` compila y
 `capturar.sh` sintaxis OK. Honesto: clase E esperada, no 1:1 ni
 perfecto. Siguiente pantalla del bucle: 105 Puerto ocupado.
 
-## Entrega
-Pendiente de cierre (push/CI/firma/APK y tabla SSIM).
+## Entrega (cierre 2026-12-20)
+Push main c8cd923 (incluye informe v1.7.7 cerrado), CI verde
+50628639640 (pruebas CVE, compilar y emulador ADB), capturas
+121–124 limpias (121 y 124 revisadas visualmente, QR real visible,
+sin diálogo del emulador). Firmada Termux CN=Dujani v3
+(certificado 49348fd3…fc8a, contraseña no leída ni mostrada),
+102.973.862 bytes, SHA-256
+c3a60ecbcd918528946d7a3adecad4c3e95d99d193c2df2b027250383bd3d697.
+APK your_files/FreeLLMAPI v1.7.8 Alfa.apk + captura real 101.
+Instalable encima de v1.7.7 deteniendo servidor 3001. Sin
+release/instalar/Shizuku. Snapshot v1.7.8-snapshot-local.tgz
+SHA-256 7723e22c…01931.
+SSIM/PSNR/DeltaE (strict, pad, crop_ref 64; captura 976×2192):
+101 0,3339/12,15/22,82 · 102 0,3366/12,81/21,55 ·
+103 0,3527/13,25/19,41 · 104 0,2697/8,62/34,26 (el QR real
+blanco domina la diferencia frente al QR de ejemplo). Clase E,
+no 1:1.

@@ -172,6 +172,10 @@ cap 121-Dialogos-Ordenar-catalogo-local "dialogo:ordenar"
 cap 122-Dialogos-Cambiar-modelo-Chat "dialogo:cambiar-modelo"
 cap 123-Dialogos-Confirmar-detener-servidor "dialogo:detener"
 cap 124-Dialogos-Compartir-endpoint "dialogo:compartir"
+cap 125-Dialogos-Puerto-ocupado "dialogo:puerto-ocupado"
+cap 126-Dialogos-Sin-conexion "dialogo:sin-conexion"
+cap 127-Dialogos-Primera-configuracion "dialogo:primera-configuracion"
+cap 128-Dialogos-Actualizar-aplicacion "dialogo:actualizar"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 

@@ -423,8 +423,16 @@ public class MainActivity extends Activity {
                     mostrar(vistaDialogo102(), "Cambiar modelo Chat"); break;
                 case "detener":
                     mostrar(vistaDialogo103(), "Confirmar detener servidor"); break;
-                default:
+                case "compartir":
                     mostrar(vistaDialogo104(), "Compartir endpoint"); break;
+                case "puerto-ocupado":
+                    mostrar(vistaDialogo105(), "Puerto ocupado"); break;
+                case "sin-conexion":
+                    mostrar(vistaDialogo106(), "Sin conexión"); break;
+                case "primera-configuracion":
+                    mostrar(vistaDialogo107(), "Primera configuración"); break;
+                default:
+                    mostrar(vistaDialogo108(), "Actualizar aplicación"); break;
             }
             return;
         }
@@ -749,14 +757,12 @@ public class MainActivity extends Activity {
         boolean puertoOcupado = "ERROR".equals(MotorService.estado)
                 && (MotorService.ultimoError.contains(String.valueOf(Red.PUERTO_MOTOR))
                 || MotorService.fase.contains(String.valueOf(Red.PUERTO_MOTOR)));
-        if (!hayConexion()) {
-            LinearLayout t = Ui.col(this);
-            t.addView(Ui.tv(this, "⚠ Sin conexión", 15, Tema.peligro, true));
-            t.addView(Ui.tv(this, "No hay red activa: los proveedores online no responderán. "
-                    + "El servidor local sigue disponible en " + Red.HOST_MOTOR + ".", 12.5f, Tema.tenue, false));
-            t.addView(Ui.btn(this, "Reintentar", false, v -> irA("inicio")));
-            col.addView(tarjetaCompacta(t));
-        }
+        if (!hayConexion()) col.addView(Ui.tarjeta(this,
+                construirDialogo106(() -> irA("inicio"))));
+        if (clavesCache.length() == 0
+                && !Prefs.getBool("primeraConfiguracionHecha", false))
+            col.addView(Ui.tarjeta(this,
+                    construirDialogo107(() -> irA("inicio"))));
         if ("INICIANDO".equals(MotorService.estado)) {
             LinearLayout t = Ui.col(this);
             t.addView(Ui.tv(this, "⏳ Cargando servidor…", 15, Omega.CIAN, true));
@@ -767,18 +773,8 @@ public class MainActivity extends Activity {
             t.addView(barra);
             col.addView(tarjetaCompacta(t));
         }
-        if (puertoOcupado) {
-            LinearLayout t = Ui.col(this);
-            t.addView(Ui.tv(this, "⚠ Puerto " + Red.PUERTO_MOTOR + " ocupado", 15, Tema.peligro, true));
-            t.addView(Ui.tv(this, MotorService.ultimoError.isEmpty()
-                    ? MotorService.fase : MotorService.ultimoError, 12.5f, Tema.tenue, false));
-            t.addView(Ui.tv(this, "Detén la otra app/servidor que usa " + Red.PUERTO_MOTOR + " o reinicia FreeLLMAPI.",
-                    12.5f, Tema.tenue, false));
-            t.addView(Ui.filaBotones(this,
-                    Ui.btn(this, "Reintentar iniciar", true, v -> iniciarMotor()),
-                    Ui.btn(this, "Ver logs", false, v -> irA("registros"))));
-            col.addView(tarjetaCompacta(t));
-        }
+        if (puertoOcupado) col.addView(Ui.tarjeta(this,
+                construirDialogo105(() -> irA("inicio"))));
         return col;
     }
 
@@ -2332,7 +2328,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return "[no se pudo leer: " + e.getMessage() + "]"; }
     }
 
-    // ---------------- DIÁLOGOS 101-104 clonados ----------------
+    // ---------------- DIÁLOGOS 101-108 clonados ----------------
     // Organización tal cual cada imagen + assets exactos recortados,
     // sobre el módulo real conservado debajo (opción 2 de la skill,
     // honesto: no desde cero ni 1:1). El mismo constructor sirve
@@ -2855,6 +2851,197 @@ public class MainActivity extends Activity {
         root.addView(Ui.tv(this, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
+    }
+
+
+    // ---- 105 Puerto ocupado ----
+    private View construirDialogo105(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 12));
+        col.addView(cabDialogoClon("asset_d105_cabecera", "Puerto ocupado",
+                "Diálogos  ›  Puerto ocupado", alCerrar));
+        if (Clon.hayAsset(this, "asset_d105_hero"))
+            col.addView(Clon.asset(this, "asset_d105_hero", 170));
+        boolean ocupado = "ERROR".equals(MotorService.estado);
+        TextView msg = Ui.tv(this, ocupado
+                ? "El puerto " + Red.PUERTO_MOTOR + " ya está en uso por otro proceso."
+                : "Estado real del puerto " + Red.PUERTO_MOTOR + ": "
+                        + MotorService.estado + ".", 16, Tema.texto, true);
+        msg.setGravity(Gravity.CENTER); col.addView(msg);
+        TextView sub = Ui.tv(this, (MotorService.ultimoError.isEmpty()
+                ? "Elige otro puerto o detén el proceso para iniciar el servidor."
+                : MotorService.ultimoError), 13, Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER); col.addView(sub);
+        LinearLayout campo = Ui.row(this);
+        campo.setGravity(Gravity.CENTER_VERTICAL);
+        campo.setBackground(Clon.cristal(this, Clon.CIAN, 16f, false));
+        campo.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        if (Clon.hayAsset(this, "asset_d105_campo")) campo.addView(Clon.asset(this, "asset_d105_campo", 48));
+        TextView puerto = Ui.tv(this, String.valueOf(Red.PUERTO_MOTOR), 26, Tema.texto, true);
+        puerto.setPadding(Ui.dp(this, 14), 0, 0, 0); campo.addView(puerto);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 72));
+        clp.setMargins(Ui.dp(this, 2), Ui.dp(this, 12), Ui.dp(this, 2), Ui.dp(this, 8));
+        campo.setLayoutParams(clp); col.addView(campo);
+        col.addView(botonAnchoDialogo("asset_d105_cambiar", "Cambiar puerto",
+                Clon.CIAN, Clon.VIOLETA, false, v -> Ui.toast(this,
+                "PRÓXIMAMENTE: el motor usa el puerto fijo " + Red.PUERTO_MOTOR
+                        + "; cambiarlo exige parametrizar motor y endpoint")));
+        TextView prox = Omega.proximamente(this); prox.setGravity(Gravity.CENTER); col.addView(prox);
+        col.addView(botonAnchoDialogo("asset_d105_reintentar", "Reintentar",
+                Clon.AZUL, Clon.VIOLETA, false, v -> {
+                    if (alCerrar != null) alCerrar.run(); iniciarMotor(); }));
+        col.addView(botonAnchoDialogo("asset_d105_cancelar", "Cancelar",
+                0, 0, true, v -> { if (alCerrar != null) alCerrar.run(); }));
+        return col;
+    }
+    private View vistaDialogo105() {
+        LinearLayout root = raizDialogoClon("Puerto ocupado",
+                "Diálogos  ›  Puerto ocupado", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        tarjeta.addView(construirDialogo105(() -> irA("inicio")));
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
+        root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 106 Sin conexión ----
+    private View construirDialogo106(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 12));
+        col.addView(cabDialogoClon("asset_d106_hero", "Sin conexión",
+                "Diálogos  ›  Sin conexión", alCerrar));
+        if (Clon.hayAsset(this, "asset_d106_hero"))
+            col.addView(Clon.asset(this, "asset_d106_hero", 190));
+        boolean hay = hayConexion();
+        TextView msg = Ui.tv(this, hay ? "Conexión detectada."
+                : "No hay conexión a Internet.", 20, Tema.texto, true);
+        msg.setGravity(Gravity.CENTER); col.addView(msg);
+        TextView sub = Ui.tv(this, hay
+                ? "Red activa detectada en este dispositivo."
+                : "Comprueba tu red e inténtalo de nuevo.\nEl servidor local sigue disponible en "
+                        + Red.HOST_MOTOR + " (" + MotorService.estado + ").",
+                13.5f, Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER); col.addView(sub);
+        col.addView(botonAnchoDialogo("asset_d106_reintentar", "Reintentar",
+                Clon.CIAN, Clon.VIOLETA, false, v -> {
+                    Ui.toast(this, hayConexion() ? "Conexión recuperada"
+                            : "Sigue sin conexión");
+                    if (alCerrar != null) alCerrar.run(); irA("inicio"); }));
+        col.addView(botonAnchoDialogo("asset_d106_sinconexion", "Usar sin conexión",
+                Clon.AZUL, Clon.VIOLETA, false, v -> {
+                    Ui.toast(this, "Modo local: " + Red.ENDPOINT_V1);
+                    if (alCerrar != null) alCerrar.run(); irA("inicio"); }));
+        col.addView(botonAnchoDialogo("asset_d105_cancelar", "Cancelar",
+                0, 0, true, v -> { if (alCerrar != null) alCerrar.run(); }));
+        return col;
+    }
+    private View vistaDialogo106() {
+        LinearLayout root = raizDialogoClon("Sin conexión",
+                "Diálogos  ›  Sin conexión", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        tarjeta.addView(construirDialogo106(() -> irA("inicio")));
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
+        root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 107 Primera configuración ----
+    private View construirDialogo107(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 12));
+        if (Clon.hayAsset(this, "asset_d107_engranaje"))
+            col.addView(Clon.asset(this, "asset_d107_engranaje", 150));
+        TextView titulo = Ui.tv(this, "Primera configuración", 25, Tema.texto, true);
+        titulo.setGravity(Gravity.CENTER); col.addView(titulo);
+        TextView migas = Ui.tv(this, "Diálogos  ›  Primera configuración",
+                13, Omega.CIAN, true);
+        migas.setGravity(Gravity.CENTER); col.addView(migas);
+        col.addView(filaDialogoClon("asset_d107_servidor",
+                "1. Inicia el servidor local",
+                "Estado real: " + MotorService.estado + " · " + Red.HOST_MOTOR,
+                false, motorActivo(), v -> { iniciarMotor(); }));
+        col.addView(filaDialogoClon("asset_d107_clave", "2. Añade tus claves",
+                clavesCache.length() + " clave(s) en la bóveda",
+                false, clavesCache.length() > 0, v -> irA("claves")));
+        col.addView(filaDialogoClon("asset_d107_modelo", "3. Elige un modelo",
+                "Modelo de Chat: " + modeloChat + " · "
+                        + modelosLocales().length() + " local(es)",
+                false, !"auto".equals(modeloChat), v -> irA("modelos")));
+        LinearLayout fila = Ui.row(this);
+        Button empezar = Ui.btn(this, "➤  Empezar", true, v -> {
+            Prefs.putBool("primeraConfiguracionHecha", true);
+            if (alCerrar != null) alCerrar.run(); iniciarMotor(); });
+        empezar.setLayoutParams(new LinearLayout.LayoutParams(0, Ui.dp(this, 58), 1f));
+        fila.addView(empezar);
+        Button omitir = Ui.btn(this, "Omitir", false, v -> {
+            Prefs.putBool("primeraConfiguracionHecha", true);
+            if (alCerrar != null) alCerrar.run(); irA("inicio"); });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, Ui.dp(this, 58), 1f);
+        olp.setMargins(Ui.dp(this, 10), 0, 0, 0); omitir.setLayoutParams(olp);
+        fila.addView(omitir); col.addView(fila);
+        return col;
+    }
+    private View vistaDialogo107() {
+        LinearLayout root = raizDialogoClon("Primera configuración",
+                "Diálogos  ›  Primera configuración", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        tarjeta.addView(construirDialogo107(() -> irA("inicio")));
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
+        root.addView(detalleServidorInicio());
+        return Ui.scroll(this, root);
+    }
+
+    // ---- 108 Actualizar aplicación ----
+    private View construirDialogo108(Runnable alCerrar) {
+        LinearLayout col = Ui.col(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 12));
+        if (Clon.hayAsset(this, "asset_d108_hero"))
+            col.addView(Clon.asset(this, "asset_d108_hero", 175));
+        TextView msg = Ui.tv(this, "Hay una nueva versión de FreeLLMAPI disponible.",
+                16, Tema.texto, true);
+        msg.setGravity(Gravity.CENTER); col.addView(msg);
+        TextView sub = Ui.tv(this, "Descárgala e instálala cuando quieras;\n"
+                + "no se actualizará sola.\nInstalada: " + Ui.version(this)
+                + "\n" + Actualizador.estadoGuardado(), 13, Tema.tenue, false);
+        sub.setGravity(Gravity.CENTER); col.addView(sub);
+        LinearLayout filaProg = Ui.row(this);
+        filaProg.setGravity(Gravity.CENTER_VERTICAL);
+        ProgressBar barra = new ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100); barra.setProgress(0);
+        filaProg.addView(barra, new LinearLayout.LayoutParams(0, Ui.dp(this, 22), 1f));
+        TextView pct = Ui.tv(this, "  0 %", 18, Tema.texto, true);
+        filaProg.addView(pct);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.setMargins(Ui.dp(this, 2), Ui.dp(this, 14), Ui.dp(this, 2), Ui.dp(this, 10));
+        filaProg.setLayoutParams(plp); col.addView(filaProg);
+        col.addView(botonAnchoDialogo("asset_d108_descargar", "Descargar e instalar",
+                Clon.CIAN, Clon.VIOLETA, false, v -> {
+                    Ui.toast(this, "Comprobando release real en "
+                            + Actualizador.repoConfigurado() + "…");
+                    Actualizador.comprobar(this, true, null); }));
+        col.addView(botonAnchoDialogo("asset_d105_cancelar", "Ahora no",
+                0, 0, true, v -> { if (alCerrar != null) alCerrar.run(); }));
+        return col;
+    }
+    private View vistaDialogo108() {
+        LinearLayout root = raizDialogoClon("Actualizar aplicación",
+                "Diálogos  ›  Actualizar aplicación", "inicio");
+        LinearLayout tarjeta = Ui.col(this);
+        tarjeta.addView(construirDialogo108(() -> irA("inicio")));
+        root.addView(Ui.tarjeta(this, tarjeta));
+        root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
+        root.addView(Actualizador.crearTarjetaRepo(this));
         return Ui.scroll(this, root);
     }
 

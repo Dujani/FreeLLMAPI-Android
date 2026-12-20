@@ -344,45 +344,49 @@ public final class Actualizador {
     private static void mostrarDialogo(Activity a, Candidata c, String actual, boolean manual) {
         if (a.isFinishing()) return;
         if (!manual && c.version.equals(versionSilenciadaEstaApertura)) return;
+        // 108 Actualizar aplicación clonado: hero exacto, datos reales,
+        // progreso 0-100 en el mismo diálogo; 100 solo tras verificar.
+        LinearLayout col = Ui.col(a);
+        col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad = Ui.dp(a, 16); col.setPadding(pad, pad, pad, pad);
+        if (Clon.hayAsset(a, "asset_d108_hero"))
+            col.addView(Clon.asset(a, "asset_d108_hero", 160));
+        TextView titulo = Ui.tv(a, "Actualizar aplicación", 24, Tema.texto, true);
+        titulo.setGravity(android.view.Gravity.CENTER); col.addView(titulo);
         String notas = c.notas == null ? "" : c.notas.trim();
-        if (notas.length() > 1200) notas = notas.substring(0, 1200) + "…";
-        String mensaje = "Versión instalada: " + actual + "\n"
-                + "Nueva versión: v" + c.version + "\n"
-                + "Archivo: " + c.assetNombre
-                + (c.assetBytes > 0 ? " · " + formatearBytes(c.assetBytes) : "")
-                + (notas.isEmpty() ? "" : "\n\nNotas de la versión:\n" + notas)
-                + "\n\nNo se descargará nada hasta que pulses Actualizar.";
-        Ui.dialogo(a)
-                .setTitle("Actualización disponible")
-                .setMessage(mensaje)
-                .setPositiveButton("Actualizar", (d, w) -> descargar(a, c))
-                .setNegativeButton("Ahora no", (d, w) ->
-                        versionSilenciadaEstaApertura = c.version)
+        if (notas.length() > 800) notas = notas.substring(0, 800) + "…";
+        TextView msg = Ui.tv(a, "Hay una nueva versión de FreeLLMAPI disponible.\n"
+                + "Instalada: " + actual + " · Nueva: v" + c.version + "\n"
+                + c.assetNombre + (c.assetBytes > 0
+                        ? " · " + formatearBytes(c.assetBytes) : "")
+                + "\nDescárgala e instálala cuando quieras; no se actualizará sola."
+                + (notas.isEmpty() ? "" : "\n\n" + notas), 13.5f, Tema.tenue, false);
+        msg.setGravity(android.view.Gravity.CENTER); col.addView(msg);
+        ProgressBar barra = new ProgressBar(a, null,
+                android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100); barra.setProgress(0);
+        col.addView(barra, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 22)));
+        TextView detalle = Ui.tv(a, "0 % · sin descargar", 14, Tema.tenue, false);
+        detalle.setGravity(android.view.Gravity.CENTER); col.addView(detalle);
+        final AlertDialog[] holder = new AlertDialog[1];
+        android.widget.Button descargarBtn = Ui.btn(a, "⬇  Descargar e instalar", true,
+                v -> descargar(a, c, barra, detalle, holder[0]));
+        col.addView(descargarBtn);
+        col.addView(Ui.btn(a, "Ahora no", false, v -> {
+            versionSilenciadaEstaApertura = c.version;
+            if (holder[0] != null) holder[0].dismiss();
+        }));
+        holder[0] = Ui.dialogo(a).setView(Ui.scroll(a, col))
                 .setOnCancelListener(d -> versionSilenciadaEstaApertura = c.version)
-                .show();
+                .create();
+        holder[0].show();
     }
 
     // ---------- Descarga 0-100 sincronizada e instalador ----------
-    private static void descargar(Activity a, Candidata c) {
+    private static void descargar(Activity a, Candidata c, ProgressBar barra,
+            TextView detalle, AlertDialog dialogo) {
         if (!DESCARGANDO.compareAndSet(false, true)) return;
-        LinearLayout col = Ui.col(a);
-        int pad = Ui.dp(a, 18);
-        col.setPadding(pad, pad, pad, pad);
-        TextView titulo = Ui.tv(a, "Descargando v" + c.version, 17, Tema.texto, true);
-        ProgressBar barra = new ProgressBar(a, null,
-                android.R.attr.progressBarStyleHorizontal);
-        barra.setMax(100);
-        barra.setProgress(0);
-        TextView detalle = Ui.tv(a, "0 % · 0 B / "
-                + (c.assetBytes > 0 ? formatearBytes(c.assetBytes) : "—")
-                + " · Preparando…", 14, Tema.tenue, false);
-        col.addView(titulo);
-        col.addView(barra, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 18)));
-        col.addView(detalle);
-        AlertDialog dialogo = Ui.dialogo(a)
-                .setView(col).setCancelable(false).create();
-        dialogo.show();
         new Thread(() -> {
             try {
                 File destino = archivoDescargado(a);
