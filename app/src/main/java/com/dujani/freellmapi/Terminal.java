@@ -164,13 +164,18 @@ public final class Terminal {
     // ------------------------------------------------------------------ vista
 
     public static View crear(MainActivity a, String modoInicial) {
-        // 074-076: terminal:estilo|api|boot abren la pantalla clonada
-        // de cada módulo (entradas reales también desde Módulos).
+        // 074-080: terminal:estilo|api|boot|tasker|float|widget|colores
+        // abren la pantalla clonada de cada módulo (entradas reales
+        // también desde Módulos y desde Estilo para Colores).
         String modoClon = modoInicial == null ? ""
                 : modoInicial.toLowerCase(Locale.ROOT).trim();
         if ("estilo".equals(modoClon)) return vistaEstiloClon(a);
         if ("api".equals(modoClon)) return vistaApiClon(a);
         if ("boot".equals(modoClon)) return vistaBootClon(a);
+        if ("tasker".equals(modoClon)) return vistaTaskerClon(a);
+        if ("float".equals(modoClon)) return vistaFloatClon(a);
+        if ("widget".equals(modoClon)) return vistaWidgetClon(a);
+        if ("colores".equals(modoClon)) return vistaColoresClon(a);
         Estado e = new Estado();
         e.act = a;
         e.ctx = a.ctx();
@@ -588,47 +593,18 @@ public final class Terminal {
                 break;
             }
             case "Tasker": {
-                boolean activar = !Prefs.getBool(Prefs.K_TERMUX_TASKER_ACTIVO, true);
-                Prefs.putBool(Prefs.K_TERMUX_TASKER_ACTIVO, activar);
-                Ui.toast(e.ctx, activar
-                        ? "Tasker activado (RUN_COMMAND y plugin Locale)"
-                        : "Tasker desactivado: no ejecutará comandos");
-                e.act.irA("terminal");
+                // 077 Tasker clonada; integración real dentro.
+                e.act.mostrar(vistaTaskerClon(e.act), "Tasker");
                 break;
             }
             case "Float": {
-                if (!android.provider.Settings.canDrawOverlays(e.ctx)) {
-                    Ui.toast(e.ctx, "Concede «mostrar sobre otras apps» para Float");
-                    try {
-                        e.ctx.startActivity(new android.content.Intent(
-                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                android.net.Uri.parse("package:" + e.ctx.getPackageName())));
-                    } catch (Exception ex) {
-                        Ui.toast(e.ctx, "No se pudo abrir el permiso: " + ex.getMessage());
-                    }
-                } else {
-                    e.ctx.startService(new android.content.Intent(
-                            e.ctx, TermuxFloatService.class));
-                    Ui.toast(e.ctx, "Ventana flotante activada");
-                }
+                // 078 Float clonada; ventana flotante real dentro.
+                e.act.mostrar(vistaFloatClon(e.act), "Float");
                 break;
             }
             case "Widget": {
-                try {
-                    android.appwidget.AppWidgetManager awm =
-                            android.appwidget.AppWidgetManager.getInstance(e.ctx);
-                    android.content.ComponentName cn = new android.content.ComponentName(
-                            e.ctx, TermuxWidgetProvider.class);
-                    if (awm.isRequestPinAppWidgetSupported()) {
-                        awm.requestPinAppWidget(cn, null, null);
-                        Ui.toast(e.ctx, "Confirma añadir el widget a la pantalla principal");
-                    } else {
-                        Ui.toast(e.ctx, "Tu launcher no permite fijar widgets desde la app; "
-                                + "añádelo desde Widgets → FreeLLMAPI");
-                    }
-                } catch (Exception ex) {
-                    Ui.toast(e.ctx, "Widget: " + ex.getMessage());
-                }
+                // 079 Widget clonada; fijar widget real dentro.
+                e.act.mostrar(vistaWidgetClon(e.act), "Widget");
                 break;
             }
             default:
@@ -774,7 +750,8 @@ public final class Terminal {
                 false, null,
                 new View.OnClickListener() {
                     public void onClick(View v) {
-                        TermuxEstilo.mostrarSelector(c, true, refrescar);
+                        // 080 Colores clonada; selector real dentro.
+                        a.mostrar(vistaColoresClon(a), "Colores");
                     }
                 }));
         root.addView(filaClonTer(c, "asset_testilo_fuentes", "Fuentes",
@@ -1070,6 +1047,536 @@ public final class Terminal {
                         ? "instalado" : "sin instalar"),
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
+    }
+
+    // ------------------------------------------------------------------
+    // 077-080 clonadas: organización tal cual imagen sobre el módulo
+    // real existente, conservado debajo. Datos reales; lo que no tiene
+    // capacidad real lleva PRÓXIMAMENTE rojo bajo el nombre y motivo.
+    // Atrás ventana por ventana a Terminal (080 a Estilo).
+    // ------------------------------------------------------------------
+
+    private static LinearLayout raizClonTerMigas(final MainActivity a,
+            String titulo, String migas, final String volverTitulo,
+            final java.util.function.Supplier<View> volver) {
+        Tema.cargar(a.ctx());
+        Diseno.aplicarApartado("terminal");
+        Diseno.aplicarApartado("terminal:"
+                + titulo.toLowerCase(Locale.ROOT));
+        LinearLayout raiz = Ui.col(a.ctx());
+        int pad = Ui.dp(a.ctx(), 16);
+        raiz.setPadding(pad, pad, pad, pad);
+        Button atras = Ui.btn(a.ctx(), "← Volver a " + volverTitulo,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        a.mostrar(volver.get(), volverTitulo);
+                    }
+                });
+        atras.setLayoutParams(Ui.lp(-2, -2));
+        raiz.addView(atras);
+        TextView m = Ui.tv(a.ctx(), migas, 13, Omega.CIAN, true);
+        m.setPadding(Ui.dp(a.ctx(), 4), Ui.dp(a.ctx(), 8),
+                Ui.dp(a.ctx(), 4), Ui.dp(a.ctx(), 2));
+        raiz.addView(m);
+        TextView t = Ui.tv(a.ctx(), titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(a.ctx(), 4), 0, Ui.dp(a.ctx(), 4),
+                Ui.dp(a.ctx(), 6));
+        raiz.addView(t);
+        return raiz;
+    }
+
+    private static void alternarMotorTer(final MainActivity a,
+            final String pantalla,
+            final java.util.function.Supplier<View> vista) {
+        Context c = a.ctx();
+        boolean activo = "ACTIVO".equals(MotorService.estado);
+        if (activo) {
+            Intent i = new Intent(c, MotorService.class)
+                    .setAction(MotorService.ACTION_STOP)
+                    .putExtra(MotorService.EXTRA_ORIGEN,
+                            "botón Detener de Terminal/" + pantalla);
+            c.startService(i);
+            Ui.toast(c, "Deteniendo servidor…");
+        } else if ("INICIANDO".equals(MotorService.estado)) {
+            Ui.toast(c, "Cargando servidor: " + MotorService.fase);
+            return;
+        } else {
+            Prefs.put(Prefs.K_MOTOR_INICIO_MS,
+                    String.valueOf(System.currentTimeMillis()));
+            Intent i = new Intent(c, MotorService.class)
+                    .setAction(MotorService.ACTION_START);
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
+            else c.startService(i);
+            Ui.toast(c, "Iniciando servidor…");
+        }
+        MAIN.postDelayed(new Runnable() {
+            public void run() { a.mostrar(vista.get(), pantalla); }
+        }, 1500);
+    }
+
+    /** 077 Tasker clonada: hero + 2x2 + Perfiles + Probar acción
+     *  exactos sobre la integración real conservada debajo. Sin
+     *  «localhost:8733 / v2.4.1 / 18 ms / 3 tareas» fijos: estado,
+     *  puerto y versión reales; variables y perfiles sin conectar. */
+    private static View vistaTaskerClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "Tasker");
+        final boolean tasker = Prefs.getBool(
+                Prefs.K_TERMUX_TASKER_ACTIVO, true);
+        final boolean interno = TermuxInterno.instalado(c);
+        root.addView(Ui.tv(c, (tasker ? "● Integración activa"
+                        : "○ Integración desactivada")
+                        + "   ·   " + Red.BASE_MOTOR
+                        + "   ·   " + Ui.version(c),
+                13, tasker ? Tema.exito : Tema.tenue, true));
+        root.addView(filaClonTer(c, "asset_ttasker_hero",
+                "Activar integración Tasker",
+                "Permite comandos desde Tasker · estado: "
+                        + (tasker ? "conectado" : "desactivado")
+                        + " · Termux interno: "
+                        + (interno ? "instalado" : "sin instalar"),
+                false, tasker ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Prefs.putBool(Prefs.K_TERMUX_TASKER_ACTIVO, !tasker);
+                        Ui.toast(c, !tasker
+                                ? "Tasker activado (RUN_COMMAND y plugin Locale)"
+                                : "Tasker desactivado: no ejecutará comandos");
+                        a.mostrar(vistaTaskerClon(a), "Tasker");
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_ttasker_ejecutar",
+                "Ejecutar comando",
+                "Envía acción a Termux · acción "
+                        + TermuxTaskerReceiver.ACCION_RUN_COMMAND,
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) { a.irA("terminal"); }
+                }));
+        root.addView(filaClonTer(c, "asset_ttasker_iniciar",
+                "Iniciar servidor",
+                "Puerto " + Red.PUERTO_MOTOR + " · HTTP · estado: "
+                        + MotorService.estado,
+                false, "ACTIVO".equals(MotorService.estado)
+                        ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        alternarMotorTer(a, "Tasker",
+                                () -> vistaTaskerClon(a));
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_ttasker_detener",
+                "Detener servidor",
+                "Detiene el servicio local · fase: " + MotorService.fase,
+                false, null,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        alternarMotorTer(a, "Tasker",
+                                () -> vistaTaskerClon(a));
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_ttasker_variables",
+                "Variables",
+                "%FREELLMAPI_* · sin variables publicadas a Tasker",
+                true, null,
+                proxTer(c, "publicar variables %FREELLMAPI_* a Tasker no está conectado; la integración real es RUN_COMMAND y el plugin Locale")));
+        root.addView(filaClonTer(c, "asset_ttasker_perfiles",
+                "Perfiles y tareas",
+                "Sincroniza acciones de Tasker · configuración Locale real en el módulo de abajo",
+                true, null,
+                proxTer(c, "sincronizar perfiles y tareas de Tasker no está conectado; sí existe el plugin Locale para configurar el comando desde Tasker")));
+        root.addView(botonGrandeTer(c, "Probar acción",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        if (!tasker) {
+                            Ui.toast(c, "Tasker desactivado: actívalo arriba para probar");
+                            return;
+                        }
+                        if (!interno) {
+                            Ui.toast(c, "Termux interno no instalado: no hay comando que ejecutar");
+                            return;
+                        }
+                        Intent servicio = new Intent(c,
+                                TermuxSesionService.class);
+                        servicio.setAction(
+                                TermuxSesionService.ACCION_EJECUTAR);
+                        servicio.putExtra(TermuxSesionService.EXTRA_COMANDO,
+                                "echo FreeLLMAPI-Tasker-OK");
+                        try {
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                c.startForegroundService(servicio);
+                            } else {
+                                c.startService(servicio);
+                            }
+                            Ui.toast(c, "Probando acción: echo FreeLLMAPI-Tasker-OK en la sesión real");
+                        } catch (Exception ex) {
+                            Ui.toast(c, "No se pudo probar: "
+                                    + ex.getMessage());
+                        }
+                    }
+                }));
+        // Módulo real conservado debajo íntegro.
+        LinearLayout modulo = Ui.col(c);
+        modulo.addView(Ui.tv(c, "Integración Tasker real", 15,
+                Tema.texto, true));
+        modulo.addView(Ui.tv(c, "Acción: "
+                + TermuxTaskerReceiver.ACCION_RUN_COMMAND
+                + " (permiso com.dujani.freellmapi.permission.RUN_COMMAND)"
+                + "\nPlugin Locale: TermuxTaskerActivity (EDIT_SETTING)"
+                + "\nExtras: comando/command, en_segundo_plano/background"
+                + "\nEstado: " + (tasker ? "activada" : "desactivada")
+                + " · Termux interno: "
+                + (interno ? "instalado" : "sin instalar"),
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
+    }
+
+    private static void mostrarFlotanteTer(final MainActivity a) {
+        Context c = a.ctx();
+        if (!android.provider.Settings.canDrawOverlays(c)) {
+            Ui.toast(c, "Concede «mostrar sobre otras apps» para Float");
+            try {
+                c.startActivity(new Intent(
+                        android.provider.Settings
+                                .ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:"
+                                + c.getPackageName())));
+            } catch (Exception ex) {
+                Ui.toast(c, "No se pudo abrir el permiso: "
+                        + ex.getMessage());
+            }
+        } else {
+            c.startService(new Intent(c, TermuxFloatService.class));
+            Ui.toast(c, "Ventana flotante activada");
+        }
+    }
+
+    /** 078 Float clonada: vista previa real + activar + tamaño /
+     *  transparencia / posición / siempre visible / minimizar +
+     *  Mostrar flotante exactos sobre el Float real conservado
+     *  debajo. Sin «75% / 65% / v2.4.1» fijos: permiso, shell y
+     *  versión reales; ajustes de ventana sin conectar. */
+    private static View vistaFloatClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "Float");
+        final boolean permiso = android.provider.Settings
+                .canDrawOverlays(c);
+        final boolean interno = TermuxInterno.instalado(c);
+        LinearLayout previa = Ui.col(c);
+        LinearLayout cabPrevia = Ui.row(c);
+        cabPrevia.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_tfloat_hero")) {
+            cabPrevia.addView(Clon.asset(c, "asset_tfloat_hero", 36));
+        }
+        TextView tituloPrevia = Ui.tv(c, "Vista previa"
+                + (permiso ? "   ● Permiso concedido"
+                        : "   ○ Sin permiso de superposición"),
+                13, permiso ? Tema.exito : Tema.tenue, true);
+        tituloPrevia.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        cabPrevia.addView(tituloPrevia);
+        previa.addView(cabPrevia);
+        TextView consola = Ui.tv(c, "~/freellmapi — "
+                + (interno ? "bash (bootstrap interno)" : "/system/bin/sh")
+                + "\n~ $ pkg update -y\n"
+                + (interno ? "Termux interno listo."
+                        : "Instala el Termux interno en la app primero.")
+                + "\nFreeLLMAPI " + Ui.version(c),
+                TermuxEstilo.tamanoFuente(), TermuxEstilo.texto(), false);
+        consola.setTypeface(TermuxEstilo.fuente(c));
+        consola.setBackgroundColor(TermuxEstilo.fondo());
+        consola.setPadding(Ui.dp(c, 12), Ui.dp(c, 12),
+                Ui.dp(c, 12), Ui.dp(c, 12));
+        previa.addView(consola);
+        root.addView(Ui.tarjeta(c, previa));
+        root.addView(filaClonTer(c, "asset_tfloat_activar",
+                "Activar ventana flotante",
+                "Muestra el terminal sobre otras apps · permiso: "
+                        + (permiso ? "concedido" : "sin conceder"),
+                false, permiso ? "● Activado" : "○ Desactivado",
+                new View.OnClickListener() {
+                    public void onClick(View v) { mostrarFlotanteTer(a); }
+                }));
+        root.addView(filaClonTer(c, "asset_tfloat_tamano",
+                "Tamaño de la ventana",
+                "Ajusta el ancho y alto del flotante · tamaño fijo del servicio",
+                true, null,
+                proxTer(c, "ajustar el tamaño de la ventana flotante no está conectado; el servicio real usa su tamaño fijo arrastrable")));
+        root.addView(filaClonTer(c, "asset_tfloat_transparencia",
+                "Transparencia",
+                "Nivel de transparencia del cristal · fondo sólido del servicio",
+                true, null,
+                proxTer(c, "transparencia de la ventana flotante no conectada; el fondo real es sólido")));
+        root.addView(filaClonTer(c, "asset_tfloat_posicion",
+                "Posición",
+                "Esquina de anclaje · se arrastra con el dedo",
+                true, null,
+                proxTer(c, "esquina de anclaje configurable no conectada; la ventana real se arrastra libremente")));
+        root.addView(filaClonTer(c, "asset_tfloat_visible",
+                "Siempre visible",
+                "Sobre todas las apps · depende del permiso de superposición",
+                true, permiso ? "● Permiso" : "○ Sin permiso",
+                proxTer(c, "«siempre visible» configurable no conectado; con el permiso concedido la ventana real ya va sobre otras apps")));
+        root.addView(filaClonTer(c, "asset_tfloat_minimizar",
+                "Minimizar",
+                "Botón flotante para contraer · cerrar con ✕ sí existe",
+                true, null,
+                proxTer(c, "minimizar/contraer la ventana no está conectado; el cierre real es el botón ✕ de la ventana")));
+        root.addView(botonGrandeTer(c, "Mostrar flotante",
+                new View.OnClickListener() {
+                    public void onClick(View v) { mostrarFlotanteTer(a); }
+                }));
+        // Módulo real conservado debajo íntegro.
+        LinearLayout modulo = Ui.col(c);
+        modulo.addView(Ui.tv(c, "Float interno real", 15,
+                Tema.texto, true));
+        modulo.addView(Ui.tv(c, "Permiso de superposición: "
+                + (permiso ? "concedido" : "sin conceder")
+                + "\nTermux interno: "
+                + (interno ? "instalado" : "sin instalar")
+                + "\nMini-terminal arrastrable con bash del bootstrap"
+                + " y cierre ✕ (TermuxFloatService).",
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
+    }
+
+    /** 079 Widget clonada: vista previa real + Añadir widget + 2x2
+     *  + Actualizar exactos sobre el widget real conservado debajo.
+     *  Sin «v2.4.1 / CPU 12% / RAM 38% / 42ms» fijos: estado del
+     *  bootstrap, RAM y widgets colocados reales. */
+    private static View vistaWidgetClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTer(a, "Widget");
+        final boolean interno = TermuxInterno.instalado(c);
+        int colocados = 0;
+        boolean pinSoportado = false;
+        try {
+            android.appwidget.AppWidgetManager awm =
+                    android.appwidget.AppWidgetManager.getInstance(c);
+            colocados = awm.getAppWidgetIds(
+                    new android.content.ComponentName(
+                            c, TermuxWidgetProvider.class)).length;
+            pinSoportado = awm.isRequestPinAppWidgetSupported();
+        } catch (Exception ignored) {}
+        final int totalColocados = colocados;
+        final boolean puedeFijar = pinSoportado;
+        String ramTexto = "RAM no comprobable";
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager)
+                            c.getSystemService(Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi =
+                    new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            long usada = mi.totalMem - mi.availMem;
+            int pct = mi.totalMem > 0
+                    ? (int) Math.round(100.0 * usada / mi.totalMem) : 0;
+            ramTexto = "RAM " + pct + "% ("
+                    + (usada / (1024 * 1024)) + " MB de "
+                    + (mi.totalMem / (1024 * 1024)) + " MB)";
+        } catch (Exception ignored) {}
+        LinearLayout previa = Ui.col(c);
+        LinearLayout cabPrevia = Ui.row(c);
+        cabPrevia.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_twidget_previa")) {
+            cabPrevia.addView(Clon.asset(c, "asset_twidget_previa", 48));
+        }
+        TextView tituloPrevia = Ui.tv(c, "FreeLLMAPI TERMINAL\n"
+                + (interno ? "● En línea · Termux interno ACTIVO"
+                        : "○ Termux interno no instalado")
+                + " · " + Ui.version(c) + "\n" + ramTexto
+                + " · widgets colocados: " + totalColocados,
+                13, Tema.texto, true);
+        tituloPrevia.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        cabPrevia.addView(tituloPrevia);
+        previa.addView(cabPrevia);
+        root.addView(Ui.tarjeta(c, previa));
+        root.addView(filaClonTer(c, "asset_twidget_anadir",
+                "Añadir widget",
+                "Coloca el panel en tu pantalla de inicio"
+                        + (puedeFijar ? "" : " · tu launcher no permite fijarlo desde la app"),
+                false, totalColocados + " colocado(s)",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        try {
+                            android.appwidget.AppWidgetManager awm =
+                                    android.appwidget.AppWidgetManager
+                                            .getInstance(c);
+                            android.content.ComponentName cn =
+                                    new android.content.ComponentName(
+                                            c, TermuxWidgetProvider.class);
+                            if (awm.isRequestPinAppWidgetSupported()) {
+                                awm.requestPinAppWidget(cn, null, null);
+                                Ui.toast(c, "Confirma añadir el widget a la pantalla principal");
+                            } else {
+                                Ui.toast(c, "Tu launcher no permite fijar widgets desde la app; añádelo desde Widgets → FreeLLMAPI");
+                            }
+                        } catch (Exception ex) {
+                            Ui.toast(c, "Widget: " + ex.getMessage());
+                        }
+                    }
+                }));
+        root.addView(filaClonTer(c, "asset_twidget_tamano",
+                "Tamaño del widget",
+                "Pequeño · Mediano · Grande · tamaño fijo del proveedor",
+                true, null,
+                proxTer(c, "elegir tamaño S/M/L no está conectado; el widget real se redimensiona desde el launcher si lo permite")));
+        root.addView(filaClonTer(c, "asset_twidget_estilo",
+                "Estilo",
+                "Tema · Opacidad · Cristal · layout fijo del widget",
+                true, null,
+                proxTer(c, "estilo/opacidad del widget no conectados; el layout real es el de termux_widget.xml")));
+        root.addView(filaClonTer(c, "asset_twidget_estado",
+                "Mostrar estado",
+                "CPU · RAM · Latencia · Terminal · estado del bootstrap sí se muestra",
+                true, interno ? "● Activo" : "○ Inactivo",
+                proxTer(c, "mostrar CPU/RAM/latencia en el widget no está conectado; el estado real del Termux interno sí se muestra")));
+        root.addView(filaClonTer(c, "asset_twidget_acciones",
+                "Acciones rápidas",
+                "Ejecutar · Actualizar · Nueva sesión · Terminal y nueva sesión sí existen en el widget",
+                true, null,
+                proxTer(c, "acciones rápidas configurables no conectadas; el widget real abre Terminal y nueva sesión")));
+        root.addView(filaClonTer(c, "asset_twidget_actualizar",
+                "Actualizar",
+                "Intervalo automático · se refresca al abrir sesión y en onUpdate",
+                true, null,
+                proxTer(c, "intervalo de actualización configurable no conectado; el refresco real es onUpdate del proveedor")));
+        // Módulo real conservado debajo íntegro.
+        LinearLayout modulo = Ui.col(c);
+        modulo.addView(Ui.tv(c, "Widget interno real", 15,
+                Tema.texto, true));
+        modulo.addView(Ui.tv(c, "Widgets colocados: " + totalColocados
+                + "\nFijar desde la app: "
+                + (puedeFijar ? "soportado por tu launcher"
+                        : "no soportado por tu launcher")
+                + "\nEstado mostrado: "
+                + (interno ? "● Termux interno ACTIVO"
+                        : "○ Termux interno no instalado")
+                + "\nAcciones reales: abrir Terminal y nueva sesión.",
+                12, Tema.tenue, false));
+        root.addView(Ui.tarjeta(c, modulo));
+        return Ui.scroll(c, root);
+    }
+
+    private static String hexTer(int color) {
+        return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+    }
+
+    /** 080 Colores clonada: vista previa real + paleta + fondo /
+     *  texto / acento / tema + Restablecer + Aplicar colores
+     *  exactos sobre el selector real conservado debajo. Sin
+     *  «pkg update 100% / CPU 12%» fijos: esquema, fondo, texto y
+     *  acento reales de TermuxEstilo. */
+    private static View vistaColoresClon(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout root = raizClonTerMigas(a, "Colores",
+                "Más  ›  Terminal  ›  Estilo  ›  Colores", "Estilo",
+                () -> vistaEstiloClon(a));
+        final Runnable refrescar = new Runnable() {
+            public void run() { a.mostrar(vistaColoresClon(a), "Colores"); }
+        };
+        LinearLayout previa = Ui.col(c);
+        LinearLayout cabPrevia = Ui.row(c);
+        cabPrevia.setGravity(Gravity.CENTER_VERTICAL);
+        if (Clon.hayAsset(c, "asset_tcolores_paleta")) {
+            cabPrevia.addView(Clon.asset(c, "asset_tcolores_paleta", 36));
+        }
+        TextView tituloPrevia = Ui.tv(c, "Vista previa — Terminal en vivo",
+                13, Tema.tenue, true);
+        tituloPrevia.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        cabPrevia.addView(tituloPrevia);
+        previa.addView(cabPrevia);
+        TextView consola = Ui.tv(c, "~/freellmapi — "
+                + (TermuxInterno.instalado(c)
+                        ? "bash (bootstrap interno)" : "/system/bin/sh")
+                + "\n~ $ echo FreeLLMAPI\n"
+                + "# Esquema: " + TermuxEstilo.nombreVisible(
+                        TermuxEstilo.colorActual())
+                + "\n# Fondo " + hexTer(TermuxEstilo.fondo())
+                + " · Texto " + hexTer(TermuxEstilo.texto())
+                + " · Acento " + hexTer(TermuxEstilo.acento())
+                + "\n# Estilo personalizado aplicado",
+                TermuxEstilo.tamanoFuente(), TermuxEstilo.texto(), false);
+        consola.setTypeface(TermuxEstilo.fuente(c));
+        consola.setBackgroundColor(TermuxEstilo.fondo());
+        consola.setPadding(Ui.dp(c, 12), Ui.dp(c, 12),
+                Ui.dp(c, 12), Ui.dp(c, 12));
+        previa.addView(consola);
+        root.addView(Ui.tarjeta(c, previa));
+        // Paleta de la imagen: tocar abre el selector real completo.
+        LinearLayout paleta = Ui.row(c);
+        paleta.setGravity(Gravity.CENTER_VERTICAL);
+        String[] orbes = {"asset_tcolores_cian", "asset_tcolores_verde",
+                "asset_tcolores_azul", "asset_tcolores_morado",
+                "asset_tcolores_naranja", "asset_tcolores_rosa"};
+        for (String orbe : orbes) {
+            if (Clon.hayAsset(c, orbe)) {
+                View v = Clon.asset(c, orbe, 52);
+                v.setOnClickListener(new View.OnClickListener() {
+                    public void onClick(View vv) {
+                        TermuxEstilo.mostrarSelector(c, true, refrescar);
+                    }
+                });
+                paleta.addView(v, new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+        }
+        LinearLayout tarjetaPaleta = Ui.col(c);
+        tarjetaPaleta.addView(Ui.tv(c, "Paleta de colores · toca para elegir ("
+                + (TermuxEstilo.COLORES_CATALOGO.length + 2)
+                + " esquemas reales)", 13, Tema.texto, true));
+        tarjetaPaleta.addView(paleta);
+        root.addView(Ui.tarjeta(c, tarjetaPaleta));
+        View.OnClickListener abrirColores = new View.OnClickListener() {
+            public void onClick(View v) {
+                TermuxEstilo.mostrarSelector(c, true, refrescar);
+            }
+        };
+        root.addView(filaClonTer(c, "asset_tcolores_fondo",
+                "Color de fondo",
+                "Oscuro · Neón · actual " + hexTer(TermuxEstilo.fondo()),
+                false, hexTer(TermuxEstilo.fondo()), abrirColores));
+        root.addView(filaClonTer(c, "asset_tcolores_texto",
+                "Color del texto",
+                "Claro · Legible · actual " + hexTer(TermuxEstilo.texto()),
+                false, hexTer(TermuxEstilo.texto()), abrirColores));
+        root.addView(filaClonTer(c, "asset_tcolores_acento",
+                "Color de acento",
+                "Cian · Neón · actual " + hexTer(TermuxEstilo.acento()),
+                false, hexTer(TermuxEstilo.acento()), abrirColores));
+        root.addView(filaClonTer(c, "asset_tcolores_tema", "Tema",
+                "Neon Oscuro · actual: " + TermuxEstilo.nombreVisible(
+                        TermuxEstilo.colorActual()),
+                false, null, abrirColores));
+        root.addView(filaClonTer(c, "asset_tcolores_restablecer",
+                "Restablecer",
+                "Valores por defecto · FreeLLMAPI Neón propio",
+                false, "Restablecer",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Prefs.put(Prefs.K_TERMUX_ESTILO_COLOR,
+                                TermuxEstilo.COLOR_PROPIO);
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_FONDO, 0xFF0A0E14);
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_TEXTO, 0xFFE6EDF3);
+                        Prefs.putInt(Prefs.K_TERMUX_ESTILO_ACENTO, 0xFF00E5FF);
+                        Ui.toast(c, "Colores restablecidos: FreeLLMAPI Neón");
+                        refrescar.run();
+                    }
+                }));
+        root.addView(botonGrandeTer(c, "Aplicar colores",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Ui.toast(c, "Colores aplicados: "
+                                + TermuxEstilo.nombreVisible(
+                                        TermuxEstilo.colorActual())
+                                + " · fondo " + hexTer(TermuxEstilo.fondo()));
+                        refrescar.run();
+                    }
+                }));
+        // Módulo real conservado debajo íntegro.
+        root.addView(Ui.tarjeta(c,
+                TermuxEstilo.crearSelector(c, refrescar)));
         return Ui.scroll(c, root);
     }
 

@@ -108,7 +108,11 @@ MAPA = {"01-Inicio": "001", "02-Modelos": "002", "03-Chat": "003",
         "93-Auditoria-iPhone-Ecosistema-Firma-de-apps": "073",
         "94-Terminal-Estilo": "074",
         "95-Terminal-API": "075",
-        "96-Terminal-Boot": "076"}
+        "96-Terminal-Boot": "076",
+        "97-Terminal-Tasker": "077",
+        "98-Terminal-Float": "078",
+        "99-Terminal-Widget": "079",
+        "100-Terminal-Estilo-Colores": "080"}
 EXTS = (".webp", ".png")
 
 

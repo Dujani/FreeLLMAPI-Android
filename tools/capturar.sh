@@ -144,6 +144,10 @@ cap 93-Auditoria-iPhone-Ecosistema-Firma-de-apps "auditoria:FirmaAppsIos"
 cap 94-Terminal-Estilo "terminal:estilo"
 cap 95-Terminal-API "terminal:api"
 cap 96-Terminal-Boot "terminal:boot"
+cap 97-Terminal-Tasker "terminal:tasker"
+cap 98-Terminal-Float "terminal:float"
+cap 99-Terminal-Widget "terminal:widget"
+cap 100-Terminal-Estilo-Colores "terminal:colores"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
