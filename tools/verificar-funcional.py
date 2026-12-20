@@ -57,8 +57,8 @@ def dump():
 def nodos(root):
     return list(root.iter("node")) if root is not None else []
 
-def buscar(texto, exacto=False):
-    for n in nodos(dump()):
+def buscar(texto, exacto=False, root=None):
+    for n in nodos(root if root is not None else dump()):
         t = n.get("text", "") or ""
         d = n.get("content-desc", "") or ""
         if (t == texto or d == texto) if exacto else (texto in t or texto in d):
@@ -68,17 +68,18 @@ def buscar(texto, exacto=False):
                 return ((x1 + x2) // 2, (y1 + y2) // 2, t or d)
     return None
 
-def presente(texto):
-    return buscar(texto) is not None
+def presente(texto, root=None):
+    return buscar(texto, root=root) is not None
 
 def deslizar():
     shell("input swipe 488 1700 488 700 300"); time.sleep(0.5)
 
-def tocar(texto, intentos=3):
-    for i in range(intentos):
-        pos = buscar(texto)
+def tocar(texto, root=None):
+    for i in range(3):
+        pos = buscar(texto, root=root)
+        root = None
         if pos and 0 < pos[1] < 2100:
-            shell(f"input tap {pos[0]} {pos[1]}"); time.sleep(1.6)
+            shell(f"input tap {pos[0]} {pos[1]}"); time.sleep(1.4)
             return True
         deslizar()
     return False
@@ -121,18 +122,30 @@ PANTALLAS = [
 
 def main():
     guard()
+    import glob as _glob
+    apks = _glob.glob("app/build/outputs/apk/debug/*.apk")
+    if apks:
+        shell("settings put global hide_error_dialogs 1")
+        shell("wm size 976x2192"); shell("wm density 380")
+        r = adb("install", "-r", apks[0], timeout=180)
+        registrar("Instalar APK x86_64 en emulador qemu", r.returncode == 0,
+                  (r.stdout + r.stderr).strip()[-120:])
+        shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     shell("logcat -c")
     for nombre, seccion, esperado, tocar_txt, en_sub in PANTALLAS:
         abrir(seccion)
-        ok = presente(esperado)
+        root = dump()
+        ok = presente(esperado, root)
         registrar(f"{nombre} abre", ok, f"esperado «{esperado}»")
         if tocar_txt:
-            ok_tap = tocar(tocar_txt)
-            ok_sub = ok_tap and presente(en_sub)
+            ok_tap = tocar(tocar_txt, root)
+            root_sub = dump() if ok_tap else None
+            ok_sub = ok_tap and presente(en_sub, root_sub)
             registrar(f"{nombre} subpantalla «{tocar_txt}»", ok_sub)
             atras()
+            root_atras = dump()
             registrar(f"{nombre} Atrás ventana por ventana",
-                      presente(esperado) or presente(tocar_txt))
+                      presente(esperado, root_atras) or presente(tocar_txt, root_atras))
     # Chat: teclado + escritura + Atrás cierra teclado primero
     abrir("chat")
     pos = None
