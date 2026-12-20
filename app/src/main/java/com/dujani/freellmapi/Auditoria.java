@@ -4802,6 +4802,46 @@ public class Auditoria {
                     v -> abrirSeccion(a, "Red"),
                     v -> abrirSeccion(a, "Hallazgos"),
                     v -> abrirSeccion(a, "Hallazgos")}));
+        } else if (codigo) {
+            // 033 Código clonada: 6 filas exactas + botón grande sobre el
+            // analizador real de abajo (archivo local, sin subir código).
+            root.addView(cabeceraLista(a, "Código", null, new String[][]{
+                    {"asset_acodigo_analizar", "Analizar código fuente", "Revisa archivos y proyectos", ""},
+                    {"asset_acodigo_secretos", "Secretos y claves", "Detecta credenciales expuestas", ""},
+                    {"asset_acodigo_dependencias", "Dependencias", "Comprueba paquetes y versiones", ""},
+                    {"asset_acodigo_vulnerabilidades", "Vulnerabilidades", "Busca fallos conocidos", ""},
+                    {"asset_acodigo_calidad", "Calidad y estilo", "Errores, duplicados y riesgos", "prox"},
+                    {"asset_acodigo_informe", "Informe de código", "Resumen con hallazgos", ""}},
+                    new View.OnClickListener[]{
+                    v -> Ui.toast(c, "Análisis real abajo: confirma autorización y Elegir archivo de código (local, sin subir)"),
+                    v -> Ui.toast(c, "Secretos enmascarados en el informe de abajo tras analizar; nunca se muestra el valor"),
+                    v -> Ui.toast(c, "Dependencias de manifiestos en el informe de abajo; CVE en Hallazgos (GLOBAL CVE)"),
+                    v -> abrirSeccion(a, "Hallazgos"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: falta linter/analizador de estilo y duplicados; patrones de riesgo sí se buscan abajo"),
+                    v -> abrirSeccion(a, "Hallazgos")},
+                    "Iniciar auditoría de código  ›",
+                    v -> Ui.toast(c, "Confirma autorización abajo y elige el archivo: análisis local, sin subir código")));
+        } else {
+            // 034 Nube/IoT clonada: 6 filas exactas + botón grande sobre
+            // el analizador de configuración/firmware real de abajo.
+            root.addView(cabeceraLista(a, "Nube/IoT",
+                    "Auditoría de infraestructura en la nube y dispositivos conectados",
+                    new String[][]{
+                    {"asset_anube_servicios", "Servicios en la nube", "Revisa cuentas y recursos", "prox"},
+                    {"asset_anube_dispositivos", "Dispositivos IoT", "Detecta equipos conectados", "prox"},
+                    {"asset_anube_permisos", "Permisos y accesos", "Comprueba roles expuestos", ""},
+                    {"asset_anube_almacenamiento", "Almacenamiento", "Cubos y archivos públicos", "prox"},
+                    {"asset_anube_red", "Red y puertos", "Servicios accesibles desde fuera", ""},
+                    {"asset_anube_informe", "Informe Nube/IoT", "Resumen con hallazgos", ""}},
+                    new View.OnClickListener[]{
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: sin cuenta de nube conectada no se revisan cuentas ni recursos; abajo se analiza la configuración elegida"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: identificación IoT solo con evidencia del archivo o escaneo autorizado en Red; no se inventan equipos"),
+                    v -> Ui.toast(c, "Permisos/accesos y ajustes inseguros se buscan en el archivo de abajo tras analizar"),
+                    v -> Ui.toast(c, "PRÓXIMAMENTE: falta conexión a tu nube para listar cubos/archivos públicos"),
+                    v -> abrirSeccion(a, "Red"),
+                    v -> abrirSeccion(a, "Hallazgos")},
+                    "Iniciar auditoría Nube/IoT  ›",
+                    v -> Ui.toast(c, "Confirma autorización abajo y elige configuración/firmware: seguro, sin salir del dispositivo")));
         }
         root.addView(tenue(c, descripcion));
 
@@ -5567,10 +5607,25 @@ public class Auditoria {
         try {
             adb = Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);
         } catch (Exception ignored) { }
-        cabeceraCol.addView(cabecera(c, "🔌", "DEPURACIÓN", "USB",
-                "Control vía ADB · Sin root requerido · descriptores reales abajo",
-                dispositivosUsb(c).isEmpty() ? "SIN OTG VISIBLE" : "OTG VISIBLE",
-                !dispositivosUsb(c).isEmpty()));
+        final int adbEstado = adb;
+        // 035 Depuración USB clonada: 6 filas exactas + botón grande
+        // sobre OTG/autorización/UsbRed reales de abajo.
+        cabeceraCol.addView(cabeceraLista(a, "Depuración USB", null, new String[][]{
+                {"asset_adepusb_estado", "Estado de depuración", "Comprueba si está activada", ""},
+                {"asset_adepusb_autorizados", "Dispositivos autorizados", "Equipos con acceso ADB", "prox"},
+                {"asset_adepusb_conexion", "Conexión USB", "Detecta el cable y el puerto", ""},
+                {"asset_adepusb_autorizar", "Autorizar dispositivo", "Confirma la huella del equipo", "prox"},
+                {"asset_adepusb_revocar", "Revocar autorizaciones", "Retira accesos anteriores", "prox"},
+                {"asset_adepusb_informe", "Informe USB", "Resumen con hallazgos", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "Depuración USB en este equipo: " + (adbEstado == 1 ? "ajuste global activado" : "desactivada/no consta")),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB dentro de la app para listar equipos autorizados"),
+                v -> Ui.toast(c, dispositivosUsb(c).isEmpty() ? "Sin dispositivo OTG visible por UsbManager ahora" : dispositivosUsb(c).size() + " dispositivo(s) USB visible(s); descriptores abajo"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: huella RSA no comprobable sin cliente ADB y autorización del otro aparato"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: revoca en Ajustes del otro aparato; la app no gestiona claves ADB"),
+                v -> copiar(c, textoDispositivo(c))},
+                "Comprobar depuración USB  ›",
+                v -> abrirSeccion(a, "Depuración USB")));
         LinearLayout filaOtgAuth = Ui.row(c);
         filaOtgAuth.setGravity(Gravity.TOP);
         LinearLayout otg = Ui.tarjeta(c,
@@ -5664,9 +5719,27 @@ public class Auditoria {
                 }
             }
         } catch (Exception ignored) { }
-        cabeceraCol.addView(cabecera(c, "📶", "DEPURACIÓN", "INALÁMBRICA · FreeLLMAPI",
-                "Emparejamiento, diagnóstico y control remoto vía Wi-Fi · descubrimiento real abajo",
-                vpn ? "VPN CONECTADA" : "descubrimiento mDNS", vpn));
+        final String ipEstado = ipLocal;
+        final boolean vpnEstado = vpn;
+        // 036 Depuración inalámbrica clonada: 6 filas exactas + botón
+        // grande sobre emparejamiento/descubrimiento mDNS reales de abajo.
+        // No se afirma «Activada» ni «2 vinculados» sin cliente ADB.
+        cabeceraCol.addView(cabeceraLista(a, "Depuración inalámbrica", null, new String[][]{
+                {"asset_adepinal_estado", "Estado inalámbrico", "Comprueba si está activada", ""},
+                {"asset_adepinal_codigo", "Vincular con código", "Empareja con código de 6 dígitos", "prox"},
+                {"asset_adepinal_qr", "Vincular con QR", "Escanea el código del equipo", "prox"},
+                {"asset_adepinal_vinculados", "Dispositivos vinculados", "Equipos con acceso por Wi-Fi", "prox"},
+                {"asset_adepinal_direccion", "Dirección y puerto", "Datos de conexión local", ""},
+                {"asset_adepinal_informe", "Informe inalámbrico", "Resumen con hallazgos", ""}},
+                new View.OnClickListener[]{
+                v -> Ui.toast(c, "IP este equipo: " + ipEstado + " · VPN: " + (vpnEstado ? "conectada" : "no consta") + " · depuración inalámbrica no comprobable sin descubrimiento mDNS"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB de emparejamiento; el código lo muestra el otro aparato, aquí no se genera ninguno"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB de emparejamiento por QR"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: sin cliente ADB no se listan vinculados; descubrimiento mDNS abajo"),
+                v -> copiar(c, "IP este equipo: " + ipEstado + "\nPuerto: no comprobable hasta descubrir el servicio mDNS"),
+                v -> abrirSeccion(a, "Hallazgos")},
+                "Comprobar depuración inalámbrica  ›",
+                v -> abrirSeccion(a, "Depuración inalámbrica")));
         LinearLayout emparejamiento = Ui.col(c);
         emparejamiento.addView(Ui.tv(c, "Emparejamiento", 17, Tema.texto, true));
         emparejamiento.addView(Ui.tv(c, "Código y conexión inalámbrica", 12, Tema.tenue, false));

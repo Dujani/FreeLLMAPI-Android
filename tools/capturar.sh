@@ -86,6 +86,10 @@ cap 49-Auditoria-Red "auditoria:Red"
 cap "50-Auditoria-Web-API" "auditoria:Web/API"
 cap 51-Auditoria-Linux "auditoria:Linux"
 cap "52-Auditoria-Windows-EXE" "auditoria:Windows EXE"
+cap 53-Auditoria-Codigo "auditoria:Código"
+cap 54-Auditoria-Nube-IoT "auditoria:Nube/IoT"
+cap 55-Auditoria-Depuracion-USB "auditoria:Depuración USB"
+cap 56-Auditoria-Depuracion-inalambrica "auditoria:Depuración inalámbrica"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
