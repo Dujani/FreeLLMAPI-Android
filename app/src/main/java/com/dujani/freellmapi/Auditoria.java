@@ -1100,11 +1100,59 @@ public class Auditoria {
     // Android
     // ------------------------------------------------------------------
 
+
+    /** 027 Android / 028 iPhone-iOS clonadas: migas + título + rejilla 3x3
+     *  exacta de la imagen (assets recortados, orden exacto). Cada tile
+     *  abre el módulo real existente; sin capacidad real lleva
+     *  PRÓXIMAMENTE rojo bajo el nombre. El resto de la vista (módulos
+     *  reales) se conserva debajo, nada perdido. */
+    private static View cabeceraRejilla(final MainActivity a, String titulo,
+            String[][] tiles, View.OnClickListener[] acciones) {
+        Context c = a.ctx();
+        LinearLayout col = Ui.col(c);
+        TextView migas = Ui.tv(c, "Más  ›  Auditoría  ›  " + titulo, 13, Omega.CIAN, true);
+        migas.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
+        col.addView(migas);
+        TextView t = Ui.tv(c, titulo, 30, Tema.texto, true);
+        t.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 6));
+        col.addView(t);
+        int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = a.filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                int i = f * 3 + colI;
+                fila.addView(a.tileClon(tiles[i][0], tiles[i][1], null,
+                        acentos[colI], false, acciones[i], 196, 96,
+                        tiles[i][2].equals("prox")));
+            }
+            col.addView(fila);
+        }
+        return col;
+    }
+
     private static View vistaAndroid(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "◎", "Auditoría", "Seguridad y análisis local",
-                "Android · FreeLLMAPI · solo este dispositivo", "LOCAL", true));
+        root.addView(cabeceraRejilla(a, "Android", new String[][]{
+                {"asset_aand_aplicaciones", "Aplicaciones", ""},
+                {"asset_aand_apk", "APK", ""},
+                {"asset_aand_ecosistema", "Ecosistema\nAndroid", "prox"},
+                {"asset_aand_dispositivo", "Dispositivo", ""},
+                {"asset_aand_permisos", "Permisos", ""},
+                {"asset_aand_vulnerabilidades", "Vulnerabilidades", ""},
+                {"asset_aand_root", "Root", "prox"},
+                {"asset_aand_bootloader", "Bootloader", "prox"},
+                {"asset_aand_diagnostico", "Diagnóstico", ""}},
+                new View.OnClickListener[]{
+                v -> a.mostrar(envolver(a, "Aplicaciones", vistaApps(a)), "Aplicaciones"),
+                v -> a.mostrar(envolver(a, "APK", vistaApk(a)), "APK"),
+                v -> a.mostrar(envolver(a, "Ecosistema Android", vistaEcosistemaAndroid(a)), "Ecosistema Android"),
+                v -> a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android"),
+                v -> a.mostrar(envolver(a, "Aplicaciones", vistaApps(a)), "Aplicaciones"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: root no comprobable ni ejecutable sin privilegios; el estado observable está en Ecosistema Android"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: bootloader no se desbloquea ni se afirma sin privilegios; solo se leen propiedades si Android las expone, en Ecosistema Android"),
+                v -> a.mostrar(envolver(a, "Dispositivo Android", vistaDispositivo(a)), "Dispositivo Android")}));
 
         // Dispositivo propio + ESCANEAR AHORA (auditoría real de este equipo)
         final TextView salidaEscaneo = resultado(c, "");
@@ -3139,9 +3187,26 @@ public class Auditoria {
     private static View vistaIos(final MainActivity a) {
         final Context c = a.ctx();
         LinearLayout root = Ui.col(c);
-        root.addView(cabecera(c, "🍎", "FreeLLMAPI", "AUDITORÍA",
-                "Ecosistema iPhone / iOS · análisis de archivos IPA/ZIP elegidos por ti",
-                "LOCAL", true));
+        root.addView(cabeceraRejilla(a, "iPhone/iOS", new String[][]{
+                {"asset_aios_ipa", "IPA", ""},
+                {"asset_aios_ecosistema", "Ecosistema\niOS", "prox"},
+                {"asset_aios_jailbreak", "Jailbreak", "prox"},
+                {"asset_aios_vulnerabilidades", "Vulnerabilidades", ""},
+                {"asset_aios_firmware", "Firmware\nIPSW", "prox"},
+                {"asset_aios_herramientas", "Herramientas", "prox"},
+                {"asset_aios_firma", "Firma de\napps", ""},
+                {"asset_aios_diagnostico", "Diagnóstico", "prox"},
+                {"asset_aios_compatibilidad", "Compatibilidad", "prox"}},
+                new View.OnClickListener[]{
+                v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
+                v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: jailbreak no comprobable sin un iPhone conectado; no se afirma «no detectado»"),
+                v -> abrirSeccion(a, "Hallazgos"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: firmware IPSW solo informativo en Ecosistema iOS; sin consultar servicios de firma no se afirma compatibilidad"),
+                v -> a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS"),
+                v -> a.mostrar(envolver(a, "IPA", vistaIpa(a)), "IPA"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: diagnóstico sin un iPhone conectado no es comprobable"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: compatibilidad sin iPhone conectado ni versión confirmada no se afirma")}));
         root.addView(tenue(c, "Sin un iPhone conectado no se afirma jailbreak, versión ni compatibilidad."));
 
         List<JSONObject> hallazgosIos = hallazgosDeOrigen("iPhone/iOS");

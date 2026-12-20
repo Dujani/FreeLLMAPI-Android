@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
     private volatile int pctDescargaLocal = 0;
     private volatile String detalleDescargaLocal = "";
     private String herramientaMulti = "Imagen";
-    private boolean subMulti = false; // 021-024: subpantalla dedicada
+    private boolean subMulti = false; // 021-026: subpantalla dedicada
     private String modeloMulti = "auto";
     private String tamanoImagen = "1024x1024";
     private String vozMulti = "alloy";
@@ -3342,7 +3342,8 @@ public class MainActivity extends Activity {
     // ---------------- MULTIMEDIA (06) ----------------
     private boolean esSubMulti(String h) {
         return h.equals("Imagen") || h.equals("Vídeo")
-                || h.equals("Texto a voz") || h.equals("Transcripción");
+                || h.equals("Texto a voz") || h.equals("Transcripción")
+                || h.equals("Embeddings") || h.equals("Búsqueda web");
     }
 
     private View vistaMultimedia() {
@@ -3489,6 +3490,8 @@ public class MainActivity extends Activity {
      *  imagen real; Vídeo/Transcripción PRÓXIMAMENTE rojo sin fingir. */
     private View vistaHerramientaMulti() {
         final String h = herramientaMulti;
+        if (h.equals("Embeddings") || h.equals("Búsqueda web"))
+            return vistaRejillaMulti(h);
         String pref = h.equals("Imagen") ? "asset_mimg_"
                 : h.equals("Vídeo") ? "asset_mvid_"
                 : h.equals("Texto a voz") ? "asset_mvoz_" : "asset_mtra_";
@@ -3653,6 +3656,129 @@ public class MainActivity extends Activity {
             public void err(String m) { }
         });
         return Ui.scroll(this, c);
+    }
+
+
+    /** 025 Embeddings / 026 Búsqueda web clonadas: rejilla 3x3 exacta de
+     *  la imagen (assets recortados, orden exacto) y panel real conservado
+     *  debajo (entrada, ejecutar /v1/embeddings o /v1/search, modelo y
+     *  salida). Sin capacidad real: PRÓXIMAMENTE rojo bajo el nombre y
+     *  motivo al tocar, sin fingir. */
+    private View vistaRejillaMulti(final String h) {
+        boolean emb = h.equals("Embeddings");
+        LinearLayout c = Ui.col(this);
+        TextView migas = Ui.tv(this, "Más  ›  Multimedia  ›  " + h, 13, Omega.CIAN, true);
+        migas.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 2));
+        c.addView(migas);
+        TextView titulo = Ui.tv(this, h, 30, Tema.texto, true);
+        titulo.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 6));
+        c.addView(titulo);
+        TextView salida = Ui.tv(this, motorActivo()
+                ? "La respuesta real del motor aparecerá aquí."
+                : "Inicia el motor en Ajustes; si ningún proveedor conectado lo admite, verás el error real.",
+                13, Tema.texto, false);
+        salida.setTextIsSelectable(true);
+        android.widget.EditText entrada = Ui.input(this, hintHerramienta(), false);
+        entrada.setSingleLine(false);
+        entrada.setMinLines(2);
+        final byte[][] imgBytes = {null};
+        String[][] tiles = emb
+                ? new String[][]{
+                        {"asset_memb_generar", "Generar\nvector", ""},
+                        {"asset_memb_texto", "Texto a\nvector", ""},
+                        {"asset_memb_similitud", "Similitud", "prox"},
+                        {"asset_memb_buscar", "Buscar\nsimilares", "prox"},
+                        {"asset_memb_modelo", "Modelo", ""},
+                        {"asset_memb_dimensiones", "Dimensiones", "prox"},
+                        {"asset_memb_historial", "Historial", ""},
+                        {"asset_memb_copiar", "Copiar\nvector", ""},
+                        {"asset_memb_exportar", "Exportar", "prox"}}
+                : new String[][]{
+                        {"asset_mbus_buscar", "Buscar", ""},
+                        {"asset_mbus_proveedor", "Proveedor", ""},
+                        {"asset_mbus_resultados", "Resultados", ""},
+                        {"asset_mbus_fuentes", "Fuentes", "prox"},
+                        {"asset_mbus_resumir", "Resumir", "prox"},
+                        {"asset_mbus_historial", "Historial", ""},
+                        {"asset_mbus_filtros", "Filtros", "prox"},
+                        {"asset_mbus_idioma", "Idioma", "prox"},
+                        {"asset_mbus_seguridad", "Seguridad", "prox"}};
+        int[] acentos = {Clon.CIAN, Clon.VIOLETA, Clon.AZUL};
+        for (int f = 0; f < 3; f++) {
+            LinearLayout fila = filaTiles();
+            for (int colI = 0; colI < 3; colI++) {
+                String[] t = tiles[f * 3 + colI];
+                fila.addView(tileClon(t[0], t[1], null, acentos[colI], false,
+                        accionTileRejilla(t[1].replace("\n", " "), entrada, salida, imgBytes),
+                        196, 96, t[2].equals("prox")));
+            }
+            c.addView(fila);
+        }
+        // Panel real conservado debajo de la rejilla
+        LinearLayout panel = Ui.col(this);
+        LinearLayout filaModelo = Ui.row(this);
+        filaModelo.addView(Ui.tv(this, "Modelo elegido: " + modeloMulti, 15, Tema.texto, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        filaModelo.addView(Ui.btn(this, "Cambiar", false, v -> dialogoModeloMulti()));
+        panel.addView(filaModelo);
+        panel.addView(entrada);
+        Button generar = Ui.btn(this, emb ? "✨ Generar vector" : "🔍 Buscar", true,
+                v -> ejecutarMultimedia(entrada.getText().toString(), salida, null, imgBytes));
+        generar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(generar);
+        panel.addView(salida);
+        LinearLayout filaPrevia = Ui.row(this);
+        Button bCopiar = Ui.btn(this, emb ? "Copiar vector" : "Copiar resultado", false,
+                v -> copiar(salida.getText().toString()));
+        bCopiar.setLayoutParams(pesoTarjeta()); filaPrevia.addView(bCopiar);
+        Button bHistorial = Ui.btn(this, "Historial", false, v -> irA("registros"));
+        bHistorial.setLayoutParams(pesoTarjeta()); filaPrevia.addView(bHistorial);
+        panel.addView(filaPrevia);
+        panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
+                12, Tema.tenue, false));
+        c.addView(Ui.tarjeta(this, panel));
+        if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
+            public void ok(JSONArray a) { modelosCache = a; }
+            public void err(String m) { }
+        });
+        return Ui.scroll(this, c);
+    }
+
+    /** Acción real o PRÓXIMAMENTE con motivo para tiles 025/026. */
+    private View.OnClickListener accionTileRejilla(String nombre,
+            android.widget.EditText entrada, TextView salida, byte[][] imgBytes) {
+        switch (nombre) {
+            case "Generar vector": case "Texto a vector": case "Buscar":
+                return v -> ejecutarMultimedia(entrada.getText().toString(), salida, null, imgBytes);
+            case "Modelo": return v -> dialogoModeloMulti();
+            case "Proveedor": return v -> irA("claves");
+            case "Historial": return v -> irA("registros");
+            case "Copiar vector": return v -> copiar(salida.getText().toString());
+            case "Resultados": return v -> Ui.dialogo(this).setTitle("Resultados")
+                    .setMessage(salida.getText().toString())
+                    .setPositiveButton("Cerrar", null).show();
+            case "Similitud": return v -> salida.setText(
+                    "PRÓXIMAMENTE: similitud necesita guardar dos vectores y compararlos; hoy solo se genera un vector por petición.");
+            case "Buscar similares": return v -> salida.setText(
+                    "PRÓXIMAMENTE: buscar similares necesita un índice vectorial local conectado.");
+            case "Dimensiones": return v -> salida.setText(
+                    "PRÓXIMAMENTE: las dimensiones reales se muestran en la salida al generar; falta guardar el vector completo.");
+            case "Exportar": return v -> salida.setText(
+                    "PRÓXIMAMENTE: exportar el vector a archivo aún no está conectado; puedes copiarlo.");
+            case "Fuentes": return v -> salida.setText(
+                    "PRÓXIMAMENTE: fuentes citadas dependen de que el proveedor de búsqueda las devuelva en /v1/search.");
+            case "Resumir": return v -> salida.setText(
+                    "PRÓXIMAMENTE: resumir resultados necesita encadenar búsqueda y modelo en el motor.");
+            case "Filtros": return v -> salida.setText(
+                    "PRÓXIMAMENTE: filtros de búsqueda aún sin parámetros conectados en /v1/search.");
+            case "Idioma": return v -> salida.setText(
+                    "PRÓXIMAMENTE: idioma de búsqueda aún sin parámetro conectado en /v1/search.");
+            case "Seguridad": return v -> salida.setText(
+                    "PRÓXIMAMENTE: nivel de seguridad de búsqueda aún sin parámetro conectado en /v1/search.");
+            default: return v -> salida.setText("PRÓXIMAMENTE: " + nombre
+                    + " aún no tiene capacidad real conectada en el motor.");
+        }
     }
 
     /** Acción real o PRÓXIMAMENTE con motivo para tiles 021-023. */

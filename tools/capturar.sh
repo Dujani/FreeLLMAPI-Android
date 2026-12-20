@@ -78,6 +78,10 @@ cap 41-Multimedia-Imagen "multimedia:Imagen"
 cap 42-Multimedia-Video "multimedia:Vídeo"
 cap 43-Multimedia-Texto-a-voz "multimedia:Texto a voz"
 cap 44-Multimedia-Transcripcion "multimedia:Transcripción"
+cap 45-Multimedia-Embeddings "multimedia:Embeddings"
+cap 46-Multimedia-Busqueda-web "multimedia:Búsqueda web"
+cap 47-Auditoria-Android "auditoria:Android"
+cap 48-Auditoria-iPhone-iOS "auditoria:iPhone/iOS"
 adb logcat -d -s Motor3D:V AndroidRuntime:E > capturas-adb/logcat-motor3d.txt || true
 ls -lh capturas-adb
 
