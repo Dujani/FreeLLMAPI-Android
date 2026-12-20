@@ -3790,7 +3790,6 @@ public class Auditoria {
                     proxEco(c, motivoRepo),
                     "Añadir fuente", proxEco(c, motivoRepo)));
         }
-        }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
         return root;
