@@ -158,7 +158,7 @@ public final class AdbCliente extends AbsAdbConnectionManager {
                 if (sb.length() != ultimo) { ultimo = sb.length(); desde = System.currentTimeMillis(); }
                 else if (ultimo > 0 && System.currentTimeMillis() - desde > 2000) break;
             }
-            if (lector.isAlive()) {
+            if (lector.isAlive() && sb.length() == 0) {
                 throw new Exception("shell sin respuesta en 15 s"
                         + (sb.length() > 0 ? ": " + sb : ""));
             }
