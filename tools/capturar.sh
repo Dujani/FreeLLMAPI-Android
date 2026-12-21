@@ -29,7 +29,7 @@ dismiss_anr() {
 }
 cap() {
   adb shell am force-stop com.dujani.freellmapi
-  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
+  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion '$2' > /dev/null
   sleep 4
   dismiss_anr
   adb exec-out screencap -p > "capturas-adb/$1.png"
