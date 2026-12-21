@@ -331,7 +331,7 @@ def main():
     # v1.8.5: diálogo vincular con código (cliente ADB real) presente
     abrir("auditoria:Depuración inalámbrica")
     registrar("036 sin diseño anterior debajo",
-              presente("Comprobar depuración inalámbrica")
+              presente("Vincular con código")
               and not presente("Depuración inalámbrica (ADB)")
               and not presente("Cómo emparejar (código o QR)"))
     ok_buscar = tocar("Comprobar depuración inalámbrica") and presente("Buscar dispositivos")
@@ -344,7 +344,7 @@ def main():
     # OTG/USB universal: estado honesto sin dispositivo en emulador
     abrir("auditoria:Depuración USB")
     registrar("035 sin diseño anterior debajo",
-              presente("Comprobar depuración USB")
+              presente("Estado de depuración")
               and not presente("Descriptores USB sí se leen"))
     abrir("auditoria:Conexión USB universal")
     registrar("037 sin diseño anterior debajo",
