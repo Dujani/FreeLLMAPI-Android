@@ -238,8 +238,11 @@ def main():
     registrar("Diálogo info Privacidad (011)", tocar("Privacidad") and presente("Claves cifradas"))
     atras()
     abrir("acceso-rapido")
-    registrar("Diálogo confirmar Restablecer (015)",
-              tocar("Restablecer") and presente("Restablecer acceso rápido"))
+    ok_r = tocar("↻ Restablecer") and presente("Restablecer acceso rápido")
+    if not ok_r:
+        abrir("acceso-rapido")
+        ok_r = tocar("↻ Restablecer") and presente("Restablecer acceso rápido")
+    registrar("Diálogo confirmar Restablecer (015)", ok_r)
     atras()
     abrir("registros")
     registrar("Diálogo lista Filtrar (009)",
@@ -272,14 +275,17 @@ def main():
     # v1.8.4 PRÓXIMAMENTE implementados visibles en diseño
     abrir("temas")
     registrar("012 Temas Oscuro real aplica", tocar("Oscuro") and presente("Actual"))
+    tocar("Futurista")  # restaurar tema de diseño para capturas/SSIM
     abrir("acceso-sistema")
     shell(f"pm grant {PKG} android.permission.ACCESS_FINE_LOCATION")
     shell(f"pm grant {PKG} android.permission.ACCESS_COARSE_LOCATION")
     registrar("013 Ubicación real diálogo", tocar("Ubicación") and presente("Ubicación"))
     atras()
     abrir("multimedia:Embeddings")
+    ok_s = tocar("Similitud")
+    deslizar(); deslizar()
     registrar("025 Similitud real sin vectores honesto",
-              tocar("Similitud") and presente("Genera dos vectores"))
+              ok_s and presente("Genera dos vectores"))
     abrir("analitica")
     ok_exp = tocar("Exportar")
     registrar("008 Exportar analítica chooser real", ok_exp and presente("Exportar"))
