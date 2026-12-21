@@ -80,9 +80,6 @@ public class MainActivity extends Activity {
     private android.widget.EditText entradaDictado;
     private double[] ultimoVector;
     private double[] vectorAnterior;
-    private android.widget.EditText entradaDictado;
-    private double[] ultimoVector;
-    private double[] vectorAnterior;
     private String modeloChat = "auto";
     private volatile boolean descargandoLocal = false;
     private volatile boolean cancelarDescarga = false;
@@ -499,15 +496,6 @@ public class MainActivity extends Activity {
             archivoCb.ok(uri, nombre == null ? "archivo" : nombre);
         }
         archivoCb = null;
-        if (req == 44 && res == RESULT_OK && data != null && entradaDictado != null) {
-            java.util.ArrayList<String> textos = data.getStringArrayListExtra(
-                    android.speech.RecognizerIntent.EXTRA_RESULTS);
-            if (textos != null && !textos.isEmpty()) {
-                String previo = entradaDictado.getText().toString();
-                entradaDictado.setText((previo.isEmpty() ? "" : previo + " ") + textos.get(0));
-                entradaDictado.setSelection(entradaDictado.getText().length());
-            }
-        }
         if (req == 44 && res == RESULT_OK && data != null && entradaDictado != null) {
             java.util.ArrayList<String> textos = data.getStringArrayListExtra(
                     android.speech.RecognizerIntent.EXTRA_RESULTS);
