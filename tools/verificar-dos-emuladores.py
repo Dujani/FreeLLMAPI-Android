@@ -103,6 +103,12 @@ def escribir_campos(serial, valores):
         shell(serial, f"input text {valor}"); time.sleep(0.5)
     return True
 
+def autorizar_b():
+    for texto in ("Allow", "OK", "Permitir"):
+        if tocar(args.serial_b, texto):
+            return True
+    return False
+
 def main():
     if not (guard(args.serial_a) and guard(args.serial_b)):
         sys.exit(2)
@@ -147,12 +153,18 @@ def main():
         registrar("Emparejamiento con código A->B (SPAKE2/TLS)", False,
                   "sin código/puerto de pairing del emulador B en esta corrida")
     tocar(args.serial_a, "Conectar")
-    conectado = presente(args.serial_a, "Conectado a", espera=30)
+    for _ in range(6):
+        autorizar_b(); time.sleep(2)
+        if presente(args.serial_a, "Conectado a", espera=3): break
+    conectado = presente(args.serial_a, "Conectado a", espera=15)
     registrar("Conexión ADB A->B", conectado)
     ida = False
     if conectado:
         tocar(args.serial_a, "Probar ida y vuelta")
-        ida = presente(args.serial_a, "Ida y vuelta OK", espera=30)
+        for _ in range(8):
+            autorizar_b(); time.sleep(2)
+            if presente(args.serial_a, "Ida y vuelta OK", espera=3): break
+        ida = presente(args.serial_a, "Ida y vuelta OK", espera=15)
     textos = [n.get("text","") for n in nodos(dump(args.serial_a)) if n.get("text")]
     registrar("Shell ida y vuelta en B (modelo+eco)", ida, " | ".join(textos[-8:]))
     desconectado = False; reconectado = False
