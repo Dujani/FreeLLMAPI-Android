@@ -151,7 +151,8 @@ def main():
     if conectado:
         tocar(args.serial_a, "Probar ida y vuelta")
         ida = presente(args.serial_a, "Ida y vuelta OK", espera=30)
-    registrar("Shell ida y vuelta en B (modelo+eco)", ida)
+    textos = [n.get("text","") for n in nodos(dump(args.serial_a)) if n.get("text")]
+    registrar("Shell ida y vuelta en B (modelo+eco)", ida, " | ".join(textos[-8:]))
     desconectado = False; reconectado = False
     if conectado:
         tocar(args.serial_a, "Desconectar")

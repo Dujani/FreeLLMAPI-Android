@@ -79,6 +79,13 @@ for t in textos(root):
 # Activar toggle si aparece apagado (tocar "Use wireless debugging")
 buscar_tocar(["Use wireless debugging", "Usar depuración inalámbrica"], intentos=2)
 time.sleep(2)
+buscar_tocar(["Always allow on this network", "Allow"], intentos=2)
+time.sleep(3)
+root = dump()
+open("b-ui.txt","a").write("UI2b "+repr([t for t in textos(root) if t][:40])+"\n")
+for t in textos(root):
+    m = re.search(r"(\d+\.\d+\.\d+\.\d+):(\d{4,5})", t)
+    if m: conn_port = m.group(2)
 buscar_tocar(["Pair device with pairing code",
               "Vincular dispositivo con código de vinculación",
               "Pair with pairing code"])
