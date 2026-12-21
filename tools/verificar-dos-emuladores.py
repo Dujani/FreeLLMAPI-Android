@@ -101,8 +101,6 @@ def escribir_campos(serial, valores):
         for _ in range(24):
             shell(serial, "input keyevent 67")
         shell(serial, f"input text {valor}"); time.sleep(0.5)
-        shell(serial, "input keyevent 4"); time.sleep(0.6)
-    shell(serial, "input keyevent 4"); time.sleep(1)
     return True
 
 def main():

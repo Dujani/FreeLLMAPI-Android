@@ -353,7 +353,7 @@ public final class UsbRed {
         raiz.setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 16), Ui.dp(ctx, 16), Ui.dp(ctx, 24));
         raiz.addView(Ui.tv(ctx, "Depuración inalámbrica (ADB)", 22, C_TEXTO, true));
         raiz.addView(Omega.proximamente(ctx));
-        raiz.addView(Ui.tv(ctx, "El descubrimiento mDNS sí funciona. Conectar/emparejar ADB real aún no: falta cliente ADB dentro de la app y autorización con código/QR del otro aparato.", 13, C_TENUE, false));
+        raiz.addView(Ui.tv(ctx, "El descubrimiento mDNS sí funciona y el cliente ADB de la app empareja/conecta con código desde Auditoría › Depuración inalámbrica; QR aún no.", 13, C_TENUE, false));
         raiz.addView(Ui.tv(ctx,
                 "Descubrimiento mDNS en la red local de servicios de depuración inalámbrica "
                         + "de Android (" + TIPO_CONNECT + " y " + TIPO_PAIRING + "). "
