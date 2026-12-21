@@ -136,6 +136,21 @@ PANTALLAS = [
     ("038 Hallazgos", "auditoria:Hallazgos", "Hallazgos", "Detalle de hallazgos", "Detalle de hallazgos"),
     ("039 Plan", "auditoria:Plan", "Plan", "Crear plan", "Crear plan"),
     ("040 Flujo", "auditoria:Flujo", "Flujo", "Progreso por evidencia", "Progreso por evidencia"),
+    ("041 Aplicaciones", "auditoria:Aplicaciones", "Aplicaciones", "Módulo Aplicaciones", "Módulo Aplicaciones"),
+    ("042 APK", "auditoria:APK", "APK", "Analizador APK", "Analizador APK"),
+    ("043 EcoAndroid", "auditoria:EcosistemaAndroid", "Ecosistema", "Módulos del ecosistema", "Módulos del ecosistema"),
+    ("044 Dispositivo", "auditoria:Dispositivo", "Dispositivo", "Módulo Dispositivo", "Módulo Dispositivo"),
+    ("045 Root", "auditoria:Root", "Root", "Módulo Root", "Módulo Root"),
+    ("062 IPA", "auditoria:IPA", "IPA", "Auditoría IPA", "Auditoría IPA"),
+    ("063 EcoiOS", "auditoria:EcosistemaIos", "Ecosistema iOS", "Módulos Ecosistema iOS", "Módulos Ecosistema iOS"),
+    ("064 Jailbreak", "auditoria:Jailbreak", "Jailbreak", "Detalle Jailbreak", "Detalle Jailbreak"),
+    ("074 Estilo", "terminal:estilo", "Estilo", "Selector de estilo", "Selector de estilo"),
+    ("075 API", "terminal:api", "API", "Módulo API", "Módulo API"),
+    ("082 Termux", "terminal:termux", "Termux", "Módulo distribución", "Módulo distribución"),
+    ("089 Alpine", "terminal:alpine", "Alpine", "Distribuciones", "Distribuciones"),
+    ("100 Descargar", "terminal:descargar", "Descargar distribución", "Distribuciones", "Distribuciones"),
+    ("101 Ordenar", "dialogo:ordenar", "Ordenar", "Módulo real", "Módulo real"),
+    ("108 Actualizar", "dialogo:actualizar", "Actualizar", "Módulo real", "Módulo real"),
 ]
 
 def main():
@@ -226,7 +241,7 @@ def main():
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.1-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.2-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "

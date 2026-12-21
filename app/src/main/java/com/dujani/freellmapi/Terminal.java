@@ -817,6 +817,7 @@ public final class Terminal {
         // Módulo real conservado debajo íntegro.
         root.addView(Ui.tarjeta(c,
                 TermuxEstilo.crearSelector(c, refrescar)));
+        a.envolverViejo(root, 7, "Selector de estilo", "Colores y fuentes reales de Termux", "Más  ›  Terminal  ›  Estilo  ›  Selector");
         return Ui.scroll(c, root);
     }
 
@@ -963,6 +964,7 @@ public final class Terminal {
         modulo.addView(Ui.tv(c, MotorService.diagnostico(),
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        a.envolverViejo(root, 9, "Módulo API", "Servidor y API interna reales", "Más  ›  Terminal  ›  API  ›  Módulo");
         return Ui.scroll(c, root);
     }
 
@@ -1076,6 +1078,7 @@ public final class Terminal {
                         ? "instalado" : "sin instalar"),
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        a.envolverViejo(root, 7, "Módulo Boot", "Inicio automático real", "Más  ›  Terminal  ›  Boot  ›  Módulo");
         return Ui.scroll(c, root);
     }
 
@@ -1259,6 +1262,7 @@ public final class Terminal {
                 + (interno ? "instalado" : "sin instalar"),
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        a.envolverViejo(root, 9, "Módulo Tasker", "Integración real con Tasker", "Más  ›  Terminal  ›  Tasker  ›  Módulo");
         return Ui.scroll(c, root);
     }
 
@@ -1368,6 +1372,7 @@ public final class Terminal {
                 + " y cierre ✕ (TermuxFloatService).",
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        a.envolverViejo(root, 9, "Módulo Float", "Ventana flotante real", "Más  ›  Terminal  ›  Float  ›  Módulo");
         return Ui.scroll(c, root);
     }
 
@@ -1486,6 +1491,7 @@ public final class Terminal {
                 + "\nAcciones reales: abrir Terminal y nueva sesión.",
                 12, Tema.tenue, false));
         root.addView(Ui.tarjeta(c, modulo));
+        a.envolverViejo(root, 8, "Módulo Widget", "Fijar widget real", "Más  ›  Terminal  ›  Widget  ›  Módulo");
         return Ui.scroll(c, root);
     }
 
@@ -1606,6 +1612,7 @@ public final class Terminal {
         // Módulo real conservado debajo íntegro.
         root.addView(Ui.tarjeta(c,
                 TermuxEstilo.crearSelector(c, refrescar)));
+        a.envolverViejo(root, 9, "Selector de colores", "Esquemas reales descargables y aplicables", "Más  ›  Terminal  ›  Colores  ›  Selector");
         return Ui.scroll(c, root);
     }
 
@@ -1787,6 +1794,7 @@ public final class Terminal {
         // Módulo real conservado debajo íntegro.
         root.addView(Ui.tarjeta(c,
                 TermuxEstilo.crearSelector(c, refrescar)));
+        a.envolverViejo(root, root.getChildCount() - 1, "Selector de fuentes", "Fuentes reales descargables y aplicables", "Más  ›  Terminal  ›  Fuentes  ›  Selector");
         return Ui.scroll(c, root);
     }
 
@@ -2078,6 +2086,7 @@ public final class Terminal {
         root.addView(Ui.tv(c, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(seccionDistribucion(e));
+        a.envolverViejo(root, root.getChildCount() - 2, "Distribuciones", "Elegir y descargar distribución", "Más  ›  Terminal  ›  Descargar  ›  Distribuciones");
         return Ui.scroll(c, root);
     }
 
@@ -2375,6 +2384,7 @@ public final class Terminal {
         e.distroSel = id;
         e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
         root.addView(seccionDistribucion(e));
+        a.envolverViejo(root, root.getChildCount() - 2, "Distribuciones", "Elegir y descargar distribución", "Más  ›  Terminal  ›  Distribución  ›  Lista");
         return Ui.scroll(c, root);
     }
 
@@ -2631,6 +2641,7 @@ public final class Terminal {
         e.distroSel = id;
         e.nivelSel = Prefs.get(Prefs.K_TERMINAL_NIVEL, "normal");
         root.addView(seccionDistribucion(e));
+        a.envolverViejo(root, root.getChildCount() - 2, "Distribuciones", "Elegir y descargar distribución", "Más  ›  Terminal  ›  Distribución  ›  Lista");
         return Ui.scroll(c, root);
     }
 
@@ -2986,6 +2997,7 @@ public final class Terminal {
         e.distroSel = id;
         e.nivelSel = nivelSel;
         root.addView(seccionDistribucion(e));
+        a.envolverViejo(root, root.getChildCount() - 2, "Distribuciones", "Elegir y descargar distribución", "Más  ›  Terminal  ›  Distribución  ›  Lista");
         return Ui.scroll(c, root);
     }
 
@@ -3417,6 +3429,7 @@ public final class Terminal {
             e.nivelSel = nivelSel;
             root.addView(seccionDistribucion(e));
         }
+        a.envolverViejo(root, root.getChildCount() - 2, "Módulo distribución", "Termux interno o distribuciones", "Más  ›  Terminal  ›  Distribución  ›  Módulo");
         return Ui.scroll(c, root);
     }
 

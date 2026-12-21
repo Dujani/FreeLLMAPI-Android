@@ -1606,7 +1606,7 @@ public class Auditoria {
         enHilo(new Runnable() {
             public void run() { ponerTexto(salida, textoDispositivo(c)); }
         });
-        return root;
+        return a.envolverViejo(root, 1, "Módulo Dispositivo", "Identificación, auditar y copiar", "Más  ›  Auditoría  ›  Android  ›  Dispositivo  ›  Módulo");
     }
 
     private static String textoDispositivo(Context c) {
@@ -2033,7 +2033,7 @@ public class Auditoria {
                 }
             }
         });
-        return root;
+        return a.envolverViejo(root, 1, "Módulo Aplicaciones", "Inventario, permisos y detalle por app", "Más  ›  Auditoría  ›  Android  ›  Aplicaciones  ›  Módulo");
     }
 
     /** Riesgo observable: permisos peligrosos concedidos o app depurable. */
@@ -2951,7 +2951,7 @@ public class Auditoria {
                 {"🔒", "Privado: nada sale del dispositivo"},
                 {"⚡", "Rápido: DEX, ELF y SO como entradas"},
                 {"📄", "Informe: evidencia copiable"}}));
-        return root;
+        return a.envolverViejo(root, 1, "Analizador APK", "Elegir APK, evidencia y hallazgos", "Más  ›  Auditoría  ›  Android  ›  APK  ›  Analizador");
     }
 
     private static String analizarPaqueteAndroid(Context c, Uri uri, String nombreDado) {
@@ -4216,7 +4216,7 @@ public class Auditoria {
         }
         // Modulo real existente conservado debajo integro.
         root.addView(vistaEcoOpcion(a, moduloEco(nombre)));
-        return root;
+        return a.envolverViejo(root, root.getChildCount() - 1, "Módulo " + nombre, "Opciones reales y PRÓXIMAMENTE con motivo", "Más  ›  Auditoría  ›  Ecosistema Android  ›  " + nombre + "  ›  Módulo");
     }
 
     /**
@@ -4622,7 +4622,7 @@ public class Auditoria {
         }));
         root.addView(Ui.tarjeta(c, salida));
         root.addView(botonCopiar(c, salida, "Copiar identificación de la ROM"));
-        return root;
+        return a.envolverViejo(root, 1, "Módulos del ecosistema", "Buscar, módulos, perfil, historial e identificar ROM", "Más  ›  Auditoría  ›  Android  ›  Ecosistema  ›  Módulos");
     }
 
     private static String analizarRom(Context c, Uri uri, String nombreDado) {
@@ -4903,7 +4903,7 @@ public class Auditoria {
         root.addView(Omega.seccion(c, "Evidencia", "Informe real", null));
         root.addView(Ui.tarjeta(c, salida));
         root.addView(botonCopiar(c, salida, "Copiar informe IPA"));
-        return root;
+        return a.envolverViejo(root, 7, "Auditoría IPA", "Elegir IPA, módulos, evidencia e informe", "Más  ›  Auditoría  ›  iPhone/iOS  ›  IPA  ›  Auditoría");
     }
 
     private static String analizarIpa(Context c, Uri uri, String nombreDado) {
@@ -5157,7 +5157,7 @@ public class Auditoria {
         root.addView(tarjetaTextoProximamente(c, "Jailbreak",
                 "La disponibilidad depende del chip, la versión exacta de iOS y el tipo de jailbreak (rootless/rootful). Estado aquí: no comprobable sin dispositivo. Antes de cualquier paso: copia completa, versión exacta y fuente oficial del proyecto (checkra1n, palera1n, Dopamine, unc0ver…). No se ejecuta ningún jailbreak."
                         + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
-        return root;
+        return a.envolverViejo(root, 9, "Detalle Jailbreak", "Estado honesto sin modificar el dispositivo", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Jailbreak  ›  Detalle");
     }
 
     /** Tile vertical 065-068: asset grande, nombre, PRÓXIMAMENTE rojo
@@ -5308,7 +5308,7 @@ public class Auditoria {
                 }));
         anadirHallazgosOrigen(a, hallazgos, "iPhone/iOS", 3);
         root.addView(Ui.tarjeta(c, hallazgos));
-        return root;
+        return a.envolverViejo(root, 6, "Detalle Vulnerabilidades", "Texto, GLOBAL CVE y hallazgos iOS", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Vulnerabilidades  ›  Detalle");
     }
 
     /** 066 Firmware IPSW clonada: rejilla 2x2 + Descargar/Restaurar +
@@ -5400,7 +5400,7 @@ public class Auditoria {
         root.addView(Omega.seccion(c, "Evidencia", "Informe real", null));
         root.addView(Ui.tarjeta(c, salidaIpsw));
         root.addView(botonCopiar(c, salidaIpsw, "Copiar informe IPSW"));
-        return root;
+        return a.envolverViejo(root, 7, "Identificar IPSW", "Autorización, elegir IPSW, evidencia e informe", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Firmware IPSW  ›  Identificar");
     }
 
     /** 067 Herramientas iOS clonada: encabezado + rejilla 2x3 con
@@ -5471,7 +5471,7 @@ public class Auditoria {
         // Módulo real conservado debajo íntegro.
         root.addView(tarjetaTexto(c, "Herramientas",
                 "Sileo/Zebra son los gestores habituales en jailbreaks modernos; Cydia es histórico. Estado aquí: informativo; no se instalan tweaks desde esta app. Las herramientas de arriba abren los módulos reales existentes."));
-        return root;
+        return a.envolverViejo(root, 7, "Detalle Herramientas", "Alcance real de las herramientas iOS", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Herramientas  ›  Detalle");
     }
 
     /** 068 Repositorios iOS clonada: hero Ecosistema iOS + rejilla 2x3
@@ -5520,7 +5520,7 @@ public class Auditoria {
         root.addView(tarjetaTextoProximamente(c, "Repositorios",
                 "Sin catálogo de repositorios verificado en la app: no se afirma ninguna fuente ni tweak."
                         + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
-        return root;
+        return a.envolverViejo(root, 7, "Detalle Repositorios", "Estado honesto de repositorios iOS", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Repositorios  ›  Detalle");
     }
 
     private static void abrirCompatibilidadIosClon(final MainActivity a) {
@@ -5630,7 +5630,7 @@ public class Auditoria {
         root.addView(tarjetaTextoProximamente(c, "Compatibilidad",
                 "Compatibilidad no comprobable sin identificar el dispositivo, chip y versión exacta de iOS. checkm8/BootROM solo aplica a chips antiguos concretos; no se ejecuta ninguna explotación."
                         + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
-        return root;
+        return a.envolverViejo(root, 9, "Detalle Compatibilidad", "Sin datos inventados del dispositivo", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Compatibilidad  ›  Detalle");
     }
 
     /** 070 Diagnóstico iOS clonada: hero + progreso 0% + 5 filas +
@@ -5710,7 +5710,7 @@ public class Auditoria {
                 }));
         anadirHallazgosOrigen(a, hallazgos, "iPhone/iOS", 3);
         root.addView(Ui.tarjeta(c, hallazgos));
-        return root;
+        return a.envolverViejo(root, 10, "Detalle Diagnóstico", "Estado honesto y hallazgos iOS", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Diagnóstico  ›  Detalle");
     }
 
     /** 071 Instalación iOS clonada: hero + 4 pasos + progreso 0% +
@@ -5763,7 +5763,7 @@ public class Auditoria {
                 "Guía general: copia completa, versión exacta, fuente oficial y confirmación antes de pasos destructivos. La instalación guiada aún no está conectada."
                         + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
         root.addView(boton(c, "Analizar IPA (real)", abrirIpa));
-        return root;
+        return a.envolverViejo(root, 10, "Detalle Instalación", "Origen confiable, motivo y analizar IPA real", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Instalación  ›  Detalle");
     }
 
     /** 072 Restauración iOS clonada: hero + 4 filas + progreso 0% +
@@ -5820,7 +5820,7 @@ public class Auditoria {
         root.addView(tarjetaTextoProximamente(c, "Restauración",
                 "En dispositivos con SEP, bajar de versión puede fallar o perder funciones (Face ID/Touch ID, señal) si el SEP/baseband no es compatible. No se promete ningún downgrade ni se restaura nada."
                         + "\nEstado: informativo / no comprobado. Ejecución jailbreak/restauración aún no conectada."));
-        return root;
+        return a.envolverViejo(root, 9, "Detalle Restauración", "Motivo exacto sin restaurar nada", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Restauración  ›  Detalle");
     }
 
     /** 073 Firma de apps clonada: 5 filas + estado + Verificar ahora
@@ -5869,7 +5869,7 @@ public class Auditoria {
         root.addView(tarjetaTexto(c, "Firma de apps",
                 "Un IPA puede venir de App Store, TestFlight, empresa o firma personal con caducidad. Analiza el IPA para ver provisión y entitlements detectables. Firmar o re-firmar apps no está conectado: aquí solo se verifica."));
         root.addView(boton(c, "Analizar IPA (real)", abrirIpa));
-        return root;
+        return a.envolverViejo(root, 9, "Detalle Firma de apps", "Alcance y analizar IPA real", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Firma de apps  ›  Detalle");
     }
 
     private static View vistaEcosistemaIos(final MainActivity a) {
@@ -6099,7 +6099,7 @@ public class Auditoria {
                 }));
         root.addView(Ui.tarjeta(c, historial));
         root.addView(tarjetaCve(c, "Para iOS sin dispositivo identificado."));
-        return root;
+        return a.envolverViejo(root, 6, "Módulos Ecosistema iOS", "Estado, buscar, módulos, IA, historial y CVE", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Ecosistema iOS  ›  Módulos");
     }
 
     // ------------------------------------------------------------------

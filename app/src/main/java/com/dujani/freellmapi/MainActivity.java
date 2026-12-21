@@ -2631,6 +2631,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tv(this, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(contenidoIaLocal(true));
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -2743,6 +2744,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tv(this, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(vistaChat());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -2797,6 +2799,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tv(this, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(detalleServidorInicio());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -2939,6 +2942,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tv(this, "Módulo real conservado", 15,
                 Tema.texto, true));
         root.addView(detalleServidorInicio());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -2993,6 +2997,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tarjeta(this, tarjeta));
         root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
         root.addView(detalleServidorInicio());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -3036,6 +3041,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tarjeta(this, tarjeta));
         root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
         root.addView(detalleServidorInicio());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -3084,6 +3090,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tarjeta(this, tarjeta));
         root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
         root.addView(detalleServidorInicio());
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
@@ -3130,6 +3137,7 @@ public class MainActivity extends Activity {
         root.addView(Ui.tarjeta(this, tarjeta));
         root.addView(Ui.tv(this, "Módulo real conservado", 15, Tema.texto, true));
         root.addView(Actualizador.crearTarjetaRepo(this));
+        envolverViejo(root, root.getChildCount() - 2, "Módulo real", "Contenido real íntegro", "Diálogos  ›  Módulo real");
         return Ui.scroll(this, root);
     }
 
