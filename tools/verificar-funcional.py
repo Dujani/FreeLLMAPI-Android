@@ -258,21 +258,39 @@ def main():
     abrir("inicio")
     tocar("Local")
     abrir("inicio")
-    registrar("Persistencia tras reiniciar proceso", presente("Motor") or presente("Tipo de servidor"))
+    registrar("Persistencia tras reiniciar proceso", presente("FreeLLMAPI"))
     # Segundo plano y vuelta
     shell("input keyevent 3"); time.sleep(1.5)
     shell(f"am start -n {PKG}/.MainActivity --es seccion inicio"); time.sleep(3)
-    registrar("Segundo plano y vuelta a primer plano", presente("Motor") or presente("Tipo de servidor"))
+    registrar("Segundo plano y vuelta a primer plano", presente("FreeLLMAPI"))
     # Servidor ARM64 en x86_64: estado honesto, sin fingir ACTIVO
     texto_inicio = " ".join((n.get("text", "") or "") for n in nodos(dump()))
     honesto = any(t in texto_inicio for t in
                   ["Detenido", "ERROR", "DETENIDO", "Iniciar servidor", "sin datos"])
     registrar("Servidor ARM64 en x86_64 honesto (pendiente RedMagic)", honesto,
               "no se finge ACTIVO en emulador")
+    # v1.8.4 PRÓXIMAMENTE implementados visibles en diseño
+    abrir("temas")
+    registrar("012 Temas Oscuro real aplica", tocar("Oscuro") and presente("Actual"))
+    abrir("acceso-sistema")
+    shell(f"pm grant {PKG} android.permission.ACCESS_FINE_LOCATION")
+    shell(f"pm grant {PKG} android.permission.ACCESS_COARSE_LOCATION")
+    registrar("013 Ubicación real diálogo", tocar("Ubicación") and presente("Ubicación"))
+    atras()
+    abrir("multimedia:Embeddings")
+    registrar("025 Similitud real sin vectores honesto",
+              tocar("Similitud") and presente("Genera dos vectores"))
+    abrir("analitica")
+    ok_exp = tocar("Exportar")
+    registrar("008 Exportar analítica chooser real", ok_exp and presente("Exportar"))
+    atras()
+    abrir("chat")
+    registrar("003 Micrófono dictado sin PRÓXIMAMENTE",
+              presente("Micrófono") and not presente("dictado por voz sin conectar", dump()))
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.3-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.4-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "

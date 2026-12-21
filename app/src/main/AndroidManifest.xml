@@ -18,6 +18,8 @@
     <!-- Agente de pantalla: captura con consentimiento y pruebas internas -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Permiso propio RUN_COMMAND (Tasker interno), como termux-tasker -->
     <permission

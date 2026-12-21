@@ -77,6 +77,12 @@ public class MainActivity extends Activity {
     private JSONArray modelosCache = new JSONArray();
     private JSONArray clavesCache = new JSONArray();
     private final List<String[]> mensajesChat = new ArrayList<>();
+    private android.widget.EditText entradaDictado;
+    private double[] ultimoVector;
+    private double[] vectorAnterior;
+    private android.widget.EditText entradaDictado;
+    private double[] ultimoVector;
+    private double[] vectorAnterior;
     private String modeloChat = "auto";
     private volatile boolean descargandoLocal = false;
     private volatile boolean cancelarDescarga = false;
@@ -493,6 +499,24 @@ public class MainActivity extends Activity {
             archivoCb.ok(uri, nombre == null ? "archivo" : nombre);
         }
         archivoCb = null;
+        if (req == 44 && res == RESULT_OK && data != null && entradaDictado != null) {
+            java.util.ArrayList<String> textos = data.getStringArrayListExtra(
+                    android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (textos != null && !textos.isEmpty()) {
+                String previo = entradaDictado.getText().toString();
+                entradaDictado.setText((previo.isEmpty() ? "" : previo + " ") + textos.get(0));
+                entradaDictado.setSelection(entradaDictado.getText().length());
+            }
+        }
+        if (req == 44 && res == RESULT_OK && data != null && entradaDictado != null) {
+            java.util.ArrayList<String> textos = data.getStringArrayListExtra(
+                    android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (textos != null && !textos.isEmpty()) {
+                String previo = entradaDictado.getText().toString();
+                entradaDictado.setText((previo.isEmpty() ? "" : previo + " ") + textos.get(0));
+                entradaDictado.setSelection(entradaDictado.getText().length());
+            }
+        }
         if (req == 43) {
             if (res == RESULT_OK && data != null) {
                 CapturaService.codigoResultado = res;
@@ -2069,6 +2093,7 @@ public class MainActivity extends Activity {
         // directamente dentro, como en la terminal: tocar abre el
         // teclado, Enter o la tecla Enviar manda.
         android.widget.EditText entrada = new android.widget.EditText(this);
+        entradaDictado = entrada;
         entrada.setHint("Toca aquí y escribe directamente… Enter envía");
         entrada.setHintTextColor(Tema.tenue);
         entrada.setTextColor(Tema.texto);
@@ -2151,7 +2176,7 @@ public class MainActivity extends Activity {
         c.addView(contornoChat);
         scrollMensajes.post(() -> scrollMensajes.fullScroll(View.FOCUS_DOWN));
         // Controles imagen 003: una fila de 5 tiles con assets exactos;
-        // Micrófono con PRÓXIMAMENTE rojo debajo del nombre.
+        // Micrófono: dictado real del sistema (v1.8.4).
         LinearLayout filaCtl = Ui.row(this);
         filaCtl.setPadding(Ui.dp(this, 7), Ui.dp(this, 4), Ui.dp(this, 7), Ui.dp(this, 4));
         String[][] controlesChat = {
@@ -2171,7 +2196,7 @@ public class MainActivity extends Activity {
             nCtl.setGravity(Gravity.CENTER);
             colCtl.addView(nCtl);
             View proxCtl = Omega.proximamente(this);
-            if (!"Micrófono".equals(nombreCtl)) proxCtl.setVisibility(View.INVISIBLE);
+            proxCtl.setVisibility(View.INVISIBLE); // v1.8.4 dictado real
             colCtl.addView(proxCtl);
             LinearLayout.LayoutParams ctlLp = new LinearLayout.LayoutParams(
                     0, Ui.dp(this, 118), 1);
@@ -2188,9 +2213,20 @@ public class MainActivity extends Activity {
                         });
                         break;
                     case "Ajustes": irA("ajustes"); break;
-                    case "Micrófono":
-                        Ui.toast(this, "PRÓXIMAMENTE: dictado por voz sin conectar");
+                    case "Micrófono": {
+                        Intent voz = new Intent(
+                                android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        voz.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                        voz.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-MX");
+                        voz.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,
+                                "Dicta tu mensaje");
+                        if (voz.resolveActivity(getPackageManager()) != null)
+                            startActivityForResult(voz, 44);
+                        else Ui.toast(this,
+                                "Este teléfono no tiene reconocedor de voz del sistema");
                         break;
+                    }
                     case "Sugerir código":
                         entrada.setText("Crea una función que detecte la latencia de una API y cambie al modelo de respaldo si supera los 800 ms.");
                         entrada.setSelection(entrada.getText().length());
@@ -4516,13 +4552,13 @@ public class MainActivity extends Activity {
                 ? new String[][]{
                         {"asset_memb_generar", "Generar\nvector", ""},
                         {"asset_memb_texto", "Texto a\nvector", ""},
-                        {"asset_memb_similitud", "Similitud", "prox"},
-                        {"asset_memb_buscar", "Buscar\nsimilares", "prox"},
+                        {"asset_memb_similitud", "Similitud", ""},
+                        {"asset_memb_buscar", "Buscar\nsimilares", ""},
                         {"asset_memb_modelo", "Modelo", ""},
-                        {"asset_memb_dimensiones", "Dimensiones", "prox"},
+                        {"asset_memb_dimensiones", "Dimensiones", ""},
                         {"asset_memb_historial", "Historial", ""},
                         {"asset_memb_copiar", "Copiar\nvector", ""},
-                        {"asset_memb_exportar", "Exportar", "prox"}}
+                        {"asset_memb_exportar", "Exportar", ""}}
                 : new String[][]{
                         {"asset_mbus_buscar", "Buscar", ""},
                         {"asset_mbus_proveedor", "Proveedor", ""},
@@ -4590,14 +4626,44 @@ public class MainActivity extends Activity {
             case "Resultados": return v -> Ui.dialogo(this).setTitle("Resultados")
                     .setMessage(salida.getText().toString())
                     .setPositiveButton("Cerrar", null).show();
-            case "Similitud": return v -> salida.setText(
-                    "PRÓXIMAMENTE: similitud necesita guardar dos vectores y compararlos; hoy solo se genera un vector por petición.");
-            case "Buscar similares": return v -> salida.setText(
-                    "PRÓXIMAMENTE: buscar similares necesita un índice vectorial local conectado.");
-            case "Dimensiones": return v -> salida.setText(
-                    "PRÓXIMAMENTE: las dimensiones reales se muestran en la salida al generar; falta guardar el vector completo.");
-            case "Exportar": return v -> salida.setText(
-                    "PRÓXIMAMENTE: exportar el vector a archivo aún no está conectado; puedes copiarlo.");
+            case "Similitud": case "Buscar similares": return v -> {
+                if (ultimoVector == null || vectorAnterior == null) {
+                    salida.setText("Genera dos vectores (dos textos) y luego toca "
+                            + nombre + ": se comparan con similitud coseno real.");
+                    return;
+                }
+                int n = Math.min(ultimoVector.length, vectorAnterior.length);
+                double dot = 0, a = 0, b = 0;
+                for (int i = 0; i < n; i++) {
+                    dot += ultimoVector[i] * vectorAnterior[i];
+                    a += ultimoVector[i] * ultimoVector[i];
+                    b += vectorAnterior[i] * vectorAnterior[i];
+                }
+                double cos = (a > 0 && b > 0) ? dot / (Math.sqrt(a) * Math.sqrt(b)) : 0;
+                salida.setText(String.format(Locale.US,
+                        "Similitud coseno entre tus dos últimos vectores: %.4f "
+                                + "(%.1f %%) · %d dimensiones comparadas",
+                        cos, cos * 100, n));
+            };
+            case "Dimensiones": return v -> salida.setText(ultimoVector == null
+                    ? "Genera un vector primero: aquí verás sus dimensiones reales."
+                    : "Último vector: " + ultimoVector.length + " dimensiones · modelo "
+                            + modeloMulti);
+            case "Exportar": return v -> {
+                if (ultimoVector == null) {
+                    salida.setText("Genera un vector primero para exportarlo.");
+                    return;
+                }
+                StringBuilder sb = new StringBuilder("[");
+                for (int i = 0; i < ultimoVector.length; i++)
+                    sb.append(i == 0 ? "" : ",").append(ultimoVector[i]);
+                sb.append("]");
+                Intent compartir = new Intent(Intent.ACTION_SEND)
+                        .setType("application/json")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Vector embeddings FreeLLMAPI")
+                        .putExtra(Intent.EXTRA_TEXT, sb.toString());
+                startActivity(Intent.createChooser(compartir, "Exportar vector"));
+            };
             case "Fuentes": return v -> salida.setText(
                     "PRÓXIMAMENTE: fuentes citadas dependen de que el proveedor de búsqueda las devuelva en /v1/search.");
             case "Resumir": return v -> salida.setText(
@@ -4783,8 +4849,15 @@ public class MainActivity extends Activity {
                             return;
                         }
                         if (d0 != null && d0.has("embedding")) {
+                            JSONArray embArr = d0.optJSONArray("embedding");
+                            vectorAnterior = ultimoVector;
+                            ultimoVector = new double[embArr.length()];
+                            for (int i = 0; i < embArr.length(); i++)
+                                ultimoVector[i] = embArr.optDouble(i);
                             salida.setText("Embeddings · HTTP " + s + " · "
-                                    + d0.optJSONArray("embedding").length() + " dimensiones");
+                                    + embArr.length() + " dimensiones"
+                                    + (vectorAnterior != null
+                                            ? " · ya puedes tocar Similitud" : ""));
                             return;
                         }
                     }
@@ -5060,11 +5133,22 @@ public class MainActivity extends Activity {
             LinearLayout fila = filaTiles();
             for (int colI = 0; colI < 3; colI++) {
                 String[] t = tilesAn[f * 3 + colI];
-                boolean prox = t[1].equals("Exportar");
                 fila.addView(tileClon(t[0], t[1], t[2], acentosAn[colI], false,
-                        v -> Ui.toast(this, prox
-                                ? "PRÓXIMAMENTE: exportar analítica aún sin conectar"
-                                : t[1] + ": " + t[2]), 140, 66, prox));
+                        v -> {
+                            if (!t[1].equals("Exportar")) {
+                                Ui.toast(this, t[1] + ": " + t[2]); return;
+                            }
+                            String resumen = "FreeLLMAPI · Analítica\n"
+                                    + "Motor: " + MotorService.estado + "\n"
+                                    + "Modelos en catálogo: " + modelosCache.length()
+                                    + "\nResumen real del motor en pantalla; "
+                                    + "rango por días aún sin conectar.";
+                            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_SUBJECT, "Analítica FreeLLMAPI")
+                                    .putExtra(Intent.EXTRA_TEXT, resumen),
+                                    "Exportar analítica"));
+                        }, 140, 66, false));
             }
             c.addView(fila);
         }
@@ -5771,12 +5855,13 @@ public class MainActivity extends Activity {
                 "Elige y personaliza tu estilo · se aplica al instante en toda la app",
                 Omega.chipEstado(this, Tema.TEMAS.length + " temas", true)));
 
-        // 012 Temas: rejilla 3x3 exacta; Futurista/Neón reales, resto PRÓXIMAMENTE.
+        // 012 Temas: rejilla 3x3 exacta; v1.8.4 todos reales (paletas Tema).
+        int[] idxTem = {6, 7, 8, 0, 9, 10, 11, 12, -1};
         String[][] tilesTem = {
-                {"asset_tem_futurista", "Futurista", Tema.indiceTema == 6 ? "Actual ●" : "Cian y violeta"},
+                {"asset_tem_futurista", "Futurista", "Cian y violeta"},
                 {"asset_tem_oscuro", "Oscuro", "Noche profunda"},
                 {"asset_tem_claro", "Claro", "Luz diurna"},
-                {"asset_tem_neon", "Neón", Tema.indiceTema == 0 ? "Actual ●" : "Brillo intenso"},
+                {"asset_tem_neon", "Neón", "Brillo intenso"},
                 {"asset_tem_cristal", "Cristal", "Transparente"},
                 {"asset_tem_metal", "Metal", "Acero pulido"},
                 {"asset_tem_oled", "OLED", "Negro puro"},
@@ -5786,17 +5871,14 @@ public class MainActivity extends Activity {
             LinearLayout fila = filaTiles();
             for (int colI = 0; colI < 3; colI++) {
                 int i = f * 3 + colI;
-                boolean prox = i != 0 && i != 3 && i != 8;
+                boolean actual = idxTem[i] >= 0 && Tema.indiceTema == idxTem[i];
                 View.OnClickListener accion;
-                if (i == 0) accion = v -> { Prefs.putInt(Prefs.K_TEMA, 6); refrescar(); };
-                else if (i == 3) accion = v -> { Prefs.putInt(Prefs.K_TEMA, 0); refrescar(); };
-                else if (i == 8) accion = v -> Ui.toast(this,
+                if (i == 8) accion = v -> Ui.toast(this,
                         "Personaliza acento, fondo y relieve en los controles de abajo");
-                else accion = v -> Ui.toast(this,
-                        "PRÓXIMAMENTE: tema " + tilesTem[i][1] + " aún no existe como tema real");
-                fila.addView(tileClon(tilesTem[i][0], tilesTem[i][1], tilesTem[i][2],
-                        Omega.CIAN, (i == 0 && Tema.indiceTema == 6)
-                                || (i == 3 && Tema.indiceTema == 0), accion, 188, 96, prox));
+                else accion = v -> { Prefs.putInt(Prefs.K_TEMA, idxTem[i]); refrescar(); };
+                fila.addView(tileClon(tilesTem[i][0], tilesTem[i][1],
+                        actual ? "Actual ●" : tilesTem[i][2],
+                        Omega.CIAN, actual, accion, 188, 96, false));
             }
             c.addView(fila);
         }
@@ -5988,14 +6070,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ubicación real v1.8.4: permiso + última fijación del sistema. */
+    private void mostrarUbicacion() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, 45);
+            Ui.toast(this, "Concede el permiso y toca Ubicación otra vez");
+            return;
+        }
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager)
+                    getSystemService(LOCATION_SERVICE);
+            android.location.Location mejor = null;
+            if (lm != null) for (String p : lm.getProviders(true)) {
+                android.location.Location l = lm.getLastKnownLocation(p);
+                if (l != null && (mejor == null || l.getTime() > mejor.getTime())) mejor = l;
+            }
+            String msg = mejor == null
+                    ? "Permiso concedido. Aún no hay fijación guardada: activa la "
+                            + "ubicación del teléfono y vuelve a tocar."
+                    : "Latitud " + mejor.getLatitude() + "\nLongitud "
+                            + mejor.getLongitude() + "\nPrecisión ±"
+                            + Math.round(mejor.getAccuracy()) + " m · proveedor "
+                            + mejor.getProvider();
+            Ui.dialogo(this).setTitle("Ubicación").setMessage(msg)
+                    .setPositiveButton("Cerrar", null).show();
+        } catch (Exception e) {
+            Ui.toast(this, "No se pudo leer la ubicación: " + e.getMessage());
+        }
+    }
+
     private View vistaAccesoSistemaPantalla() {
         LinearLayout c = Ui.col(this);
         c.addView(cabeceraGrande("🛡", Omega.CIAN, "ACCESO DEL SISTEMA",
                 "Elige cómo FreeLLMAPI accede al sistema para funciones avanzadas.",
                 Omega.chipEstado(this, Prefs.get(Prefs.K_ACCESO_SISTEMA, "ninguno").toUpperCase(Locale.US), true)));
         // 013 Acceso del sistema: rejilla 3x3 exacta de la imagen, estados
-        // y acciones reales (permisos/ajustes del sistema); Ubicación
-        // PRÓXIMAMENTE porque la app no declara ese permiso.
+        // y acciones reales (permisos/ajustes del sistema); Ubicación real v1.8.4.
         boolean camOk = checkSelfPermission(Manifest.permission.CAMERA)
                 == PackageManager.PERMISSION_GRANTED;
         boolean micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO)
@@ -6011,7 +6124,10 @@ public class MainActivity extends Activity {
                         espacioLibreTexto() + " libres"},
                 {"asset_acs_camara", "Cámara", camOk ? "Permitida" : "Sin permiso"},
                 {"asset_acs_microfono", "Micrófono", micOk ? "Permitido" : "Sin permiso"},
-                {"asset_acs_ubicacion", "Ubicación", "Sin permiso declarado"},
+                {"asset_acs_ubicacion", "Ubicación",
+                        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                                == PackageManager.PERMISSION_GRANTED
+                                ? "Permitida" : "Sin permiso"},
                 {"asset_acs_superposicion", "Superposición",
                         android.provider.Settings.canDrawOverlays(this)
                                 ? "Permitida" : "Sin permiso"},
@@ -6047,8 +6163,7 @@ public class MainActivity extends Activity {
                         else requestPermissions(
                                 new String[]{Manifest.permission.RECORD_AUDIO}, 42);
                     }; break;
-                    case 6: accion = v -> Ui.toast(this,
-                            "PRÓXIMAMENTE: la app no declara permiso de ubicación"); break;
+                    case 6: accion = v -> mostrarUbicacion(); break;
                     case 7: accion = v -> abrirAjustesSistema(
                             android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + getPackageName())); break;
@@ -6059,7 +6174,7 @@ public class MainActivity extends Activity {
                             .setPositiveButton("Cerrar", null).show();
                 }
                 fila.addView(tileClon(tilesAcs[i][0], tilesAcs[i][1], tilesAcs[i][2],
-                        acentosAcs[i], false, accion, 178, 84, i == 6));
+                        acentosAcs[i], false, accion, 178, 84, false));
             }
             c.addView(fila);
         }

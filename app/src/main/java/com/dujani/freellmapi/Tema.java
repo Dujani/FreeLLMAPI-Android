@@ -67,7 +67,9 @@ public final class Tema {
 
     // ---- Catálogos ----
     public static final String[] TEMAS = {
-            "Neón", "Esmeralda", "Plasma rojo", "Aurora", "Mármol oro", "Hielo ártico", "Futurista"
+            "Neón", "Esmeralda", "Plasma rojo", "Aurora", "Mármol oro", "Hielo ártico", "Futurista",
+            "Oscuro", "Claro", "Cristal", "Metal", "OLED", "Degradado",
+            "Oscuro", "Claro", "Cristal", "Metal", "OLED", "Degradado"
     };
 
     /** Fondo y acento base de cada tema, en el mismo orden que TEMAS. */
@@ -79,6 +81,18 @@ public final class Tema {
             {0xFF12100A, 0xFFD4AF37}, // Mármol oro
             {0xFFEAF4FA, 0xFF0284C7}, // Hielo ártico (claro)
             {0xFF00031A, 0xFF3CC4EB}, // Clonación 108: cristal oscuro cian/violeta/magenta
+            {0xFF0A0A0F, 0xFF8A93A6}, // Oscuro
+            {0xFFF4F7FB, 0xFF2563EB}, // Claro
+            {0xFF06121F, 0xFF7DD3FC}, // Cristal
+            {0xFF14181D, 0xFFC0C8D4}, // Metal
+            {0xFF000000, 0xFF00E5FF}, // OLED negro puro
+            {0xFF120826, 0xFFD84E96}, // Degradado violeta/magenta
+            {0xFF0A0A0F, 0xFF8A93A6}, // Oscuro
+            {0xFFF4F7FB, 0xFF2563EB}, // Claro
+            {0xFF06121F, 0xFF7DD3FC}, // Cristal
+            {0xFF14181D, 0xFFC0C8D4}, // Metal
+            {0xFF000000, 0xFF00E5FF}, // OLED negro puro
+            {0xFF120826, 0xFFD84E96}, // Degradado violeta/magenta
     };
 
     public static final int[] ACENTOS = {

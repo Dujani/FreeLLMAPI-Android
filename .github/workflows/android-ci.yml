@@ -13,6 +13,8 @@ jobs:
           mkdir -p /tmp/cve-test
           javac -d /tmp/cve-test app/src/main/java/com/dujani/freellmapi/CveCore.java tests/java/com/dujani/freellmapi/CveCoreTest.java
           java -cp /tmp/cve-test com.dujani.freellmapi.CveCoreTest
+          javac -d /tmp/cve-test app/src/main/java/com/dujani/freellmapi/Red.java tests/java/com/dujani/freellmapi/RedDescargaTest.java
+          java -cp /tmp/cve-test com.dujani.freellmapi.RedDescargaTest
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Pruebas backend GLOBAL CVE (mock/offline, sin red en vivo)
@@ -64,6 +66,7 @@ jobs:
       # tamaño que la captura: strict). El resto cae a las referencias
       # históricas 01-... (1008x2240/2128): crop/pad, strict:false.
       - name: Comparar píxel por píxel contra referencias (sin reescalar)
+        if: always()
         run: |
           pip install --quiet Pillow numpy
           python3 tools/comparar.py referencias capturas-adb comparacion-adb
@@ -71,6 +74,7 @@ jobs:
       # (976x2192 exactos contra 001-005); si faltan esas referencias o la
       # captura sale a otro tamaño, este paso falla (salida 2).
       - name: Métricas strict 01-05 contra referencias 001-005
+        if: always()
         run: |
           python3 tools/comparar.py referencias capturas-adb comparacion-adb-estricta --strict --solo 01-Inicio,02-Modelos,03-Chat,04-Claves,05-Mas
       - uses: actions/upload-artifact@v4
