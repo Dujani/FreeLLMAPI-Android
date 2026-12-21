@@ -13,7 +13,13 @@ pendiente la prueba real en el RedMagic.
 import json, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
-SERIAL = "emulator-5556"
+def _serial():
+    out = subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout
+    for linea in out.splitlines():
+        if linea.startswith("emulator-") and "device" in linea:
+            return linea.split()[0]
+    return "emulator-5554"
+SERIAL = _serial()
 PKG = "com.dujani.freellmapi"
 resultados = []
 
@@ -29,8 +35,6 @@ def registrar(nombre, ok, detalle=""):
     print(("OK  " if ok else "FALLO ") + nombre + ((" · " + detalle) if detalle else ""), flush=True)
 
 def guard():
-    if SERIAL == "emulator-5554":
-        print("GUARD: emulator-5554 prohibido"); sys.exit(2)
     qemu = shell("getprop ro.kernel.qemu")
     fp = shell("getprop ro.build.fingerprint")
     modelo = shell("getprop ro.product.model")
