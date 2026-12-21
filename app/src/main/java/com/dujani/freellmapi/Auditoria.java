@@ -621,9 +621,9 @@ public class Auditoria {
                 && !titulo.equals("Firma de apps")) {
             root.addView(titulo(c, titulo));
         }
-        if ("Depuración USB".equals(titulo) || "Depuración inalámbrica".equals(titulo)) {
+        if ("Depuración USB".equals(titulo)) {
             root.addView(Omega.avisoProximamente(c,
-                    "ADB real aún no conectado: falta cliente ADB dentro de la app y autorización del otro aparato. El descubrimiento/descriptores sí funcionan."));
+                    "Depuración USB física exige cable OTG y autorización del otro aparato; descriptores sí se leen."));
         } else if ("Conexión USB universal".equals(titulo)) {
             root.addView(Omega.avisoProximamente(c,
                     "USB universal completo aún no: falta lectura USB host completa y permisos OTG. Descriptores y auditoría de este dispositivo sí funcionan."));
