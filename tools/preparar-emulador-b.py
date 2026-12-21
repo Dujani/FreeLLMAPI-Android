@@ -59,7 +59,8 @@ print("adb_wifi_enabled=", shell("settings get global adb_wifi_enabled"))
 shell("am start -a android.settings.WIRELESS_DEBUGGING_SETTINGS")
 time.sleep(4)
 root = dump()
-print("UI1:", [t for t in textos(root) if t][:30])
+print("UI1:", [t for t in textos(root) if t][:30], flush=True)
+open("b-ui.txt","a").write("UI1 "+repr([t for t in textos(root) if t][:40])+"\n")
 if not any("wireless" in t.lower() or "inalámbrica" in t.lower()
            for t in textos(root)):
     shell("am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
@@ -67,7 +68,8 @@ if not any("wireless" in t.lower() or "inalámbrica" in t.lower()
     buscar_tocar(["Wireless debugging", "Depuración inalámbrica"])
     time.sleep(3)
 root = dump()
-print("UI2:", [t for t in textos(root) if t][:40])
+print("UI2:", [t for t in textos(root) if t][:40], flush=True)
+open("b-ui.txt","a").write("UI2 "+repr([t for t in textos(root) if t][:40])+"\n")
 # Puerto de conexión: texto IP:puerto en pantalla principal
 conn_port = ""
 for t in textos(root):
@@ -83,7 +85,8 @@ buscar_tocar(["Pair device with pairing code",
 time.sleep(4)
 root = dump()
 ts = [t for t in textos(root) if t]
-print("UI3:", ts[:40])
+print("UI3:", ts[:40], flush=True)
+open("b-ui.txt","a").write("UI3 "+repr(ts[:40])+"\n")
 code = ""; pair_port = ""
 for t in ts:
     m = re.fullmatch(r"(\d{6})", t.strip())

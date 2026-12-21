@@ -147,3 +147,4 @@ jobs:
             pair.env
             emuA.log
             emuB.log
+            b-ui.txt

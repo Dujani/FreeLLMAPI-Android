@@ -50,7 +50,7 @@ _dump_diag = [False]
 def dump():
     # Robusto: reintenta XML vacío/inválido (fallo CI v1.8.2: todo FALLO
     # por dump vacío), rutas alternas y espera a que la ventana asiente.
-    for intento in range(6):
+    for intento in range(3):
         for ruta in ("/data/local/tmp/win-func.xml", "/sdcard/win-func.xml"):
             try:
                 r = adb("shell", "uiautomator", "dump", "--compressed", ruta, timeout=25)
@@ -98,9 +98,9 @@ def buscar(texto, exacto=False, root=None):
 def presente(texto, root=None):
     if root is not None:
         return buscar(texto, root=root) is not None
-    for _ in range(4):
+    for _ in range(3):
         if buscar(texto) is not None: return True
-        time.sleep(1.5)
+        time.sleep(1.2)
     return False
 
 def deslizar():
