@@ -1070,6 +1070,21 @@ public class MainActivity extends Activity {
         return fila;
     }
 
+    /** v1.8.1+: mueve los hijos desde `desde` (presentación vieja bajo
+     *  el diseño) a una subpantalla cristal filaSub, sin perder nada. */
+    public LinearLayout envolverViejo(LinearLayout root, int desde,
+            String nombre, String sub, String migas) {
+        if (root.getChildCount() <= desde) return root;
+        LinearLayout bloque = Ui.col(this);
+        while (root.getChildCount() > desde) {
+            View h = root.getChildAt(desde);
+            root.removeViewAt(desde);
+            bloque.addView(h);
+        }
+        root.addView(filaSub(nombre, sub, migas, () -> bloque));
+        return root;
+    }
+
     /** Fila Motor imagen 001: icono AI, estado real y flecha. */
     private View filaMotorInicio() {
         boolean activo = motorActivo();
@@ -4459,7 +4474,6 @@ public class MainActivity extends Activity {
             int sel = Math.max(0, java.util.Arrays.asList(voces).indexOf(vozMulti));
             panel.addView(filaChips(voces, sel, i -> { vozMulti = voces[i]; irA("multimedia"); }));
         }
-        panel.addView(salida);
         LinearLayout filaPrevia = Ui.row(this);
         Button bGuardar = Ui.btn(this, "⬇ Guardar", false,
                 v -> guardarImagenPrevia(imgBytes[0], salida));
@@ -4473,7 +4487,10 @@ public class MainActivity extends Activity {
         panel.addView(filaPrevia);
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, panel));
+        c.addView(Ui.tarjeta(this, salida));
+        c.addView(filaSub("Modelo y acciones", "Modelo, tamaño/voz, guardar, compartir y copiar",
+                "Más  ›  Multimedia  ›  " + h + "  ›  Modelo y acciones",
+                () -> Ui.tarjeta(this, panel)));
         if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; }
             public void err(String m) { }
@@ -4544,13 +4561,11 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filaModelo.addView(Ui.btn(this, "Cambiar", false, v -> dialogoModeloMulti()));
         panel.addView(filaModelo);
-        panel.addView(entrada);
         Button generar = Ui.btn(this, emb ? "✨ Generar vector" : "🔍 Buscar", true,
                 v -> ejecutarMultimedia(entrada.getText().toString(), salida, null, imgBytes));
         generar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         panel.addView(generar);
-        panel.addView(salida);
         LinearLayout filaPrevia = Ui.row(this);
         Button bCopiar = Ui.btn(this, emb ? "Copiar vector" : "Copiar resultado", false,
                 v -> copiar(salida.getText().toString()));
@@ -4560,7 +4575,11 @@ public class MainActivity extends Activity {
         panel.addView(filaPrevia);
         panel.addView(Ui.tv(this, "Se genera con tu clave de API local · " + Red.HOST_MOTOR,
                 12, Tema.tenue, false));
-        c.addView(Ui.tarjeta(this, panel));
+        c.addView(Ui.tarjeta(this, entrada));
+        c.addView(Ui.tarjeta(this, salida));
+        c.addView(filaSub("Modelo y acciones", "Modelo, generar, copiar e historial",
+                "Más  ›  Multimedia  ›  " + h + "  ›  Modelo y acciones",
+                () -> Ui.tarjeta(this, panel)));
         if (motorActivo() && modelosCache.length() == 0) Api.modelos(new Api.ACb() {
             public void ok(JSONArray a) { modelosCache = a; }
             public void err(String m) { }

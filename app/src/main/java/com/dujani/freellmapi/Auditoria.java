@@ -1552,7 +1552,7 @@ public class Auditoria {
                 totalHallazgos == 0 ? "sin hallazgos" : pctRiesgo + "/100 · " + resumenHallazgosCorto()));
         hallazgos.addView(new Omega.Barra(c, pctRiesgo));
         root.addView(Ui.tarjeta(c, hallazgos));
-        return root;
+        return a.envolverViejo(root, 1, "Módulo Android", "Identificación, APK, CVE y hallazgos", "Más  ›  Auditoría  ›  Android  ›  Módulo");
     }
 
     private static View vistaDispositivo(final MainActivity a) {
@@ -4810,7 +4810,7 @@ public class Auditoria {
                 a.mostrar(envolver(a, "Ecosistema iOS", vistaEcosistemaIos(a)), "Ecosistema iOS");
             }
         }));
-        return root;
+        return a.envolverViejo(root, 1, "Módulo iPhone/iOS", "Resumen, IPA, módulos, CVE y hallazgos", "Más  ›  Auditoría  ›  iPhone/iOS  ›  Módulo");
     }
 
     private static View vistaIpa(final MainActivity a) {
@@ -6289,7 +6289,7 @@ public class Auditoria {
             public void onClick(View v) { a.irA("chat"); }
         }));
         root.addView(tenue(c, "IA · Informe inteligente: pega en el chat el resultado copiado; la IA no escanea por ti."));
-        return root;
+        return a.envolverViejo(root, 1, "Escáner de red", "Objetivo, dispositivos, puertos, CVE y hallazgos", "Más  ›  Auditoría  ›  Red  ›  Escáner");
     }
 
     private static String textoRedLocal(Context c) {
@@ -6816,7 +6816,7 @@ public class Auditoria {
             public void onClick(View v) { abrirSeccion(a, "Hallazgos"); }
         }));
         root.addView(Ui.tarjeta(c, correccion));
-        return root;
+        return a.envolverViejo(root, 1, "Panel Web/API", "URL, cabeceras, TLS, CVE, evidencia y corrección", "Más  ›  Auditoría  ›  Web/API  ›  Panel");
     }
 
     private static String peticionWeb(String urlTexto, String metodo, String cabecerasTexto,
@@ -7353,7 +7353,7 @@ public class Auditoria {
             }));
             root.addView(tenue(c, "IA local · sin enviar datos automáticamente: pega el informe copiado si quieres."));
         }
-        return root;
+        return a.envolverViejo(root, 1, "Análisis de archivo", "Identificación, módulos, CVE, evidencia y exportación", "Más  ›  Auditoría  ›  Archivo  ›  Análisis");
     }
 
     private static String analizarArchivoGenerico(Context c, Uri uri, String nombreDado,
@@ -8000,6 +8000,7 @@ public class Auditoria {
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
+        a.envolverViejo(cabeceraCol, 1, "Herramientas ADB", "Identificación y módulos ADB sin root", "Más  ›  Auditoría  ›  Depuración USB  ›  Herramientas");
         root.addView(Ui.scroll(c, cabeceraCol),
                 new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
         View usb = UsbRed.vistaUsb(a);
@@ -8097,6 +8098,7 @@ public class Auditoria {
         }, new View.OnClickListener[]{
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
+        a.envolverViejo(cabeceraCol, 1, "Emparejamiento y herramientas", "Emparejar, dispositivo detectado y módulos", "Más  ›  Auditoría  ›  Depuración inalámbrica  ›  Herramientas");
         root.addView(Ui.scroll(c, cabeceraCol),
                 new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
         View inalambrica = UsbRed.vistaInalambrica(a);
@@ -8255,6 +8257,7 @@ public class Auditoria {
                 dispositivos.isEmpty()
                         ? "Sin descriptor que analizar: UsbManager no ve ningún dispositivo OTG ahora mismo."
                         : "Descriptor leído de " + dispositivos.size() + " dispositivo(s); detalle completo en la vista inferior."));
+        a.envolverViejo(cabeceraCol, 1, "Auditoría USB", "Dispositivo, descriptor, categorías y registro", "Más  ›  Auditoría  ›  USB universal  ›  Auditoría");
         root.addView(Ui.scroll(c, cabeceraCol),
                 new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
         View usb = UsbRed.vistaUsb(a);
@@ -8400,7 +8403,7 @@ public class Auditoria {
         root.addView(lista);
         root.addView(informe);
         refrescar.run();
-        return root;
+        return a.envolverViejo(root, 9, "Detalle de hallazgos", "Buscar, filtrar, semáforo CVE, lista e informe", "Más  ›  Auditoría  ›  Hallazgos  ›  Detalle");
     }
 
     private static void llenarHallazgos(final MainActivity a, LinearLayout lista,
@@ -8748,7 +8751,7 @@ public class Auditoria {
         root.addView(tenue(c, "Al generar, FreeLLMAPI creará un plan detallado y copiable (PDF: PRÓXIMAMENTE, falta generador PDF)."));
         root.addView(Ui.tarjeta(c, salida));
         root.addView(botonCopiar(c, salida, "Copiar plan"));
-        return root;
+        return a.envolverViejo(root, 10, "Crear plan", "Objetivo, autorización, pasos, generar y copiar", "Más  ›  Auditoría  ›  Plan  ›  Crear");
     }
 
     private static String generarPlan(String objetivo, String alcance, String tipo, String ventana) {
@@ -8976,6 +8979,6 @@ public class Auditoria {
                         "No hay una auditoría en curso gestionada por el flujo que pausar; cada escaneo se detiene en su pantalla.")));
         root.addView(tarjetaTexto(c, "Regla de oro",
                 "Solo objetivos propios o autorizados, evidencia real y nada inventado: lo que no se puede comprobar se marca «no comprobable»."));
-        return root;
+        return a.envolverViejo(root, 11, "Progreso por evidencia", "Fases, sincronización y regla de oro", "Más  ›  Auditoría  ›  Flujo  ›  Progreso");
     }
 }

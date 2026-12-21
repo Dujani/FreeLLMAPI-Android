@@ -17,14 +17,11 @@ SERIAL = "emulator-5556"
 PKG = "com.dujani.freellmapi"
 resultados = []
 
-def adb(*args, timeout=8):
-    try:
-        return subprocess.run(["adb", "-s", SERIAL, *args],
-                              capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(args, 124, '', 'timeout')
+def adb(*args, timeout=20):
+    return subprocess.run(["adb", "-s", SERIAL, *args],
+                          capture_output=True, text=True, timeout=timeout)
 
-def shell(cmd, timeout=8):
+def shell(cmd, timeout=20):
     return adb("shell", cmd, timeout=timeout).stdout.strip()
 
 def registrar(nombre, ok, detalle=""):
@@ -119,6 +116,26 @@ PANTALLAS = [
     ("018 Terminal", "terminal", "TERMINAL", "Distribución", "Distribución"),
     ("019 Agente", "agente-pantalla", "Agente de pantalla", "Comando e IA", "Comando e IA"),
     ("020 Editor", "editor-diseno", "Editor de diseño", "Tokens editables", "Tokens editables"),
+    ("021 Imagen", "multimedia:Imagen", "Imagen", "Modelo y acciones", "Modelo y acciones"),
+    ("022 Vídeo", "multimedia:Vídeo", "Vídeo", "Modelo y acciones", "Modelo y acciones"),
+    ("023 Voz", "multimedia:Texto a voz", "Texto a voz", "Modelo y acciones", "Modelo y acciones"),
+    ("024 Transcripción", "multimedia:Transcripción", "Transcripción", "Modelo y acciones", "Modelo y acciones"),
+    ("025 Embeddings", "multimedia:Embeddings", "Embeddings", "Modelo y acciones", "Modelo y acciones"),
+    ("026 Búsqueda", "multimedia:Búsqueda web", "Búsqueda web", "Modelo y acciones", "Modelo y acciones"),
+    ("027 Android", "auditoria:Android", "Android", "Módulo Android", "Módulo Android"),
+    ("028 iOS", "auditoria:iPhone/iOS", "iPhone/iOS", "Módulo iPhone/iOS", "Módulo iPhone/iOS"),
+    ("029 Red", "auditoria:Red", "Red", "Escáner de red", "Escáner de red"),
+    ("030 Web", "auditoria:Web/API", "Web/API", "Panel Web/API", "Panel Web/API"),
+    ("031 Linux", "auditoria:Linux", "Linux", "Análisis de archivo", "Análisis de archivo"),
+    ("032 Windows", "auditoria:Windows EXE", "Windows EXE", "Análisis de archivo", "Análisis de archivo"),
+    ("033 Código", "auditoria:Código", "Código", "Análisis de archivo", "Análisis de archivo"),
+    ("034 Nube", "auditoria:Nube/IoT", "Nube/IoT", "Análisis de archivo", "Análisis de archivo"),
+    ("035 DepUSB", "auditoria:Depuración USB", "Depuración USB", "Herramientas ADB", "Herramientas ADB"),
+    ("036 DepInal", "auditoria:Depuración inalámbrica", "Depuración inalámbrica", "Emparejamiento y herramientas", "Emparejamiento y herramientas"),
+    ("037 USB", "auditoria:Conexión USB universal", "Conexión USB universal", "Auditoría USB", "Auditoría USB"),
+    ("038 Hallazgos", "auditoria:Hallazgos", "Hallazgos", "Detalle de hallazgos", "Detalle de hallazgos"),
+    ("039 Plan", "auditoria:Plan", "Plan", "Crear plan", "Crear plan"),
+    ("040 Flujo", "auditoria:Flujo", "Flujo", "Progreso por evidencia", "Progreso por evidencia"),
 ]
 
 def main():
@@ -209,7 +226,7 @@ def main():
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.0-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.1-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "
