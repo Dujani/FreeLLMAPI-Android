@@ -627,7 +627,8 @@ public class Auditoria {
         } else if ("Conexión USB universal".equals(titulo)) {
             root.addView(Omega.avisoProximamente(c,
                     "USB universal completo aún no: falta lectura USB host completa y permisos OTG. Descriptores y auditoría de este dispositivo sí funcionan."));
-        } else if (!"Hallazgos".equals(titulo) && !"Plan".equals(titulo)
+        } else if (!"Depuración inalámbrica".equals(titulo)
+                && !"Hallazgos".equals(titulo) && !"Plan".equals(titulo)
                 && !"Flujo".equals(titulo) && !"Terminal".equals(titulo)) {
             root.addView(Ui.tarjeta(c, Ui.tv(c,
                     "GLOBAL CVE activo: OSV · NVD · CISA KEV · FIRST EPSS · GitHub Advisory · CIRCL · EUVD, con caché offline y semáforo por hallazgo en Hallazgos.", 13, Tema.tenue, false)));
