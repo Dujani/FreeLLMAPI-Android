@@ -320,7 +320,7 @@ def main():
     ok_scan = tocar("Puertos") and presente("Escanear puertos")
     if ok_scan:
         tocar("Confirmo que el objetivo")
-        tocar("Escanear puertos")
+        tocar("▶ Escanear puertos")
         ok_scan = False
         for _ in range(6):
             if presente("18080/tcp Abierto"): ok_scan = True; break

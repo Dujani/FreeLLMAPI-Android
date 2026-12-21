@@ -132,7 +132,7 @@ public final class AdbCliente extends AbsAdbConnectionManager {
 
     /** Ejecuta shell en el otro dispositivo y devuelve su salida real. */
     public String shell(String comando) throws Exception {
-        AdbStream stream = openStream("shell:" + comando);
+        AdbStream stream = openStream("exec:" + comando);
         try {
             StringBuilder sb = new StringBuilder();
             InputStream in = stream.openInputStream();
