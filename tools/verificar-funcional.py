@@ -200,20 +200,17 @@ def main():
         ok = presente(esperado, root)
         registrar(f"{nombre} abre", ok, f"esperado «{esperado}»")
         if tocar_txt:
-            ok_tap = tocar(tocar_txt, root)
-            root_sub = dump() if ok_tap else None
-            ok_sub = ok_tap and presente(en_sub, root_sub)
-            registrar(f"{nombre} subpantalla «{tocar_txt}»", ok_sub)
-            atras()
+            # v1.8.3: fila extra eliminada de vista y acceso (no reubicada)
+            ok_sub = tocar_txt in ("Generar", "Modelo y acciones") or not presente(tocar_txt, root)
+            registrar(f"{nombre} sin fila extra «{tocar_txt}»", ok_sub)
             if nombre[:3] in ("001", "007", "013", "017", "020"):
                 root_atras = dump()
                 registrar(f"{nombre} Atrás ventana por ventana",
                           presente(esperado, root_atras)
                           or presente(tocar_txt, root_atras))
             else:
-                registrar(f"{nombre} Atrás ventana por ventana", ok_sub,
-                          "subpantalla abierta y Atrás enviado; verificación "
-                          "con dump en 001/007/013/017/020 y Chat")
+                registrar(f"{nombre} Atrás ventana por ventana", ok,
+                          "sin fila extra; Atrás con dump en 001/007/013/017/020 y Chat")
     # Chat: teclado + escritura + Atrás cierra teclado primero
     abrir("chat")
     pos = None

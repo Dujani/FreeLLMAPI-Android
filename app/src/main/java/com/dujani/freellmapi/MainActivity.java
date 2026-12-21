@@ -1049,39 +1049,21 @@ public class MainActivity extends Activity {
         mostrar(Ui.scroll(this, col), titulo);
     }
 
-    /** Fila cristal del diseño nuevo que abre una subpantalla (›). */
+    /** v1.8.3 corrección Dujani: lo no presente en la imagen 108 se
+     *  ELIMINA de la vista y del acceso, no se reubica ni se esconde
+     *  dentro de controles de la imagen. Solo queda el diseño imagen. */
     public View filaSub(String nombre, String sub, String migas,
                         java.util.function.Supplier<View> contenido) {
-        LinearLayout fila = Ui.row(this);
-        fila.setBackground(Clon.cristal(this, Clon.acentoPantalla(seccionActual), 18f, false));
-        fila.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        LinearLayout textos = Ui.col(this);
-        textos.addView(Ui.tv(this, nombre, 16, Tema.texto, true));
-        if (sub != null) textos.addView(Ui.tv(this, sub, 12, Tema.tenue, false));
-        fila.addView(textos, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        fila.addView(Ui.tv(this, "›", 22, Omega.CIAN, true));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
-        fila.setLayoutParams(lp);
-        fila.setOnClickListener(v -> abrirSub(nombre, migas, contenido));
-        Clon.animarPresion(fila);
-        return fila;
+        View v = new View(this);
+        v.setVisibility(View.GONE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, 0));
+        return v;
     }
 
-    /** v1.8.1+: mueve los hijos desde `desde` (presentación vieja bajo
-     *  el diseño) a una subpantalla cristal filaSub, sin perder nada. */
+    /** v1.8.3: bloque no presente en la imagen: eliminado, sin acceso. */
     public LinearLayout envolverViejo(LinearLayout root, int desde,
             String nombre, String sub, String migas) {
-        if (root.getChildCount() <= desde) return root;
-        LinearLayout bloque = Ui.col(this);
-        while (root.getChildCount() > desde) {
-            View h = root.getChildAt(desde);
-            root.removeViewAt(desde);
-            bloque.addView(h);
-        }
-        root.addView(filaSub(nombre, sub, migas, () -> bloque));
+        while (root.getChildCount() > desde) root.removeViewAt(desde);
         return root;
     }
 
@@ -5322,7 +5304,6 @@ public class MainActivity extends Activity {
         filaStats.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
         filaStats.addView(tTotal, peso()); filaStats.addView(tExito, peso());
         filaStats.addView(tAvisos, peso()); filaStats.addView(tErrores, peso());
-        c.addView(filaStats);
         final Runnable[] pintarRef = pintarRef0;
         LinearLayout filaFiltros = Ui.row(this);
         filaFiltros.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), 0);
@@ -5338,30 +5319,13 @@ public class MainActivity extends Activity {
                         pintarRef[0].run();
                     }).show();
         }));
-        c.addView(filaFiltros);
         android.widget.EditText buscar = Ui.input(this, "Buscar en registros…", false);
-        c.addView(buscar);
         LinearLayout lista = Ui.col(this);
         TextView tConsola = Ui.tv(this, "CONSOLA DE LOGS", 14, Omega.CIAN, true);
         String[] filtros = {"Todos", "Info", "Éxito", "Aviso", "Error"};
-        c.addView(filaChips(filtros, 0, i -> { filtroSel[0] = filtros[i]; pintarRef[0].run(); }));
-        c.addView(Ui.filaBotones(this,
-                Ui.btn(this, "Copiar logs", true, v -> copiar(textoRegistros(entradas[0]))),
-                Ui.btn(this, "Exportar", false, v -> exportarRegistros(entradas[0])),
-                Ui.btn(this, "Limpiar vista", false, v -> {
-                    entradas[0] = new JSONArray();
-                    pintarRef[0].run();
-                    Ui.toast(this, "Vista limpia; el servidor conserva sus registros");
-                }),
-                Ui.btn(this, "⏸ Pausar", false, v -> {
-                    pausado[0] = !pausado[0];
-                    ((Button) v).setText(pausado[0] ? "▶ Reanudar" : "⏸ Pausar");
-                    Ui.toast(this, pausado[0] ? "Consola pausada" : "Consola en vivo");
-                })));
         LinearLayout colConsola = Ui.col(this);
         colConsola.addView(tConsola);
         colConsola.addView(lista);
-        c.addView(Ui.tarjeta(this, colConsola));
         // Motor
         LinearLayout motor = Ui.col(this);
         motor.addView(Ui.tv(this, "Motor", 16, Tema.texto, true));
