@@ -283,9 +283,11 @@ def main():
     atras()
     abrir("multimedia:Embeddings")
     ok_s = tocar("Similitud")
-    deslizar(); deslizar()
-    registrar("025 Similitud real sin vectores honesto",
-              ok_s and presente("Genera dos vectores"))
+    ok_sim = presente("Genera dos vectores")
+    for _ in range(4):
+        if ok_sim: break
+        deslizar(); ok_sim = presente("Genera dos vectores")
+    registrar("025 Similitud real sin vectores honesto", ok_s and ok_sim)
     abrir("analitica")
     ok_exp = tocar("Exportar")
     registrar("008 Exportar analítica chooser real", ok_exp and presente("Exportar"))
@@ -312,14 +314,17 @@ def main():
     registrar("001 Acceso Tailscale/Tor/VPN presentes",
               presente("Tailscale") or presente("VPN"))
     # v1.8.5: escaneo de puertos real contra servidor nc en el emulador
-    shell("nohup nc -l -p 18080 >/dev/null 2>&1 &")
+    shell("nohup nc -l -p 18080 >/dev/null 2>&1 &")  # respaldo; CI usa adb reverse a servidor del runner
     time.sleep(1.5)
     abrir("auditoria:Red")
     ok_scan = tocar("Puertos") and presente("Escanear puertos")
     if ok_scan:
         tocar("Confirmo que el objetivo")
         tocar("Escanear puertos")
-        ok_scan = presente("18080/tcp Abierto")
+        ok_scan = False
+        for _ in range(6):
+            if presente("18080/tcp Abierto"): ok_scan = True; break
+            time.sleep(2)
     registrar("029 Escaneo puertos real 18080 abierto", ok_scan)
     atras()
     # v1.8.5: diálogo vincular con código (cliente ADB real) presente
@@ -334,7 +339,7 @@ def main():
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.6-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.7-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "

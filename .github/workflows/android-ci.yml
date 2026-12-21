@@ -60,7 +60,7 @@ jobs:
           profile: pixel_6
           # CI GitHub: emulador del runner (qemu probado por guard); nunca el RedMagic de Termux.
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 1500 python3 tools/verificar-funcional.py; F=$?; timeout 600 bash tools/capturar.sh 001-020; exit $F
+          script: python3 -m http.server 18080 >/dev/null 2>&1 & sleep 2; adb reverse tcp:18080 tcp:18080; timeout 1500 python3 tools/verificar-funcional.py; F=$?; timeout 600 bash tools/capturar.sh 001-020; exit $F
       # Sin reescalar nunca: crop de barra de estado (64 px medidos) + pad.
       # 01-Inicio..05-Mas mapean a referencias/001-..005- (976x2192, mismo
       # tamaño que la captura: strict). El resto cae a las referencias
