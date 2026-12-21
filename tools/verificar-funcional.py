@@ -96,7 +96,12 @@ def buscar(texto, exacto=False, root=None):
     return (c[3], c[4], c[5])
 
 def presente(texto, root=None):
-    return buscar(texto, root=root) is not None
+    if root is not None:
+        return buscar(texto, root=root) is not None
+    for _ in range(4):
+        if buscar(texto) is not None: return True
+        time.sleep(1.5)
+    return False
 
 def deslizar():
     shell("input swipe 488 1700 488 700 300"); time.sleep(0.5)
@@ -125,7 +130,7 @@ def crash():
 
 # pantalla: (seccion, texto esperado, filaSub/tile a tocar, texto en sub)
 PANTALLAS = [
-    ("001 Inicio", "inicio", "Tipo de servidor", "Detalle del servidor", "Detalle del servidor"),
+    ("001 Inicio", "inicio", "FreeLLMAPI", "Detalle del servidor", "Detalle del servidor"),
     ("002 Modelos", "modelos", "IA local", "Catálogo de modelos", "Catálogo de modelos"),
     ("003 Chat", "chat", "Conversación", None, None),
     ("004 Claves", "claves", "Bóveda digital segura", "Tus proveedores", "Tus proveedores"),
