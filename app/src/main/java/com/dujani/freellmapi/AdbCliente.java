@@ -133,16 +133,30 @@ public final class AdbCliente extends AbsAdbConnectionManager {
 
     /** Ejecuta shell en el otro dispositivo y devuelve su salida real. */
     public String shell(String comando) throws Exception {
-        AdbStream stream = openStream("shell,v2,raw:" + comando);
+        AdbStream stream = openStream("shell:" + comando);
         try {
-            StringBuilder sb = new StringBuilder();
-            InputStream in = stream.openInputStream();
-            byte[] buf = new byte[4096];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
-                if (sb.length() > 20000) break;
+            final StringBuilder sb = new StringBuilder();
+            final Exception[] error = new Exception[1];
+            Thread lector = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        InputStream in = stream.openInputStream();
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+                            if (sb.length() > 20000) break;
+                        }
+                    } catch (Exception e) { error[0] = e; }
+                }
+            });
+            lector.start();
+            lector.join(15000);
+            if (lector.isAlive()) {
+                throw new Exception("shell sin respuesta en 15 s"
+                        + (sb.length() > 0 ? ": " + sb : ""));
             }
+            if (error[0] != null && sb.length() == 0) throw error[0];
             return sb.toString().trim();
         } finally {
             try { stream.close(); } catch (Exception ignored) { }
