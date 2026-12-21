@@ -1,5 +1,6 @@
 #!/bin/bash
 set -u
+MODO="${1:-}"
 adb devices
 # Resolución/densidad de las referencias 001-005 (976x2192 px): fijar ANTES
 # de instalar/lanzar para que la app nazca ya a ese tamaño y las métricas
@@ -14,7 +15,18 @@ adb shell wm density
 adb install -r app/build/outputs/apk/debug/*.apk || exit 1
 adb shell pm grant com.dujani.freellmapi android.permission.POST_NOTIFICATIONS || true
 mkdir -p capturas-adb
-dismiss_anr() { :; } # dump uiautomator colgaba CI; hide_error_dialogs activo
+dismiss_anr() {
+  [ "$MODO" = "001-020" ] && return 0
+  # El ANR de Quickstep del emulador contamina capturas pese a
+  # hide_error_dialogs; si aparece, tocar "Wait" (976x2192) y esperar.
+  if adb shell uiautomator dump /sdcard/win.xml > /dev/null 2>&1; then
+    if adb shell cat /sdcard/win.xml 2>/dev/null | grep -q "Quickstep"; then
+      echo "ANR Quickstep detectado, tocando Wait"
+      adb shell input tap 340 1210
+      sleep 3
+    fi
+  fi
+}
 cap() {
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion "$2" > /dev/null
@@ -25,11 +37,22 @@ cap() {
   tam=$(stat -c%s "capturas-adb/$1.png" 2>/dev/null || echo 0)
   if [ "$tam" -lt 50000 ]; then
     echo "captura $1 pequeña ($tam), reintentando"
-    sleep 4
+    sleep 6
     adb exec-out screencap -p > "capturas-adb/$1.png"
   fi
   echo "capturada $1 ($2)"
 }
+if [ "$MODO" = "001-020" ]; then
+  cap 01-Inicio inicio; cap 02-Modelos modelos; cap 03-Chat chat
+  cap 04-Claves claves; cap 05-Mas mas; cap 06-Multimedia multimedia
+  cap 07-Agentes agentes; cap 08-Analitica analitica; cap 09-Registros registros
+  cap 10-Ajustes ajustes; cap 09b-Acerca acerca; cap 11-Temas temas
+  cap 12-Acceso-del-sistema acceso-sistema; cap 13-Servidor-hibrido hibrido
+  cap 14-Acceso-rapido acceso-rapido; cap 15-IA-local ia-local
+  cap 16-Auditoria auditoria; cap 32-Terminal terminal
+  cap 39-Agente-de-pantalla agente-pantalla; cap 40-Editor-de-diseno editor-diseno
+  ls -lh capturas-adb; ls capturas-adb | wc -l; exit 0
+fi
 adb shell am force-stop com.dujani.freellmapi
 adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion inicio > /dev/null
 sleep 9
