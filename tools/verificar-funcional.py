@@ -77,7 +77,7 @@ def deslizar():
     shell("input swipe 488 1700 488 700 300"); time.sleep(0.5)
 
 def tocar(texto, root=None):
-    for i in range(3):
+    for i in range(7):
         pos = buscar(texto, root=root)
         root = None
         if pos and 0 < pos[1] < 2100:
