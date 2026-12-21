@@ -112,6 +112,7 @@ def main():
         r = adb(args.serial_a, "install", "-r", args.apk, timeout=180)
         registrar("Instalar APK en emulador A", r.returncode == 0,
                   (r.stdout + r.stderr).strip()[-120:])
+    shell(args.serial_a, f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     shell(args.serial_a, f"am force-stop {PKG}")
     shell(args.serial_a,
           f"am start -n {PKG}/.MainActivity --es seccion 'auditoria:Depuración inalámbrica'")
