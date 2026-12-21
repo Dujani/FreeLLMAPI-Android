@@ -124,7 +124,7 @@ jobs:
             echo "$S boot=$B qemu=$(adb -s $S shell getprop ro.kernel.qemu) modelo=$(adb -s $S shell getprop ro.product.model)"
           done
           adb devices
-          timeout 300 python3 tools/preparar-emulador-b.py emulator-5562 || true
+          for intento in 1 2 3; do timeout 300 python3 tools/preparar-emulador-b.py emulator-5562 || true; grep -q "CODE=......" pair.env && break; echo "preparar B intento $intento sin código, reintento"; sleep 5; done
           cat pair.env || true
           source pair.env || true
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
