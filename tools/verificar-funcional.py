@@ -46,29 +46,54 @@ def guard():
         print(f"GUARD: dispositivo real rechazado {modelo} {device}"); sys.exit(2)
     print(f"Guard qemu OK: {SERIAL} fp={fp} modelo={modelo}")
 
+_dump_diag = [False]
 def dump():
-    # Método probado en capturar.sh (dismiss_anr): dump a archivo + cat.
-    # /dev/tty colgaba hasta el timeout en el emulador API 35.
-    adb("shell", "uiautomator", "dump", "/sdcard/win-func.xml")
-    xml = adb("shell", "cat", "/sdcard/win-func.xml").stdout
-    try:
-        return ET.fromstring(xml)
-    except Exception:
-        return None
+    # Robusto: reintenta XML vacío/inválido (fallo CI v1.8.2: todo FALLO
+    # por dump vacío), rutas alternas y espera a que la ventana asiente.
+    for intento in range(6):
+        for ruta in ("/data/local/tmp/win-func.xml", "/sdcard/win-func.xml"):
+            try:
+                r = adb("shell", "uiautomator", "dump", "--compressed", ruta, timeout=25)
+                xml = adb("shell", "cat", ruta, timeout=15).stdout or ""
+                i = xml.find("<?xml")
+                if i > 0: xml = xml[i:]
+                if "<hierarchy" in xml and len(xml) > 200:
+                    return ET.fromstring(xml)
+                if not _dump_diag[0]:
+                    _dump_diag[0] = True
+                    print("DUMP vacío intento", intento, ruta,
+                          "rc", r.returncode, "out", (r.stdout or "")[-200:],
+                          "err", (r.stderr or "")[-200:], "xml_len", len(xml),
+                          "foco", shell("dumpsys window windows | grep -m1 mCurrentFocus"),
+                          flush=True)
+            except Exception as e:
+                if not _dump_diag[0]:
+                    _dump_diag[0] = True
+                    print("DUMP excepción", repr(e), flush=True)
+            time.sleep(0.8)
+    return None
 
 def nodos(root):
     return list(root.iter("node")) if root is not None else []
 
 def buscar(texto, exacto=False, root=None):
+    cands = []
     for n in nodos(root if root is not None else dump()):
-        t = n.get("text", "") or ""
-        d = n.get("content-desc", "") or ""
-        if (t == texto or d == texto) if exacto else (texto in t or texto in d):
+        t = n.get("text", "") or ""; d = n.get("content-desc", "") or ""
+        val = t or d
+        if (val == texto) if exacto else (texto in t or texto in d):
             m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
             if m:
                 x1, y1, x2, y2 = map(int, m.groups())
-                return ((x1 + x2) // 2, (y1 + y2) // 2, t or d)
-    return None
+                # Alcance fila 017/018: exacto gana a substring (p.ej.
+                # "Distribución" fila vs "Distribuciones"/descripciones) y
+                # entre exactos gana el de menor altura (fila, no bloque).
+                cands.append((0 if val == texto else 1, len(val), y2 - y1,
+                              (x1 + x2) // 2, (y1 + y2) // 2, val))
+    if not cands: return None
+    cands.sort()
+    c = cands[0]
+    return (c[3], c[4], c[5])
 
 def presente(texto, root=None):
     return buscar(texto, root=root) is not None
@@ -245,7 +270,7 @@ def main():
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.2-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.3-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "
