@@ -40,7 +40,7 @@ def guard():
     modelo = shell("getprop ro.product.model")
     device = shell("getprop ro.product.device")
     todo = (fp + " " + modelo + " " + device).lower()
-    if qemu != "1" or "sdk_gphone" not in fp:
+    if qemu != "1" or ("sdk_" not in fp and "emu" not in fp):
         print(f"GUARD: no es qemu probado qemu={qemu} fp={fp}"); sys.exit(2)
     if "nx789j" in todo or "redmagic" in todo:
         print(f"GUARD: dispositivo real rechazado {modelo} {device}"); sys.exit(2)
