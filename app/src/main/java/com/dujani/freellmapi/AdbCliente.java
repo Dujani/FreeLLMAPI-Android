@@ -73,6 +73,7 @@ public final class AdbCliente extends AbsAdbConnectionManager {
         }
         setApi(Build.VERSION.SDK_INT);
         setThrowOnUnauthorised(true);
+        setTimeout(20, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private static byte[] leer(File f) throws Exception {

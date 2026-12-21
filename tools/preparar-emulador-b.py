@@ -81,7 +81,9 @@ for t in textos(root):
 # Activar toggle si aparece apagado (tocar "Use wireless debugging")
 buscar_tocar(["Use wireless debugging", "Usar depuración inalámbrica"], intentos=2)
 time.sleep(2)
-buscar_tocar(["Always allow on this network", "Allow"], intentos=2)
+for _ in range(4):
+    if tocar("Allow", dump()): break
+    time.sleep(2)
 time.sleep(3)
 root = dump()
 open("b-ui.txt","a").write("UI2b "+repr([t for t in textos(root) if t][:40])+"\n")
