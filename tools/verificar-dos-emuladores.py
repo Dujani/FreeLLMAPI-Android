@@ -153,7 +153,8 @@ def main():
     if args.code and args.pair_port:
         tocar(args.serial_a, "Emparejar con código")
         emparejado = presente(args.serial_a, "Emparejado con", espera=30)
-        registrar("Emparejamiento con código A->B (SPAKE2/TLS)", emparejado)
+        textos = [n.get("text","") for n in nodos(dump(args.serial_a)) if n.get("text")]
+        registrar("Emparejamiento con código A->B (SPAKE2/TLS)", emparejado, " | ".join(textos[-8:]))
     else:
         registrar("Emparejamiento con código A->B (SPAKE2/TLS)", False,
                   "sin código/puerto de pairing del emulador B en esta corrida")
