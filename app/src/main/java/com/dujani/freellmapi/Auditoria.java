@@ -702,7 +702,7 @@ public class Auditoria {
         return b;
     }
 
-    private static Button boton(Context c, String texto, View.OnClickListener listener) {
+    static Button boton(Context c, String texto, View.OnClickListener listener) {
         Button b = Ui.btn(c, texto, listener);
         LinearLayout.LayoutParams lp = Ui.lp(MATCH, WRAP);
         lp.setMargins(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
@@ -1022,7 +1022,7 @@ public class Auditoria {
         return lista;
     }
 
-    private static TextView resultado(Context c, String inicial) {
+    static TextView resultado(Context c, String inicial) {
         TextView t = Ui.tv(c, inicial, 13, Tema.texto, false);
         t.setTypeface(Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
@@ -1032,7 +1032,7 @@ public class Auditoria {
         return t;
     }
 
-    private static CheckBox checkAutorizacion(Context c, String texto) {
+    static CheckBox checkAutorizacion(Context c, String texto) {
         CheckBox ch = Ui.check(c, texto, false);
         LinearLayout.LayoutParams lp = Ui.lp(MATCH, WRAP);
         lp.setMargins(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
@@ -1040,7 +1040,7 @@ public class Auditoria {
         return ch;
     }
 
-    private static boolean exigirAutorizacion(Context c, CheckBox ch) {
+    static boolean exigirAutorizacion(Context c, CheckBox ch) {
         if (ch != null && ch.isChecked()) return true;
         Ui.toast(c, "Marca primero la autorización: solo objetivos propios o autorizados.");
         return false;
@@ -1081,13 +1081,13 @@ public class Auditoria {
 
     private static void ui(Runnable r) { MAIN.post(r); }
 
-    private static void enHilo(Runnable r) {
+    static void enHilo(Runnable r) {
         Thread t = new Thread(r, "auditoria");
         t.setDaemon(true);
         t.start();
     }
 
-    private static void ponerTexto(final TextView destino, final String s) {
+    static void ponerTexto(final TextView destino, final String s) {
         ui(new Runnable() {
             public void run() { destino.setText(s); }
         });
@@ -6115,57 +6115,7 @@ public class Auditoria {
     /** Escáner de puertos real desde el tile de la imagen 029: host y
      *  puertos editables, autorización expresa y resultado Puerto/Estado
      *  en el mismo diálogo cristal. Sin filas extra en la pantalla. */
-    private static void dialogoEscanearPuertos(final MainActivity a) {
-        final Context c = a.ctx();
-        LinearLayout col = Ui.col(c);
-        col.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 8));
-        final EditText host = Ui.input(c, "Host o IP autorizada", false);
-        host.setText("127.0.0.1");
-        host.setSingleLine(true);
-        final EditText puertos = Ui.input(c, "Puertos separados por comas", false);
-        puertos.setText("18080, 5555, 3001, 80, 443");
-        puertos.setSingleLine(true);
-        final CheckBox auth = checkAutorizacion(c,
-                "Confirmo que el objetivo es mío o tengo autorización expresa para escanearlo.");
-        final TextView salida = resultado(c, "Sin escaneo todavía.");
-        col.addView(Ui.tv(c, "Host o IP autorizada", 12, Tema.tenue, true));
-        col.addView(host);
-        col.addView(Ui.tv(c, "Puertos TCP a comprobar", 12, Tema.tenue, true));
-        col.addView(puertos);
-        col.addView(auth);
-        col.addView(boton(c, "▶ Escanear puertos", new View.OnClickListener() {
-            public void onClick(View v) {
-                if (!exigirAutorizacion(c, auth)) return;
-                final String h = host.getText().toString().trim();
-                final int[] lista = parsearPuertos(puertos.getText().toString());
-                if (h.isEmpty() || lista.length == 0) {
-                    salida.setText("Escribe host y puertos válidos (1-65535).");
-                    return;
-                }
-                salida.setText("Escaneando " + h + "…");
-                final StringBuilder sb = new StringBuilder();
-                UsbRed.escanearPuertos(h, lista, new UsbRed.ScanCb() {
-                    public void resultado(int puerto, boolean abierto,
-                                          String servicio, String banner) {
-                        sb.append(puerto).append("/tcp ")
-                                .append(abierto ? "Abierto" : "Cerrado/filtrado")
-                                .append(" · ").append(servicio);
-                        if (banner != null && !banner.isEmpty())
-                            sb.append(" · ").append(banner);
-                        sb.append("\n");
-                        salida.setText(sb.toString().trim());
-                    }
-                    public void fin() {
-                        sb.append("Escaneo terminado: ").append(h);
-                        salida.setText(sb.toString().trim());
-                    }
-                });
-            }
-        }));
-        col.addView(salida);
-        Ui.dialogo(c).setTitle("Escanear puertos").setView(col)
-                .setNegativeButton("Cerrar", null).show();
-    }
+
 
     private static View vistaRed(final MainActivity a) {
         final Context c = a.ctx();
@@ -6182,9 +6132,9 @@ public class Auditoria {
                 {"asset_ared_latencia", "Latencia", "prox"},
                 {"asset_ared_hallazgos", "Hallazgos", ""}},
                 new View.OnClickListener[]{
-                v -> dialogoEscanearPuertos(a),
+                v -> DialogosRed.dialogoEscanearPuertos(a),
                 v -> Ui.toast(c, "Interfaces, rutas, DNS y puerta de enlace reales abajo en Dispositivos; no se inventan dispositivos de la LAN"),
-                v -> dialogoEscanearPuertos(a),
+                v -> DialogosRed.dialogoEscanearPuertos(a),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: SSID/banda/cifrado Wi-Fi no comprobables sin permiso de ubicación; lo observable está en Dispositivos"),
                 v -> Ui.toast(c, "DNS real abajo: escribe el host y pulsa Resolver host (DNS)"),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: ping ICMP no disponible sin privilegios de red cruda; la alcanzabilidad TCP se comprueba escaneando puertos"),
@@ -6446,7 +6396,7 @@ public class Auditoria {
         return sb.toString();
     }
 
-    private static int[] parsearPuertos(String texto) {
+    static int[] parsearPuertos(String texto) {
         LinkedHashSet<Integer> conjunto = new LinkedHashSet<Integer>();
         String limpio = seguro(texto).replace(';', ',').replace(' ', ',');
         for (String parte : limpio.split(",")) {
@@ -8106,9 +8056,9 @@ public class Auditoria {
                 {"asset_adepinal_informe", "Informe inalámbrico", "Resumen con hallazgos", ""}},
                 new View.OnClickListener[]{
                 v -> Ui.toast(c, "IP este equipo: " + ipEstado + " · VPN: " + (vpnEstado ? "conectada" : "no consta") + " · depuración inalámbrica no comprobable sin descubrimiento mDNS"),
-                v -> dialogoVincularCodigo(a),
+                v -> DialogosRed.dialogoVincularCodigo(a),
                 v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB de emparejamiento por QR"),
-                v -> dialogoVincularCodigo(a),
+                v -> DialogosRed.dialogoVincularCodigo(a),
                 v -> copiar(c, "IP este equipo: " + ipEstado + "\nPuerto: no comprobable hasta descubrir el servicio mDNS"),
                 v -> abrirSeccion(a, "Hallazgos")},
                 "Comprobar depuración inalámbrica  ›",
@@ -8166,121 +8116,9 @@ public class Auditoria {
     /** Vincular con código real (cliente ADB LibADB SPAKE2/TLS) desde la
      *  fila de la imagen 036: emparejar, conectar, probar shell ida/vuelta
      *  y desconectar, todo en el diálogo cristal sin filas extra. */
-    private static void dialogoVincularCodigo(final MainActivity a) {
-        final Context c = a.ctx();
-        LinearLayout col = Ui.col(c);
-        col.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 8));
-        final EditText host = Ui.input(c, "IP del otro dispositivo", false);
-        host.setSingleLine(true);
-        final EditText puertoPair = Ui.input(c, "Puerto de emparejamiento", false);
-        puertoPair.setSingleLine(true);
-        puertoPair.setInputType(InputType.TYPE_CLASS_NUMBER);
-        final EditText codigo = Ui.input(c, "Código de 6 dígitos", false);
-        codigo.setSingleLine(true);
-        codigo.setInputType(InputType.TYPE_CLASS_NUMBER);
-        final EditText puertoConn = Ui.input(c, "Puerto de conexión", false);
-        puertoConn.setSingleLine(true);
-        puertoConn.setInputType(InputType.TYPE_CLASS_NUMBER);
-        final TextView salida = resultado(c,
-                "Escribe IP, puerto y código que muestra el otro dispositivo al vincular.");
-        col.addView(Ui.tv(c, "IP del otro dispositivo", 12, Tema.tenue, true));
-        col.addView(host);
-        col.addView(Ui.tv(c, "Puerto de emparejamiento", 12, Tema.tenue, true));
-        col.addView(puertoPair);
-        col.addView(Ui.tv(c, "Código de 6 dígitos", 12, Tema.tenue, true));
-        col.addView(codigo);
-        col.addView(Ui.tv(c, "Puerto de conexión", 12, Tema.tenue, true));
-        col.addView(puertoConn);
-        col.addView(boton(c, "🔗 Emparejar con código", new View.OnClickListener() {
-            public void onClick(View v) {
-                final String h = host.getText().toString().trim();
-                final String cod = codigo.getText().toString().trim();
-                final int pp = entero(puertoPair.getText().toString());
-                if (h.isEmpty() || pp <= 0 || cod.length() != 6) {
-                    salida.setText("Falta IP, puerto de emparejamiento o código de 6 dígitos.");
-                    return;
-                }
-                salida.setText("Emparejando con " + h + ":" + pp + "…");
-                enHilo(new Runnable() {
-                    public void run() {
-                        try {
-                            boolean ok = AdbCliente.get(c).emparejar(h, pp, cod);
-                            ponerTexto(salida, ok
-                                    ? "Emparejado con " + h + " · ahora pulsa Conectar"
-                                    : "Emparejamiento rechazado por " + h
-                                            + " (código o puerto no válidos)");
-                        } catch (Exception e) {
-                            ponerTexto(salida, "Emparejamiento falló: " + e.getMessage());
-                        }
-                    }
-                });
-            }
-        }));
-        col.addView(boton(c, "Conectar", new View.OnClickListener() {
-            public void onClick(View v) {
-                final String h = host.getText().toString().trim();
-                final int pc = entero(puertoConn.getText().toString());
-                if (h.isEmpty() || pc <= 0) {
-                    salida.setText("Falta IP o puerto de conexión.");
-                    return;
-                }
-                salida.setText("Conectando con " + h + ":" + pc + "…");
-                enHilo(new Runnable() {
-                    public void run() {
-                        try {
-                            boolean ok = AdbCliente.get(c).conectar(h, pc);
-                            ponerTexto(salida, ok
-                                    ? "Conectado a " + h + ":" + pc + " · pulsa Probar"
-                                    : "Conexión rechazada por " + h + ":" + pc);
-                        } catch (Exception e) {
-                            ponerTexto(salida, "Conexión falló: " + e.getMessage());
-                        }
-                    }
-                });
-            }
-        }));
-        col.addView(boton(c, "Probar ida y vuelta", new View.OnClickListener() {
-            public void onClick(View v) {
-                salida.setText("Probando shell en el otro dispositivo…");
-                enHilo(new Runnable() {
-                    public void run() {
-                        try {
-                            AdbCliente adb = AdbCliente.get(c);
-                            if (!adb.conectado()) {
-                                ponerTexto(salida, "Sin conexión: empareja y conecta primero.");
-                                return;
-                            }
-                            String modelo = adb.shell("getprop ro.product.model");
-                            String eco = adb.shell("echo freellmapi-ida-vuelta");
-                            ponerTexto(salida, "Ida y vuelta OK · modelo: " + modelo
-                                    + " · eco: " + eco);
-                        } catch (Exception e) {
-                            ponerTexto(salida, "Prueba falló: " + e.getMessage());
-                        }
-                    }
-                });
-            }
-        }));
-        col.addView(boton(c, "Desconectar", new View.OnClickListener() {
-            public void onClick(View v) {
-                enHilo(new Runnable() {
-                    public void run() {
-                        try {
-                            AdbCliente.get(c).desconectar();
-                            ponerTexto(salida, "Desconectado. Puedes volver a Conectar.");
-                        } catch (Exception e) {
-                            ponerTexto(salida, "Desconectar falló: " + e.getMessage());
-                        }
-                    }
-                });
-            }
-        }));
-        col.addView(salida);
-        Ui.dialogo(c).setTitle("Vincular con código").setView(col)
-                .setNegativeButton("Cerrar", null).show();
-    }
 
-    private static int entero(String texto) {
+
+    static int entero(String texto) {
         try { return Integer.parseInt(texto.trim()); }
         catch (Exception e) { return -1; }
     }

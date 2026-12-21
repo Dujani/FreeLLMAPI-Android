@@ -47,8 +47,9 @@ if [ "$MODO" = "001-020" ]; then
   adb shell am force-stop com.dujani.freellmapi
   adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion inicio > /dev/null
   sleep 5
-  adb shell input swipe 488 1700 488 600 300; sleep 1
-  adb shell input swipe 488 1700 488 600 300; sleep 1
+  adb shell input swipe 488 1500 488 350 500; sleep 1
+  adb shell input swipe 488 1500 488 350 500; sleep 1
+  adb shell input swipe 488 1500 488 350 500; sleep 1
   adb exec-out screencap -p > "capturas-adb/01b-Inicio-Acceso.png"
   echo "capturada 01b-Inicio-Acceso (Motor + Acceso debajo)"
   cap 02-Modelos modelos; cap 03-Chat chat

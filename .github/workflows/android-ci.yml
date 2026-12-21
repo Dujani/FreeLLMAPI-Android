@@ -105,14 +105,16 @@ jobs:
         run: for i in 1 2 3; do ./gradlew :app:assembleDebug -Pabi=x86_64 --stacktrace && break || sleep 60; done; ls app/build/outputs/apk/debug/*.apk
       - name: Dos emuladores qemu + pairing/conexión/ida-vuelta
         run: |
-          export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | head -1):$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          which avdmanager emulator adb
           echo no | avdmanager create avd -n emuA -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
           echo no | avdmanager create avd -n emuB -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
           emulator -avd emuA -port 5560 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none > emuA.log 2>&1 &
           emulator -avd emuB -port 5562 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none > emuB.log 2>&1 &
           for S in emulator-5560 emulator-5562; do
             adb -s $S wait-for-device
-            for i in $(seq 1 60); do
+            for i in $(seq 1 36); do
               B=$(adb -s $S shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
               [ "$B" = "1" ] && break; sleep 10
             done
