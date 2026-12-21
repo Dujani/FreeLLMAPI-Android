@@ -95,7 +95,17 @@ def escribir_campos(serial, valores):
     campos.sort()
     if len(campos) < len(valores):
         return False
-    for (_, x, y), valor in zip(campos, valores):
+    for indice, valor in enumerate(valores):
+        root = dump(serial); campos = []
+        for n in nodos(root):
+            if n.get("class", "").endswith("EditText"):
+                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    campos.append((y1, (x1 + x2) // 2, (y1 + y2) // 2))
+        campos.sort()
+        if indice >= len(campos): return False
+        _, x, y = campos[indice]
         shell(serial, f"input tap {x} {y}"); time.sleep(0.8)
         shell(serial, "input keyevent 123"); time.sleep(0.3)
         for _ in range(24):

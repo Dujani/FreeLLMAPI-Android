@@ -151,7 +151,13 @@ public final class AdbCliente extends AbsAdbConnectionManager {
                 }
             });
             lector.start();
-            lector.join(15000);
+            long fin = System.currentTimeMillis() + 15000;
+            int ultimo = 0; long desde = System.currentTimeMillis();
+            while (lector.isAlive() && System.currentTimeMillis() < fin) {
+                Thread.sleep(250);
+                if (sb.length() != ultimo) { ultimo = sb.length(); desde = System.currentTimeMillis(); }
+                else if (ultimo > 0 && System.currentTimeMillis() - desde > 2000) break;
+            }
             if (lector.isAlive()) {
                 throw new Exception("shell sin respuesta en 15 s"
                         + (sb.length() > 0 ? ": " + sb : ""));
