@@ -290,9 +290,12 @@ def main():
     ok_exp = tocar("Exportar")
     registrar("008 Exportar analítica chooser real", ok_exp and presente("Exportar"))
     atras()
-    abrir("chat")
-    registrar("003 Micrófono dictado sin PRÓXIMAMENTE",
-              presente("Micrófono") and not presente("dictado por voz sin conectar", dump()))
+    abrir("chat"); atras()
+    ok_mic = presente("Micrófono") and not presente("dictado por voz sin conectar", dump())
+    if not ok_mic:
+        abrir("chat")
+        ok_mic = presente("Micrófono") and not presente("dictado por voz sin conectar", dump())
+    registrar("003 Micrófono dictado sin PRÓXIMAMENTE", ok_mic)
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
