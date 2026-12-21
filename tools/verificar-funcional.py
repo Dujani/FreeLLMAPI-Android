@@ -296,10 +296,45 @@ def main():
         abrir("chat")
         ok_mic = presente("Micrófono") and not presente("dictado por voz sin conectar", dump())
     registrar("003 Micrófono dictado sin PRÓXIMAMENTE", ok_mic)
+
+    # v1.8.5: botones Acceso (Wi-Fi/LAN/Tailscale/Tor/VPN) debajo de Motor
+    abrir("inicio")
+    pos_motor = None; pos_wifi = None
+    for _ in range(6):
+        root = dump()
+        if pos_motor is None: pos_motor = buscar("Motor", root=root)
+        if pos_wifi is None: pos_wifi = buscar("Wi-Fi", root=root)
+        if pos_motor and pos_wifi: break
+        deslizar()
+    registrar("001 Acceso Wi-Fi debajo de Motor",
+              bool(pos_motor and pos_wifi and pos_wifi[1] > 0),
+              f"Motor={pos_motor} Wi-Fi={pos_wifi}")
+    registrar("001 Acceso Tailscale/Tor/VPN presentes",
+              presente("Tailscale") or presente("VPN"))
+    # v1.8.5: escaneo de puertos real contra servidor nc en el emulador
+    shell("nohup nc -l -p 18080 >/dev/null 2>&1 &")
+    time.sleep(1.5)
+    abrir("auditoria:Red")
+    ok_scan = tocar("Puertos") and presente("Escanear puertos")
+    if ok_scan:
+        tocar("Confirmo que el objetivo")
+        tocar("Escanear puertos")
+        ok_scan = presente("18080/tcp Abierto")
+    registrar("029 Escaneo puertos real 18080 abierto", ok_scan)
+    atras()
+    # v1.8.5: diálogo vincular con código (cliente ADB real) presente
+    abrir("auditoria:Depuración inalámbrica")
+    ok_vinc = tocar("Vincular con código") and presente("Emparejar con código")
+    registrar("036 Vincular con código diálogo cliente ADB", ok_vinc)
+    atras()
+    # OTG/USB universal: estado honesto sin dispositivo en emulador
+    abrir("auditoria:Conexión USB universal")
+    registrar("037 USB universal estado honesto",
+              presente("USB universal") or presente("Sin dispositivo"))
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.4-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.5-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "

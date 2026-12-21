@@ -733,7 +733,6 @@ public class MainActivity extends Activity {
             pintarPuntos(puntos, conf);
         }
 
-        View accesoInicio = vistaAcceso();
         View accesoRapidoInicio = vistaAccesoRapido();
 
         c.addView(estadosInicioView);
@@ -747,6 +746,9 @@ public class MainActivity extends Activity {
         c.addView(filaTipo);
         c.addView(accesoRapidoInicio);
         c.addView(filaMotorInicio());
+        // v1.8.5 (orden Dujani): los 5 botones de Acceso (Wi-Fi, LAN,
+        // Tailscale, Tor, VPN) van debajo del botón Motor en Inicio.
+        c.addView(filaBotonesAcceso());
         // v1.8.0: lo que no sale en la imagen 001 vive DENTRO del diseño
         // nuevo como filas cristal que abren subpantalla; nada debajo.
         LinearLayout filaAndroid = Ui.row(this);
@@ -756,8 +758,6 @@ public class MainActivity extends Activity {
         filaAndroid.addView(Ui.hueco(this));
         c.addView(filaSub("Servidor Android", "IA local en el dispositivo",
                 "Inicio  ›  Servidor Android", () -> filaAndroid));
-        c.addView(filaSub("Acceso", "Rutas local, red y Tailscale",
-                "Inicio  ›  Acceso", () -> accesoInicio));
         c.addView(filaSub("Familia Endpoints", "Endpoints y proveedores reales",
                 "Inicio  ›  Familia Endpoints",
                 () -> colSub(seccionFamInicio, filaFam)));
@@ -1355,8 +1355,7 @@ public class MainActivity extends Activity {
 
     // Acceso imagen 01: Wi-Fi / LAN / Tailscale / Tor / VPN en fila de 5,
     // estado e IP reales, pulsables a su personalización.
-    private View vistaAcceso() {
-        LinearLayout col = Ui.col(this);
+    private View filaBotonesAcceso() {
         String ipWifi = ipInterfaz("wlan");
         if (ipWifi == null) {
             String ip = ipLocal();
@@ -1367,9 +1366,6 @@ public class MainActivity extends Activity {
         boolean torInstalado = algunPaqueteInstalado(Prefs.K_PKGS_TOR, "org.torproject.android");
         boolean tailscaleInstalado = algunPaqueteInstalado(Prefs.K_PKGS_TAILSCALE, "com.tailscale.ipn");
         boolean vpn = vpnActiva();
-        boolean hayRed = ipWifi != null || ipLan != null;
-        col.addView(seccionInicio("📶", Omega.CIAN, "Acceso",
-                estadoSeccion(hayRed ? "Red local" : "Sin red local", hayRed)));
         LinearLayout fila = Ui.row(this);
         fila.setGravity(Gravity.TOP);
         fila.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
@@ -1393,14 +1389,7 @@ public class MainActivity extends Activity {
         fila.addView(tarjetaAcceso("🛡", Omega.CIAN, "VPN",
                 vpn ? "Activa" : "Sin VPN", vpn,
                 v -> dialogoPaquetes("VPN", Prefs.K_PKGS_VPN)));
-        col.addView(fila);
-        String ruta = Prefs.get(Prefs.K_RUTA_ACCESO, "Local");
-        TextView nota = Ui.tv(this, "Ruta actual: " + ruta
-                + " · El motor escucha solo en 127.0.0.1; LAN/Tailscale/Tor/VPN no lo exponen salvo que lo actives en Ajustes.",
-                11, Tema.tenue, false);
-        nota.setPadding(Ui.dp(this, 14), Ui.dp(this, 5), Ui.dp(this, 14), 0);
-        col.addView(nota);
-        return col;
+        return fila;
     }
 
     private View tarjetaAcceso(String icono, int color, String nombre, String estado,

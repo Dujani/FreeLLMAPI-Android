@@ -8,8 +8,8 @@ android {
         applicationId = 'com.dujani.freellmapi'
         minSdk = 31
         targetSdk = 36
-        versionCode = 186
-        versionName = '1.8.4-Alfa'
+        versionCode = 187
+        versionName = '1.8.5-Alfa'
         ndk { abiFilters((project.findProperty('abi') ?: 'arm64-v8a').toString()) }
     }
 
@@ -41,4 +41,8 @@ dependencies {
     implementation 'com.google.android.filament:gltfio-android:1.71.6'
     // QR real del diálogo 104 Compartir endpoint (Apache-2.0).
     implementation 'com.google.zxing:core:3.5.3'
+    // Cliente ADB real: emparejamiento inalámbrico con código SPAKE2/TLS
+    // y conexión shell (LibADB, Apache-2.0) + certificado propio.
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    implementation 'org.bouncycastle:bcpkix-jdk15to18:1.81'
 }

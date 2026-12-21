@@ -43,7 +43,15 @@ cap() {
   echo "capturada $1 ($2)"
 }
 if [ "$MODO" = "001-020" ]; then
-  cap 01-Inicio inicio; cap 02-Modelos modelos; cap 03-Chat chat
+  cap 01-Inicio inicio
+  adb shell am force-stop com.dujani.freellmapi
+  adb shell am start -n com.dujani.freellmapi/.MainActivity --es seccion inicio > /dev/null
+  sleep 5
+  adb shell input swipe 488 1700 488 600 300; sleep 1
+  adb shell input swipe 488 1700 488 600 300; sleep 1
+  adb exec-out screencap -p > "capturas-adb/01b-Inicio-Acceso.png"
+  echo "capturada 01b-Inicio-Acceso (Motor + Acceso debajo)"
+  cap 02-Modelos modelos; cap 03-Chat chat
   cap 04-Claves claves; cap 05-Mas mas; cap 06-Multimedia multimedia
   cap 07-Agentes agentes; cap 08-Analitica analitica; cap 09-Registros registros
   cap 10-Ajustes ajustes; cap 09b-Acerca acerca; cap 11-Temas temas
