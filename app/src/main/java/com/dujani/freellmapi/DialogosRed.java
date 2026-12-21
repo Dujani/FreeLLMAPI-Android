@@ -25,6 +25,8 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.net.RouteInfo;
 import android.net.Uri;
 import android.os.Build;
@@ -256,6 +258,95 @@ final class DialogosRed {
         }));
         col.addView(salida);
         Ui.dialogo(c).setTitle("Vincular con código").setView(col)
+                .setNegativeButton("Cerrar", null).show();
+    }
+
+    /** Buscar dispositivos de depuración inalámbrica por mDNS (diálogo
+     *  cristal; sustituye la vista vieja debajo del diseño 036). */
+    static void dialogoBuscarMdns(final MainActivity a) {
+        final Context c = a.ctx();
+        LinearLayout col = Ui.col(c);
+        col.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 8));
+        final TextView salida = Auditoria.resultado(c,
+                "Pulsa Buscar: escucha anuncios _adb-tls-connect y _adb-tls-pairing en esta red. Solo descubre; vincular exige el código del otro aparato.");
+        final NsdManager nsd = (NsdManager) c.getSystemService(Context.NSD_SERVICE);
+        final List<NsdManager.DiscoveryListener> listeners = new ArrayList<>();
+        final StringBuilder sb = new StringBuilder();
+        col.addView(Auditoria.boton(c, "Buscar dispositivos", new View.OnClickListener() {
+            public void onClick(View v) {
+                if (nsd == null) { salida.setText("mDNS no disponible en este dispositivo."); return; }
+                sb.setLength(0);
+                salida.setText("Buscando dispositivos en esta red…");
+                for (final String tipo : new String[]{"_adb-tls-connect._tcp", "_adb-tls-pairing._tcp"}) {
+                    NsdManager.DiscoveryListener l = new NsdManager.DiscoveryListener() {
+                        public void onDiscoveryStarted(String t) {}
+                        public void onDiscoveryStopped(String t) {}
+                        public void onStartDiscoveryFailed(String t, int e) {
+                            Auditoria.ponerTexto(salida, "No se pudo buscar (" + t + "): error " + e);
+                        }
+                        public void onStopDiscoveryFailed(String t, int e) {}
+                        public void onServiceLost(NsdServiceInfo i) {}
+                        public void onServiceFound(final NsdServiceInfo i) {
+                            nsd.resolveService(i, new NsdManager.ResolveListener() {
+                                public void onResolveFailed(NsdServiceInfo x, int e) {}
+                                public void onServiceResolved(NsdServiceInfo x) {
+                                    sb.append(x.getServiceName()).append(" · ")
+                                      .append(x.getHost() == null ? "?" : x.getHost().getHostAddress())
+                                      .append(":").append(x.getPort())
+                                      .append(" · ").append(tipo).append("\n");
+                                    Auditoria.ponerTexto(salida, sb.toString().trim());
+                                }
+                            });
+                        }
+                    };
+                    listeners.add(l);
+                    try { nsd.discoverServices(tipo, NsdManager.PROTOCOL_DNS_SD, l); }
+                    catch (Exception e) { salida.setText("No se pudo buscar: " + e.getMessage()); }
+                }
+            }
+        }));
+        col.addView(Auditoria.boton(c, "Detener búsqueda", new View.OnClickListener() {
+            public void onClick(View v) {
+                if (nsd != null) for (NsdManager.DiscoveryListener l : listeners)
+                    try { nsd.stopServiceDiscovery(l); } catch (Exception ignored) {}
+                listeners.clear();
+                if (sb.length() == 0) salida.setText("Búsqueda detenida: ningún dispositivo encontrado en esta red.");
+            }
+        }));
+        col.addView(salida);
+        Ui.dialogo(c).setTitle("Buscar dispositivos").setView(col)
+                .setNegativeButton("Cerrar", null).show();
+    }
+
+    /** Descriptores USB reales en diálogo cristal (sustituye la vista
+     *  vieja debajo de los diseños 035/037). */
+    static void dialogoUsb(final MainActivity a) {
+        final Context c = a.ctx();
+        StringBuilder sb = new StringBuilder();
+        try {
+            UsbManager um = (UsbManager) c.getSystemService(Context.USB_SERVICE);
+            if (um == null || um.getDeviceList().isEmpty()) {
+                sb.append("Sin dispositivo OTG visible por UsbManager ahora.\n")
+                  .append("Conecta un aparato por cable OTG y vuelve a Detectar.");
+            } else {
+                for (UsbDevice d : um.getDeviceList().values()) {
+                    sb.append(d.getDeviceName())
+                      .append(" · VID ").append(String.format(Locale.US, "%04x", d.getVendorId()))
+                      .append(" PID ").append(String.format(Locale.US, "%04x", d.getProductId()));
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        if (d.getManufacturerName() != null) sb.append(" · ").append(d.getManufacturerName());
+                        if (d.getProductName() != null) sb.append(" ").append(d.getProductName());
+                    }
+                    sb.append(" · interfaces ").append(d.getInterfaceCount()).append("\n");
+                }
+            }
+        } catch (Exception e) {
+            sb.append("No se pudo leer USB: ").append(e.getMessage());
+        }
+        LinearLayout col = Ui.col(c);
+        col.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 8));
+        col.addView(Auditoria.resultado(c, sb.toString().trim()));
+        Ui.dialogo(c).setTitle("Dispositivos USB").setView(col)
                 .setNegativeButton("Cerrar", null).show();
     }
 }

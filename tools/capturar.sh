@@ -60,6 +60,9 @@ if [ "$MODO" = "001-020" ]; then
   cap 14-Acceso-rapido acceso-rapido; cap 15-IA-local ia-local
   cap 16-Auditoria auditoria; cap 32-Terminal terminal
   cap 39-Agente-de-pantalla agente-pantalla; cap 40-Editor-de-diseno editor-diseno
+  cap 35-Depuracion-USB "auditoria:Depuración USB"
+  cap 36-Depuracion-inalambrica "auditoria:Depuración inalámbrica"
+  cap 37-USB-universal "auditoria:Conexión USB universal"
   ls -lh capturas-adb; ls capturas-adb | wc -l; exit 0
 fi
 adb shell am force-stop com.dujani.freellmapi

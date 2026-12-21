@@ -330,17 +330,32 @@ def main():
     atras()
     # v1.8.5: diálogo vincular con código (cliente ADB real) presente
     abrir("auditoria:Depuración inalámbrica")
+    registrar("036 sin diseño anterior debajo",
+              presente("Comprobar depuración inalámbrica")
+              and not presente("Depuración inalámbrica (ADB)")
+              and not presente("Cómo emparejar (código o QR)"))
+    ok_buscar = tocar("Comprobar depuración inalámbrica") and presente("Buscar dispositivos")
+    registrar("036 Buscar mDNS diálogo cristal", ok_buscar)
+    atras()
+    abrir("auditoria:Depuración inalámbrica")
     ok_vinc = tocar("Vincular con código") and presente("Emparejar con código")
     registrar("036 Vincular con código diálogo cliente ADB", ok_vinc)
     atras()
     # OTG/USB universal: estado honesto sin dispositivo en emulador
+    abrir("auditoria:Depuración USB")
+    registrar("035 sin diseño anterior debajo",
+              presente("Comprobar depuración USB")
+              and not presente("Descriptores USB sí se leen"))
     abrir("auditoria:Conexión USB universal")
+    registrar("037 sin diseño anterior debajo",
+              presente("Detectar dispositivos")
+              and not presente("Descriptores USB sí se leen"))
     registrar("037 USB universal estado honesto",
               presente("USB universal") or presente("Sin dispositivo"))
     registrar("Sin crash en toda la corrida", not crash())
     total = len(resultados)
     ok = sum(1 for r in resultados if r["ok"])
-    informe = {"version": "1.8.7-Alfa", "serial": SERIAL,
+    informe = {"version": "1.8.8-Alfa", "serial": SERIAL,
                "probados": ok, "total": total,
                "porcentaje": round(ok * 100 / total, 1) if total else 0,
                "pendiente_redmagic": "servidor Node ARM64, descargas reales y "

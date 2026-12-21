@@ -7941,13 +7941,13 @@ public class Auditoria {
                 {"asset_adepusb_informe", "Informe USB", "Resumen con hallazgos", ""}},
                 new View.OnClickListener[]{
                 v -> Ui.toast(c, "Depuración USB en este equipo: " + (adbEstado == 1 ? "ajuste global activado" : "desactivada/no consta")),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB dentro de la app para listar equipos autorizados"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: listar autorizados exige aparato USB físico conectado y autorizado"),
                 v -> Ui.toast(c, dispositivosUsb(c).isEmpty() ? "Sin dispositivo OTG visible por UsbManager ahora" : dispositivosUsb(c).size() + " dispositivo(s) USB visible(s); descriptores abajo"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: huella RSA no comprobable sin cliente ADB y autorización del otro aparato"),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: revoca en Ajustes del otro aparato; la app no gestiona claves ADB"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: huella RSA exige aparato USB físico y su autorización"),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: revoca en Ajustes del otro aparato"),
                 v -> copiar(c, textoDispositivo(c))},
                 "Comprobar depuración USB  ›",
-                v -> abrirSeccion(a, "Depuración USB")));
+                v -> DialogosRed.dialogoUsb(a)));
         LinearLayout filaOtgAuth = Ui.row(c);
         filaOtgAuth.setGravity(Gravity.TOP);
         LinearLayout otg = Ui.tarjeta(c,
@@ -8007,11 +8007,8 @@ public class Auditoria {
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         a.envolverViejo(cabeceraCol, 1, "Herramientas ADB", "Identificación y módulos ADB sin root", "Más  ›  Auditoría  ›  Depuración USB  ›  Herramientas");
-        root.addView(Ui.scroll(c, cabeceraCol),
-                new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
-        View usb = UsbRed.vistaUsb(a);
-        root.addView(usb, new LinearLayout.LayoutParams(MATCH, 0, 1f));
-        return root;
+        // v1.8.8: solo diseño actual; descriptores USB en diálogo cristal.
+        return Ui.scroll(c, cabeceraCol);
     }
 
     /** 30 Depuración inalámbrica: organización alrededor de UsbRed (sin tocarlo). */
@@ -8055,14 +8052,14 @@ public class Auditoria {
                 {"asset_adepinal_direccion", "Dirección y puerto", "Datos de conexión local", ""},
                 {"asset_adepinal_informe", "Informe inalámbrico", "Resumen con hallazgos", ""}},
                 new View.OnClickListener[]{
-                v -> Ui.toast(c, "IP este equipo: " + ipEstado + " · VPN: " + (vpnEstado ? "conectada" : "no consta") + " · depuración inalámbrica no comprobable sin descubrimiento mDNS"),
+                v -> DialogosRed.dialogoBuscarMdns(a),
                 v -> DialogosRed.dialogoVincularCodigo(a),
-                v -> Ui.toast(c, "PRÓXIMAMENTE: falta cliente ADB de emparejamiento por QR"),
-                v -> DialogosRed.dialogoVincularCodigo(a),
+                v -> Ui.toast(c, "PRÓXIMAMENTE: emparejamiento por QR aún no; usa Vincular con código, que sí funciona"),
+                v -> DialogosRed.dialogoBuscarMdns(a),
                 v -> copiar(c, "IP este equipo: " + ipEstado + "\nPuerto: no comprobable hasta descubrir el servicio mDNS"),
                 v -> abrirSeccion(a, "Hallazgos")},
                 "Comprobar depuración inalámbrica  ›",
-                v -> abrirSeccion(a, "Depuración inalámbrica")));
+                v -> DialogosRed.dialogoBuscarMdns(a)));
         LinearLayout emparejamiento = Ui.col(c);
         emparejamiento.addView(Ui.tv(c, "Emparejamiento", 17, Tema.texto, true));
         emparejamiento.addView(Ui.tv(c, "Código y conexión inalámbrica", 12, Tema.tenue, false));
@@ -8105,11 +8102,8 @@ public class Auditoria {
                 new View.OnClickListener() { public void onClick(View v) { a.irA("chat"); } },
                 new View.OnClickListener() { public void onClick(View v) { abrirSeccion(a, "Terminal"); } }}));
         a.envolverViejo(cabeceraCol, 1, "Emparejamiento y herramientas", "Emparejar, dispositivo detectado y módulos", "Más  ›  Auditoría  ›  Depuración inalámbrica  ›  Herramientas");
-        root.addView(Ui.scroll(c, cabeceraCol),
-                new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
-        View inalambrica = UsbRed.vistaInalambrica(a);
-        root.addView(inalambrica, new LinearLayout.LayoutParams(MATCH, 0, 1f));
-        return root;
+        // v1.8.8: solo diseño actual; mDNS/vincular en diálogos cristal.
+        return Ui.scroll(c, cabeceraCol);
     }
 
 
@@ -8137,7 +8131,7 @@ public class Auditoria {
                 dispositivos.isEmpty() ? "● Sin dispositivo conectado"
                         : "● " + dispositivos.size() + " dispositivo(s) visible(s)"));
         cabeceraCol.addView(botonGrandeClon(c, "Detectar dispositivos  ›",
-                v -> abrirSeccion(a, "Conexión USB universal")));
+                v -> DialogosRed.dialogoUsb(a)));
         String[][] tilesUsb = {
                 {"asset_ausbuni_adb", "ADB", "Depuración Android"},
                 {"asset_ausbuni_fastboot", "Fastboot", "Modo bootloader"},
@@ -8274,12 +8268,9 @@ public class Auditoria {
                 dispositivos.isEmpty()
                         ? "Sin descriptor que analizar: UsbManager no ve ningún dispositivo OTG ahora mismo."
                         : "Descriptor leído de " + dispositivos.size() + " dispositivo(s); detalle completo en la vista inferior."));
-        a.envolverViejo(cabeceraCol, 1, "Auditoría USB", "Dispositivo, descriptor, categorías y registro", "Más  ›  Auditoría  ›  USB universal  ›  Auditoría");
-        root.addView(Ui.scroll(c, cabeceraCol),
-                new LinearLayout.LayoutParams(MATCH, 0, 1.2f));
-        View usb = UsbRed.vistaUsb(a);
-        root.addView(usb, new LinearLayout.LayoutParams(MATCH, 0, 1f));
-        return root;
+        a.envolverViejo(cabeceraCol, 8, "Auditoría USB", "Dispositivo, descriptor, categorías y registro", "Más  ›  Auditoría  ›  USB universal  ›  Auditoría");
+        // v1.8.8: solo diseño actual; descriptores USB en diálogo cristal.
+        return Ui.scroll(c, cabeceraCol);
     }
 
     private static View vistaTerminal(final MainActivity a) {
