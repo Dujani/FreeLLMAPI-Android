@@ -31,7 +31,9 @@ def textos(root):
     return [(n.get("text", "") or "") for n in root.iter("node")] if root is not None else []
 
 def tocar(texto, root=None):
-    for n in (root.iter("node") if root is not None else []):
+    nodos = list(root.iter("node")) if root is not None else []
+    nodos.sort(key=lambda n: 0 if (n.get("text","") or "").lower() == texto.lower() else 1)
+    for n in nodos:
         t = n.get("text", "") or ""
         if texto.lower() in t.lower():
             m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))

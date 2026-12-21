@@ -325,7 +325,8 @@ def main():
         for _ in range(6):
             if presente("18080/tcp Abierto"): ok_scan = True; break
             time.sleep(2)
-    registrar("029 Escaneo puertos real 18080 abierto", ok_scan)
+    textos_scan = [n.get("text","") for n in nodos(dump()) if n.get("text")]
+    registrar("029 Escaneo puertos real 18080 abierto", ok_scan, " | ".join(textos_scan[-10:]))
     atras()
     # v1.8.5: diálogo vincular con código (cliente ADB real) presente
     abrir("auditoria:Depuración inalámbrica")
