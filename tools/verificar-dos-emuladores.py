@@ -104,9 +104,14 @@ def escribir_campos(serial, valores):
     return True
 
 def autorizar_b():
-    for texto in ("Allow", "OK", "Permitir"):
-        if tocar(args.serial_b, texto):
-            return True
+    root = dump(args.serial_b)
+    for n in nodos(root):
+        if (n.get("text","") or "") in ("Allow", "OK", "Permitir"):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds",""))
+            if m:
+                x1,y1,x2,y2 = map(int, m.groups())
+                shell(args.serial_b, f"input tap {(x1+x2)//2} {(y1+y2)//2}")
+                time.sleep(1.5); return True
     return False
 
 def main():
