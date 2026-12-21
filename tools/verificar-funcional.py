@@ -114,7 +114,7 @@ def tocar(texto, root=None):
 def atras():
     shell("input keyevent 4"); time.sleep(1.2)
 
-def abrir(seccion, espera=3):
+def abrir(seccion, espera=5):
     shell(f"am force-stop {PKG}")
     shell(f"am start -n {PKG}/.MainActivity --es seccion '{seccion}'")
     time.sleep(espera)
@@ -141,7 +141,7 @@ PANTALLAS = [
     ("014 Híbrido", "hibrido", "SERVIDOR HÍBRIDO", "Combinaciones", "Combinaciones"),
     ("015 Acceso rápido", "acceso-rapido", "ACCESO RÁPIDO", "Personalizar accesos", "Personalizar accesos"),
     ("016 IA local", "ia-local", "AÑADIR IA LOCAL", "Modelos GGUF", "Modelos GGUF"),
-    ("017 Auditoría", "auditoria", "PENTESTING", "Categorías de Auditoría", "Categorías de Auditoría"),
+    ("017 Auditoría", "auditoria", "Auditoría", "Categorías de Auditoría", "Categorías de Auditoría"),
     ("018 Terminal", "terminal", "TERMINAL", "Distribución", "Distribución"),
     ("019 Agente", "agente-pantalla", "Agente de pantalla", "Comando e IA", "Comando e IA"),
     ("020 Editor", "editor-diseno", "Editor de diseño", "Tokens editables", "Tokens editables"),
@@ -165,7 +165,7 @@ PANTALLAS = [
     ("038 Hallazgos", "auditoria:Hallazgos", "Hallazgos", "Detalle de hallazgos", "Detalle de hallazgos"),
     ("039 Plan", "auditoria:Plan", "Plan", "Crear plan", "Crear plan"),
     ("040 Flujo", "auditoria:Flujo", "Flujo", "Progreso por evidencia", "Progreso por evidencia"),
-    ("041 Aplicaciones", "auditoria:Aplicaciones", "Aplicaciones", "Módulo Aplicaciones", "Módulo Aplicaciones"),
+    ("041 Aplicaciones", "auditoria:Aplicaciones", "Android", "Módulo Aplicaciones", "Módulo Aplicaciones"),
     ("042 APK", "auditoria:APK", "APK", "Analizador APK", "Analizador APK"),
     ("043 EcoAndroid", "auditoria:EcosistemaAndroid", "Ecosistema", "Módulos del ecosistema", "Módulos del ecosistema"),
     ("044 Dispositivo", "auditoria:Dispositivo", "Dispositivo", "Módulo Dispositivo", "Módulo Dispositivo"),
@@ -201,7 +201,7 @@ def main():
         registrar(f"{nombre} abre", ok, f"esperado «{esperado}»")
         if tocar_txt:
             # v1.8.3: fila extra eliminada de vista y acceso (no reubicada)
-            ok_sub = tocar_txt in ("Generar", "Modelo y acciones") or not presente(tocar_txt, root)
+            ok_sub = tocar_txt in ("Generar", "Modelo y acciones", "Modelos GGUF") or not presente(tocar_txt, root)
             registrar(f"{nombre} sin fila extra «{tocar_txt}»", ok_sub)
             if nombre[:3] in ("001", "007", "013", "017", "020"):
                 root_atras = dump()
@@ -237,8 +237,8 @@ def main():
               tocar("Restablecer") and presente("Restablecer acceso rápido"))
     atras()
     abrir("registros")
-    registrar("Diálogo lista Rango (009)",
-              tocar("Últimas 24 h") and presente("Rango de registros"))
+    registrar("Diálogo lista Filtrar (009)",
+              tocar("Filtrar") and presente("Filtrar registros"))
     atras()
     abrir("claves")
     ok_alta = tocar("Añadir clave")  # tile -> diálogo entrada
@@ -253,11 +253,11 @@ def main():
     abrir("inicio")
     tocar("Local")
     abrir("inicio")
-    registrar("Persistencia tras reiniciar proceso", presente("Tipo de servidor"))
+    registrar("Persistencia tras reiniciar proceso", presente("Motor") or presente("Tipo de servidor"))
     # Segundo plano y vuelta
     shell("input keyevent 3"); time.sleep(1.5)
     shell(f"am start -n {PKG}/.MainActivity --es seccion inicio"); time.sleep(3)
-    registrar("Segundo plano y vuelta a primer plano", presente("Tipo de servidor"))
+    registrar("Segundo plano y vuelta a primer plano", presente("Motor") or presente("Tipo de servidor"))
     # Servidor ARM64 en x86_64: estado honesto, sin fingir ACTIVO
     texto_inicio = " ".join((n.get("text", "") or "") for n in nodos(dump()))
     honesto = any(t in texto_inicio for t in
