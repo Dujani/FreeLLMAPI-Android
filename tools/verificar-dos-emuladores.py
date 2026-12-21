@@ -83,9 +83,7 @@ def tocar(serial, texto):
     return False
 
 def escribir_campos(serial, valores):
-    """Toca cada EditText en orden y escribe su valor."""
-    root = dump(serial)
-    campos = []
+    root = dump(serial); campos = []
     for n in nodos(root):
         if n.get("class", "").endswith("EditText"):
             m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
@@ -93,24 +91,15 @@ def escribir_campos(serial, valores):
                 x1, y1, x2, y2 = map(int, m.groups())
                 campos.append((y1, (x1 + x2) // 2, (y1 + y2) // 2))
     campos.sort()
-    if len(campos) < len(valores):
-        return False
+    if len(campos) < len(valores): return False
+    _, x, y = campos[0]
+    shell(serial, f"input tap {x} {y}"); time.sleep(0.8)
     for indice, valor in enumerate(valores):
-        root = dump(serial); campos = []
-        for n in nodos(root):
-            if n.get("class", "").endswith("EditText"):
-                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
-                if m:
-                    x1, y1, x2, y2 = map(int, m.groups())
-                    campos.append((y1, (x1 + x2) // 2, (y1 + y2) // 2))
-        campos.sort()
-        if indice >= len(campos): return False
-        _, x, y = campos[indice]
-        shell(serial, f"input tap {x} {y}"); time.sleep(0.8)
-        shell(serial, "input keyevent 123"); time.sleep(0.3)
-        for _ in range(24):
-            shell(serial, "input keyevent 67")
+        shell(serial, "input keyevent 123"); time.sleep(0.2)
+        for _ in range(24): shell(serial, "input keyevent 67")
         shell(serial, f"input text {valor}"); time.sleep(0.5)
+        if indice < len(valores) - 1:
+            shell(serial, "input keyevent 61"); time.sleep(0.6)
     return True
 
 def autorizar_b():
