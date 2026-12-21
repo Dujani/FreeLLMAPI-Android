@@ -38,6 +38,13 @@ public final class AdbCliente extends AbsAdbConnectionManager {
     private final PrivateKey clave;
     private final Certificate certificado;
 
+    static {
+        try {
+            java.security.Security.insertProviderAt(
+                    org.conscrypt.Conscrypt.newProvider(), 1);
+        } catch (Throwable ignored) { }
+    }
+
     private AdbCliente(Context ctx) throws Exception {
         File dir = new File(ctx.getFilesDir(), "adb");
         if (!dir.exists()) dir.mkdirs();
