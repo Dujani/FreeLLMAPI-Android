@@ -148,7 +148,7 @@ def main():
         [host, str(args.pair_port or args.conn_port), args.code or "000000",
          str(args.conn_port)])
     registrar("Campos IP/puertos/código escritos", ok_campos,
-              f"host={host} pair={args.pair_port} conn={args.conn_port}")
+              f"host={host} pair={args.pair_port} conn={args.conn_port} campos=" + repr([n.get("text","") for n in nodos(dump(args.serial_a)) if n.get("class","").endswith("EditText")]))
     emparejado = False
     if args.code and args.pair_port:
         tocar(args.serial_a, "Emparejar con código")
