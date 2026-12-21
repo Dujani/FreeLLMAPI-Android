@@ -118,7 +118,15 @@ def main():
     time.sleep(5)
     ok_dlg = tocar(args.serial_a, "Vincular con código") and \
         presente(args.serial_a, "Emparejar con código")
-    registrar("Diálogo vincular con código en A", ok_dlg)
+    if not ok_dlg:
+        shell(args.serial_a, f"am force-stop {PKG}")
+        shell(args.serial_a,
+              f"am start -n {PKG}/.MainActivity --es seccion 'auditoria:Depuración inalámbrica'")
+        time.sleep(6)
+        ok_dlg = tocar(args.serial_a, "Vincular con código") and \
+            presente(args.serial_a, "Emparejar con código")
+    textos = [n.get("text","") for n in nodos(dump(args.serial_a)) if n.get("text")]
+    registrar("Diálogo vincular con código en A", ok_dlg, " | ".join(textos[:25]))
     if not ok_dlg:
         cerrar(1)
     host = "10.0.2.2"
